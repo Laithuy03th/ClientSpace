@@ -1,0 +1,7 @@
+import type { ServiceRequest } from '@/lib/schema';
+import { Card, CardHead } from './ui/display';
+import type { T } from '@/lib/i18n';
+export function Brief({ r, t, files, as }: { r: ServiceRequest; t: T; files: { id: string; name: string; kind: string }[]; as?: string }) {
+  const s = r.snapshot;
+  return <Card><CardHead title={t('Brief')} sub={s ? t('Bản chụp lúc gửi, không đổi khi mẫu thay đổi') : t('Bản nháp')} /><dl className="space-y-4 p-5">{s?.serviceName && <div><dt className="text-sm text-muted">{t('Dịch vụ')}</dt><dd>{s.serviceName}</dd></div>}{Object.entries(s?.answers ?? r.answers).map(([k, v]) => <div key={k}><dt className="text-sm text-muted">{s?.fields.find((f) => f.key === k)?.label ?? k}</dt><dd className="max-w-[70ch] whitespace-pre-wrap">{v}</dd></div>)}</dl>{files.length > 0 && <div className="border-t border-line p-5"><p className="mb-2 text-sm text-muted">{t('Tài liệu kèm theo')}</p><ul className="flex flex-wrap gap-3">{files.map((f) => <li key={f.id}><a href={'/api/media/' + f.id + '/content?r=original&dl=1' + (as ?? '')} className="block w-28 text-sm hover:underline">{f.kind === 'image' ? <img src={'/api/media/' + f.id + '/content?r=thumb' + (as ?? '')} alt="" className="mb-1 h-20 w-28 rounded-md bg-sunken object-cover" /> : <span className="mb-1 grid h-20 w-28 place-items-center rounded-md bg-sunken uppercase">{f.kind}</span>}<span className="block truncate">{f.name}</span></a></li>)}</ul></div>}</Card>;
+}

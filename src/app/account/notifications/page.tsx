@@ -1,0 +1,19 @@
+import Link from 'next/link';
+import { pageAuth, one, type SP } from '@/lib/page';
+import { visibleNotifications } from '@/modules/notifications/inbox';
+import { ESSENTIAL, NOTIFY_TYPES, type NotifyType } from '@/modules/ops/notify-types';
+import { wants } from '@/modules/ops/events';
+import { capabilities } from '@/lib/env';
+import { Badge, Card, CardHead, cx, Empty, TabLinks } from '@/components/ui/display';
+import { ActionButton, ActionForm, Select, Submit } from '@/components/ui/form';
+import { prefsAction, readAction } from '@/modules/auth/actions';
+import { fmtDateTime } from '@/lib/time';
+export const metadata = { title: 'Thông báo' };
+export default async function Notifications({ searchParams }: { searchParams: SP }) {
+  const { user: u } = await pageAuth(), tab = one((await searchParams).tab) || 'inbox', rows = tab === 'inbox' ? await visibleNotifications(u, { limit: 60 }) : [], types = Object.entries(NOTIFY_TYPES) as [NotifyType, string][], email = capabilities().email, hrs = [{ value: '', label: 'Tắt' }, ...Array.from({ length: 24 }, (_, i) => ({ value: String(i), label: i + ':00' }))];
+  return (
+    <><TabLinks label="Thông báo" current={tab} items={[{ key: 'inbox', label: 'Hộp thông báo', href: '?' }, { key: 'prefs', label: 'Tuỳ chọn', href: '?tab=prefs' }]} />
+      {tab === 'inbox' ? <Card><CardHead title="Gần đây" action={<ActionButton action={readAction} variant="ghost">Đánh dấu đã đọc hết</ActionButton>} />{rows.length ? <ul className="divide-y divide-line">{rows.map((r) => <li key={r.id}><Link href={r.href || '#'} aria-disabled={!r.href} className="flex gap-3 px-5 py-3 hover:bg-canvas"><span className={cx('mt-2 size-2 flex-none rounded-full', r.read ? '' : 'bg-mark')} /><span><span className={cx('block', !r.read && 'font-semibold')}>{r.title}</span><span className="block text-sm text-muted">{[r.body, r.workspace, fmtDateTime(r.at, u.timezone)].filter(Boolean).join(' · ')}</span></span></Link></li>)}</ul> : <Empty title="Chưa có thông báo" />}</Card>
+        : <Card className="p-6"><ActionForm action={prefsAction} className="space-y-6"><table className="w-full"><caption className="sr-only">Nhận thông báo theo kênh</caption><thead><tr className="text-left text-sm text-muted"><th className="py-2 font-medium">Sự kiện</th><th className="w-24 text-center font-medium">Trong app</th><th className="w-24 text-center font-medium">Email</th></tr></thead><tbody>{types.map(([k, l]) => <tr key={k} className="border-t border-line"><td className="py-2.5">{l}{ESSENTIAL.includes(k) && <Badge className="ml-2">Luôn bật</Badge>}</td>{(['app', 'email'] as const).map((ch) => <td key={ch} className="text-center"><input type="checkbox" name={ch + '[]'} value={k} aria-label={l + ' qua ' + (ch === 'app' ? 'ứng dụng' : 'email')} defaultChecked={wants(u, k, ch)} disabled={ESSENTIAL.includes(k) || (ch === 'email' && !email)} className="size-5 accent-[var(--ink)]" /></td>)}</tr>)}</tbody></table>{!email && <p className="text-sm text-muted">Email chưa được cấu hình trên hệ thống này, nên hiện chỉ có thông báo trong app.</p>}<div className="grid gap-4 sm:grid-cols-3"><Select label="Gom email" name="digest" defaultValue={u.prefs?.digest ?? 'off'} options={[{ value: 'off', label: 'Gửi từng việc' }, { value: 'daily', label: 'Mỗi ngày một thư' }, { value: 'weekly', label: 'Mỗi tuần một thư' }]} /><Select label="Im lặng từ" name="quietFrom" defaultValue={u.prefs?.quietFrom != null ? String(u.prefs.quietFrom) : ''} options={hrs} /><Select label="đến" name="quietTo" defaultValue={u.prefs?.quietTo != null ? String(u.prefs.quietTo) : ''} options={hrs} /></div><p className="text-sm text-muted">Giờ theo múi giờ của bạn. “Đã gửi” nghĩa là nhà cung cấp email nhận thư; chúng tôi không theo dõi việc bạn mở thư.</p><Submit>Lưu tuỳ chọn</Submit></ActionForm></Card>}</>
+  );
+}

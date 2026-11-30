@@ -46,7 +46,7 @@ export async function issueToken(type: AuthToken['type'], email: string, ttlMs: 
   await (await col('authTokens')).insertOne({ _id: sha256(token), type, email, userId: o.userId, data: o.data, createdAt: now, usedAt: null, expiresAt: new Date(now.getTime() + ttlMs) });
   return token;
 }
-export async function useToken(type: AuthToken['type'], token: string) {
+export async function consumeToken(type: AuthToken['type'], token: string) {
   const t = await (await col('authTokens')).findOneAndUpdate({ _id: sha256(String(token)), type, usedAt: null, expiresAt: { $gt: new Date() } }, { $set: { usedAt: new Date() } }, { returnDocument: 'after' });
   return t ?? fail('VALIDATION_ERROR', 'Link đã hết hạn hoặc đã được dùng. Hãy yêu cầu link mới.');
 }
@@ -81,7 +81,7 @@ export async function sendVerification(u: User, next?: string) {
   await deliver({ to: u.email, template: 'verify_email', locale: u.locale, data: { email: u.email, url: link('/verify-email?token=' + t + (safeNext(next) ? '&next=' + encodeURIComponent(safeNext(next)) : '')) } });
 }
 export async function verifyEmail(token: string) {
-  const t = await useToken('verify_email', token);
+  const t = await consumeToken('verify_email', token);
   const r = await (await col('users')).findOneAndUpdate({ _id: t.userId, email: t.email }, { $set: { emailVerifiedAt: new Date(), updatedAt: new Date() } }, { returnDocument: 'after' });
   return r ?? fail('NOT_FOUND');
 }
@@ -110,7 +110,7 @@ export async function requestReset(email: string, ip: string) {
 }
 export async function resetPassword(token: string, password: string) {
   assertPassword(password);
-  const t = await useToken('reset', token), passwordHash = await hashPassword(password);
+  const t = await consumeToken('reset', token), passwordHash = await hashPassword(password);
   const u = (await (await col('users')).findOneAndUpdate({ _id: t.userId, email: t.email }, { $set: { passwordHash, emailVerifiedAt: new Date(), updatedAt: new Date() } }, { returnDocument: 'after' })) ?? fail('NOT_FOUND');
   await (await col('sessions')).deleteMany({ userId: u._id });
   await audit({ scope: 'user', actorId: u._id, actorName: u.name, action: 'auth.password_reset', target: String(u._id) });
@@ -124,8 +124,8 @@ export async function requestMagic(email: string, ip: string, next?: string) {
   const t = await issueToken('magic', email, 15 * 60_000, { userId: u._id });
   await deliver({ to: email, template: 'magic', locale: u.locale, data: { url: link('/magic?token=' + t + (safeNext(next) ? '&next=' + encodeURIComponent(safeNext(next)) : '')) } });
 }
-export async function useMagic(token: string) {
-  const t = await useToken('magic', token);
+export async function consumeMagic(token: string) {
+  const t = await consumeToken('magic', token);
   // Clicking a link sent to the address proves control of it.
   return (await (await col('users')).findOneAndUpdate({ _id: t.userId, email: t.email, status: 'active' }, { $set: { emailVerifiedAt: new Date() } }, { returnDocument: 'after' })) ?? fail('NOT_FOUND');
 }
@@ -217,7 +217,7 @@ export async function requestEmailChange(u: User, email: string) {
   await deliver({ to: email, template: 'change_email', locale: u.locale, data: { email, url: link('/verify-email?change=1&token=' + t) } });
 }
 export async function confirmEmailChange(token: string) {
-  const t = await useToken('change_email', token);
+  const t = await consumeToken('change_email', token);
   try {
     const u = (await (await col('users')).findOneAndUpdate({ _id: t.userId, email: String(t.data?.from) }, { $set: { email: t.email, emailVerifiedAt: new Date(), updatedAt: new Date() } }, { returnDocument: 'after' })) ?? fail('CONFLICT');
     await audit({ scope: 'user', actorId: u._id, actorName: u.name, action: 'auth.email_changed', target: String(u._id) });

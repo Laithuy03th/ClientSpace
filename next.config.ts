@@ -10,6 +10,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   reactStrictMode: true,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   serverExternalPackages: ['mongodb', 'cloudinary', 'sharp', '@node-rs/argon2'],

@@ -1,0 +1,6 @@
+'use client';
+import { ActionForm, Input, Select, Submit, Textarea, type FormAction } from './ui/form';
+import { Notice } from './ui/display';
+export function PaymentForm({ action, invoiceId, paymentId, amount, claimed }: { action: FormAction; invoiceId?: string; paymentId?: string; amount: string; claimed?: string }) {
+  return <ActionForm action={action} opKey className="space-y-4">{invoiceId && <input type="hidden" name="invoiceId" value={invoiceId} />}{paymentId && <input type="hidden" name="paymentId" value={paymentId} />}{claimed && <Notice>Khách báo {claimed}. Nhập số thực nhận trên sao kê.</Notice>}<div className="grid gap-4 sm:grid-cols-2"><Input label="Số tiền thực nhận" name="amount" inputMode="numeric" defaultValue={amount} /><Input label="Ngày nhận" name="receivedAt" type="date" defaultValue={new Date().toISOString().slice(0, 10)} /><Input label="Mã giao dịch ngân hàng" name="bankRef" hint="Mỗi mã chỉ ghi được một lần." /><Select label="Hình thức" name="method" options={[{ value: 'bank_transfer', label: 'Chuyển khoản' }, { value: 'cash', label: 'Tiền mặt' }, { value: 'other', label: 'Khác' }]} /></div><Textarea label="Ghi chú" name="reason" rows={2} optional hint="Bắt buộc khi số thực nhận khác số khách báo." /><Submit variant="ok">Xác nhận đã nhận</Submit></ActionForm>;
+}

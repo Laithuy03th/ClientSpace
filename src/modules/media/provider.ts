@@ -201,8 +201,8 @@ export const providerOf = (p: MediaAsset['provider']): MediaProvider => (p === '
 /** Applied server-side to what a client sees while payment is outstanding. */
 export async function watermark(res: Response, text: string): Promise<Response> {
   const buf = Buffer.from(await res.arrayBuffer()), img = sharp(buf), m = await img.metadata();
-  const w = m.width ?? 1200, h = m.height ?? 800, s = Math.max(18, Math.round(w / 34)), t = text.replace(/[<>&"']/g, '');
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><pattern id="p" width="' + s * 13 + '" height="' + s * 6 + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><text x="0" y="' + s * 2 + '" font-family="Arial,sans-serif" font-size="' + s + '" font-weight="700" fill="#fff" fill-opacity=".34" stroke="#000" stroke-opacity=".22" stroke-width="1">' + t + '</text></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>';
+  const w = m.width ?? 1200, h = m.height ?? 800, s = Math.max(18, Math.round(w / 34)), t = text.replace(/[<>&"']/g, ''), pw = Math.round(s * (t.length * 0.62 + 4));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><pattern id="p" width="' + pw + '" height="' + s * 6 + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><text x="0" y="' + s * 2 + '" font-family="Arial,sans-serif" font-size="' + s + '" font-weight="700" fill="#fff" fill-opacity=".34" stroke="#000" stroke-opacity=".22" stroke-width="1">' + t + '</text></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>';
   const out = await img.composite([{ input: Buffer.from(svg) }]).webp({ quality: 80 }).toBuffer();
   return new Response(new Uint8Array(out), { headers: { 'Content-Type': 'image/webp', 'Content-Length': String(out.length) } });
 }

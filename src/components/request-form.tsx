@@ -1,0 +1,39 @@
+'use client';
+import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, CloudOff, Loader2 } from 'lucide-react';
+import { btn, cx } from './ui/display';
+import { newOp, type FormAction } from './ui/form';
+import { Uploader } from './upload';
+import { toast } from './ui/toast';
+import { useT } from './i18n-client';
+import { formatMoney } from '@/lib/money';
+
+interface F { key: string; label: string; type: string; required: boolean; options?: string[]; help?: string; showIf?: { key: string; equals: string } }
+export interface Svc { id: string; name: string; description: string; outputs: string[]; slaDays: number | null; priceMinor: number | null; currency: string; conditions: string; fields: F[] }
+export interface Draft0 { id: string; serviceId: string; title: string; answers: Record<string, string>; attachments: { id: string; name: string }[]; orgId?: string }
+/** Debounced autosave with a visible state; submit sends whatever was last saved, once. */
+export function RequestForm({ services, defaults, save, submit, door, slug, orgs, initial, media }: { services: Svc[]; defaults: F[]; save: FormAction; submit: FormAction; door: 'w' | 'p'; slug: string; orgs: { value: string; label: string }[]; initial?: Draft0; media: boolean }) {
+  const t = useT(), router = useRouter(), [op] = useState(newOp), [id, setId] = useState(initial?.id ?? ''), [svc, setSvc] = useState(initial?.serviceId ?? ''), [title, setTitle] = useState(initial?.title ?? ''), [a, setA] = useState<Record<string, string>>(initial?.answers ?? {}), [org, setOrg] = useState(initial?.orgId ?? orgs[0]?.value ?? ''), [att, setAtt] = useState(initial?.attachments ?? []), [state, setState] = useState<'idle' | 'dirty' | 'saving' | 'saved' | 'error'>('idle'), [err, setErr] = useState<Record<string, string>>({}), [busy, start] = useTransition();
+  const s = services.find((x) => x.id === svc), fields = (s?.fields ?? defaults).filter((f) => !f.showIf || a[f.showIf.key] === f.showIf.equals), idRef = useRef(id), touched = useRef(false);
+  const body = useCallback(() => ({ id: idRef.current, opKey: op, orgId: org, serviceId: svc, title, answers: a, attachments: att.map((x) => x.id) }), [op, org, svc, title, a, att]);
+  const doSave = useCallback(async () => { setState('saving'); try { const r = await save(null, body()); if (!r.ok) { setState('error'); if (r.fields) setErr(r.fields); return false; } idRef.current = r.data.id; setId(r.data.id); setState('saved'); return true; } catch { setState('error'); return false; } }, [save, body]);
+  useEffect(() => { if (!touched.current) return; setState('dirty'); const h = setTimeout(() => void doSave(), 900); return () => clearTimeout(h); }, [title, a, svc, att, org, doSave]);
+  const edit = (f: () => void) => { touched.current = true; setErr({}); f(); };
+  const send = () => start(async () => {
+    if (!(await doSave())) { toast.bad(t('Chưa lưu được bản nháp. Kiểm tra kết nối rồi thử lại.')); return; }
+    const r = await submit(null, { id: idRef.current });
+    if (r.ok) { toast.ok(r.message ?? t('Đã gửi')); router.push(r.redirectTo!); } else { setErr(r.fields ?? {}); toast.bad(r.message); document.querySelector<HTMLElement>('[aria-invalid=true]')?.focus(); }
+  });
+  const E = (k: string) => (err[k] ? <p role="alert" id={'e-' + k} className="mt-1 text-sm font-medium text-bad">{err[k]}</p> : null);
+  return (
+    <div className="space-y-6">
+      {orgs.length > 1 && <label className="block"><span className="mb-1.5 block font-medium">{t('Cho công ty')}</span><select className="field" value={org} disabled={!!id} onChange={(e) => edit(() => setOrg(e.target.value))}>{orgs.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
+      {services.length > 0 && <fieldset><legend className="mb-2 font-medium">{t('Bạn cần gì?')}</legend><div className="grid gap-2 sm:grid-cols-2">{[...services, null].map((x) => <button key={x?.id ?? 'other'} type="button" aria-pressed={svc === (x?.id ?? '')} onClick={() => edit(() => setSvc(x?.id ?? ''))} className={cx('press rounded-lg border bg-surface p-4 text-left', svc === (x?.id ?? '') ? 'border-ink ring-1 ring-ink' : 'border-line hover:border-line-strong')}><span className="block font-semibold">{x?.name ?? t('Yêu cầu khác')}</span><span className="block text-sm text-muted">{x ? x.description : t('Mô tả tự do, studio sẽ xác nhận phạm vi.')}</span>{x && <span className="mt-2 flex flex-wrap gap-x-4 text-sm">{x.priceMinor != null && <b>{formatMoney(x.priceMinor, x.currency)}</b>}{x.slaDays && <span className="text-muted">{t('tham khảo {n} ngày', { n: x.slaDays })}</span>}</span>}</button>)}</div>{s && (s.outputs.length > 0 || s.conditions) && <div className="mt-2 rounded-lg bg-sunken p-4 text-sm">{s.outputs.length > 0 && <p><b>{t('Bạn nhận được')}:</b> {s.outputs.join(', ')}</p>}{s.conditions && <p className="mt-1">{s.conditions}</p>}<p className="mt-1 text-muted">{t('Thời gian và giá là tham khảo, studio xác nhận trước khi làm.')}</p></div>}</fieldset>}
+      <label className="block"><span className="mb-1.5 block font-medium">{t('Tên yêu cầu')}</span><input className="field" value={title} aria-invalid={err.title ? true : undefined} maxLength={160} onChange={(e) => edit(() => setTitle(e.target.value))} placeholder={t('Ví dụ: Bộ ảnh đăng mạng xã hội tuần ra mắt')} />{E('title')}</label>
+      {fields.map((f) => { const k = 'answers.' + f.key, p = { id: k, 'aria-invalid': err[k] ? true : undefined, 'aria-describedby': err[k] ? 'e-' + k : undefined, className: 'field', value: a[f.key] ?? '', onChange: (e: any) => edit(() => setA({ ...a, [f.key]: e.target.value })) }; return <div key={f.key}><label htmlFor={k} className="mb-1.5 block font-medium">{f.label}{!f.required && <span className="font-normal text-muted"> ({t('không bắt buộc')})</span>}</label>{f.type === 'textarea' ? <textarea rows={4} {...p} /> : f.type === 'select' ? <select {...p}><option value="">—</option>{f.options?.map((o) => <option key={o}>{o}</option>)}</select> : f.type === 'file' ? <p className="text-sm text-muted">{t('Đính kèm ở phần Tài liệu bên dưới.')}</p> : <input type={f.type === 'date' ? 'date' : 'text'} inputMode={f.type === 'number' ? 'decimal' : undefined} {...p} />}{f.help && <p className="mt-1 text-sm text-muted">{f.help}</p>}{E(k)}</div>; })}
+      <div><p className="mb-1.5 font-medium">{t('Tài liệu kèm theo')} <span className="font-normal text-muted">({t('không bắt buộc')})</span></p>{att.length > 0 && <ul className="mb-2 space-y-1">{att.map((x) => <li key={x.id} className="flex items-center justify-between rounded-md bg-sunken px-3 py-1.5 text-sm">{x.name}<button type="button" className="underline" onClick={() => edit(() => setAtt(att.filter((y) => y.id !== x.id)))}>{t('Gỡ')}</button></li>)}</ul>}{media ? <Uploader compact multiple target={{ door, slug, purpose: 'attachment' }} accept="image/*,video/mp4,video/quicktime" hint={t('Ảnh hoặc video ngắn')} onDone={(u) => edit(() => setAtt((l) => [...l, { id: u.assetId, name: u.name }]))} /> : <p className="text-sm text-muted">{t('Tải tệp đang tắt ở đây.')}</p>}</div>
+      <div className="sticky bottom-20 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface p-4 shadow-pop md:bottom-4"><button type="button" className={btn('brand', 'lg')} disabled={busy} onClick={send}>{busy && <Loader2 size={16} className="animate-spin" />}{t('Gửi yêu cầu')}</button><span role="status" className="flex items-center gap-2 text-sm text-muted">{state === 'saving' || state === 'dirty' ? <><Loader2 size={14} className="animate-spin" />{t('Đang lưu nháp…')}</> : state === 'saved' ? <><Check size={14} className="text-ok" />{t('Đã lưu nháp')}</> : state === 'error' ? <><CloudOff size={14} className="text-bad" />{t('Chưa lưu được, sẽ thử lại khi bạn sửa tiếp')}</> : t('Nháp tự lưu khi bạn gõ')}</span></div>
+    </div>
+  );
+}

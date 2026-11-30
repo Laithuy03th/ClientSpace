@@ -1,0 +1,22 @@
+'use server';
+import { z } from 'zod';
+import * as V from '@/lib/validate';
+import { portalAction } from '@/lib/action';
+import * as C from '@/modules/clients/service';
+import * as P from '@/modules/projects/service';
+import * as Q from '@/modules/requests/service';
+import * as QU from '@/modules/quotes/service';
+import * as I from '@/modules/invoices/service';
+import * as AD from '@/modules/admin/service';
+
+const one = z.object({ id: V.id });
+export const draftAction = portalAction(Q.draftInput, async function draft(ctx, i) { return { data: { id: await Q.saveDraft(ctx, i) } }; }, { noRevalidate: true });
+export const submitAction = portalAction(one, async function submit(ctx, i) { await Q.submitRequest(ctx, i); return { message: 'Đã gửi yêu cầu cho studio', redirectTo: '/p/' + ctx.ws.slug + '/requests/' + i.id }; });
+export const closeAction = portalAction(one, async function close(ctx, i) { await Q.transition(ctx, { id: i.id, to: 'closed', reason: '', override: false }); return { message: 'Đã xác nhận nhận hàng' }; });
+export const reorderAction = portalAction(z.object({ id: V.id, before: V.optId }), async function reorder(ctx, i) { await Q.reorder(ctx, i); });
+export const quoteDecideAction = portalAction(QU.decideQuoteInput, async function quoteDecide(ctx, i) { await QU.decideQuote(ctx, i); return { message: i.accept ? 'Đã chấp thuận báo giá' : 'Đã gửi phản hồi từ chối' }; });
+export const crDecideAction = portalAction(QU.decideCrInput, async function crDecide(ctx, i) { await QU.decideCr(ctx, i); return { message: i.accept ? 'Đã chấp thuận phần phát sinh' : 'Đã từ chối phần phát sinh' }; });
+export const payAction = portalAction(I.submitInput, async function pay(ctx, i) { await I.submitPayment(ctx, i); return { message: 'Đã báo cho studio. Trạng thái cập nhật khi studio đối chiếu ngân hàng.' }; });
+export const checklistAction = portalAction(z.object({ projectId: V.id, key: V.str(20), done: V.bool }), async function checklist(ctx, i) { await P.toggleProjectCheck(ctx, i); });
+export const inviteAction = portalAction(C.inviteColleagueInput, async function invite(ctx, i) { const r = await C.inviteColleague(ctx, i); return { message: r.mail === 'sent' ? 'Đã gửi email mời' : 'Đã tạo lời mời. Hãy gửi link cho đồng nghiệp.', data: { url: r.url } }; });
+export const surveyAction = portalAction(AD.surveyInput, async function survey(ctx, i) { await AD.submitSurvey(ctx, i); return { message: 'Cảm ơn bạn đã đánh giá' }; });

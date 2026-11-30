@@ -1,0 +1,32 @@
+'use server';
+import { z } from 'zod';
+import * as V from '@/lib/validate';
+import { userAction } from '@/lib/action';
+import * as B from '@/modules/billing/service';
+import * as A from '@/modules/admin/service';
+import { tick } from '@/modules/ops/handlers';
+import { audit } from '@/modules/ops/events';
+import type { Auth } from '@/lib/session';
+
+const one = z.object({ id: V.id });
+// Every service function re-checks the platform role itself; these wrappers only build the context.
+const pc = (a: Auth, m: { requestId: string }): B.PlatformCtx => ({ user: a.user, requestId: m.requestId });
+export const confirmOrderAction = userAction(B.confirmOrderInput, async function confirmOrder(a, i, m) { const r = await B.confirmOrder(pc(a, m), i); return { message: r.already ? 'Đơn này đã được kích hoạt trước đó' : 'Đã kích hoạt ' + r.code }; }, { fresh: true });
+export const rejectOrderAction = userAction(z.object({ orderId: V.id, reason: V.optStr(300) }), async function rejectOrder(a, i, m) { await B.rejectOrder(pc(a, m), i); return { message: 'Đã từ chối đơn' }; });
+export const unmatchedAction = userAction(B.unmatchedInput, async function unmatched(a, i, m) { await B.recordUnmatched(pc(a, m), i); return { message: 'Đã ghi vào danh sách chưa khớp' }; });
+export const refundAction = userAction(B.saasRefundInput, async function refund(a, i, m) { await B.refundSaas(pc(a, m), i); return { message: 'Đã ghi nhận hoàn tiền' }; }, { fresh: true });
+export const overrideAction = userAction(B.overrideInput, async function override(a, i, m) { await B.grantOverride(pc(a, m), i); return { message: 'Đã cấp quyền bổ sung có thời hạn' }; }, { fresh: true });
+export const overrideRevokeAction = userAction(one, async function overrideRevoke(a, i, m) { await B.revokeOverride(pc(a, m), i); return { message: 'Đã thu hồi' }; });
+export const couponAction = userAction(B.couponInput, async function coupon(a, i, m) { await B.createCoupon(pc(a, m), i); return { message: 'Đã tạo mã' }; });
+export const reconcileAction = userAction(z.object({}), async function reconcile(a, _i, m) { B.needPlatform(a.user, 'finance'); const d = await B.reconcile(true); await audit({ scope: 'platform', actorId: a.user._id, actorName: a.user.name, action: 'saas.reconcile', target: String(d.length), requestId: m.requestId }); return { message: d.length ? 'Phát hiện ' + d.length + ' sai lệch, đã sửa ' + d.filter((x) => x.fixed).length : 'Không có sai lệch', data: d }; });
+export const workspaceAction = userAction(A.suspendInput, async function workspace(a, i, m) { await A.setWorkspace(pc(a, m), i); return { message: 'Đã cập nhật workspace' }; }, { fresh: true });
+export const replayAction = userAction(one, async function replay(a, i, m) { await A.replay(pc(a, m), i); return { message: 'Đã xếp lại job' }; });
+export const runJobsAction = userAction(z.object({}), async function runJobs(a) { B.needPlatform(a.user); const r = await tick({ max: 60, budgetMs: 20_000 }); return { message: 'Đã chạy ' + r.ran + ' job: ' + r.ok + ' xong, ' + r.retry + ' thử lại, ' + r.dead + ' lỗi' }; });
+export const flagAction = userAction(A.flagInput, async function flag(a, i, m) { await A.setFlag(pc(a, m), i); return { message: 'Đã lưu cờ' }; });
+export const announceAction = userAction(A.announceInput, async function announce(a, i, m) { await A.announce(pc(a, m), i); return { message: 'Đã đăng thông báo' }; });
+export const announceEndAction = userAction(one, async function announceEnd(a, i, m) { await A.endAnnouncement(pc(a, m), i); return { message: 'Đã gỡ thông báo' }; });
+export const maintenanceAction = userAction(A.maintenanceInput, async function maintenance(a, i, m) { await A.setMaintenance(pc(a, m), i); return { message: i.on ? 'Đã bật bảo trì' : 'Đã tắt bảo trì' }; }, { fresh: true });
+export const suppressAction = userAction(A.suppressInput, async function suppress(a, i, m) { await A.suppress(pc(a, m), i); return { message: 'Đã cập nhật' }; });
+export const ticketReplyAction = userAction(A.ticketReplyInput, async function ticketReply(a, i) { await A.replyTicket(a.user, i, true); return { message: 'Đã trả lời' }; });
+export const abuseAction = userAction(A.abuseResolveInput, async function abuse(a, i, m) { await A.resolveAbuse(pc(a, m), i); return { message: 'Đã cập nhật báo cáo' }; });
+export const leadStatusAction = userAction(z.object({ id: V.id, status: V.str(20), note: V.optStr(500) }), async function leadStatus(a, i, m) { await A.setLead(pc(a, m), i); return { message: 'Đã lưu' }; });

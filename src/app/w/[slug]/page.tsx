@@ -1,0 +1,53 @@
+import Link from 'next/link';
+import { AlertTriangle, ArrowRight, AtSign, CheckCircle2, Circle, Clock, Eye, Inbox, MessageSquare, PencilLine, Wallet } from 'lucide-react';
+import { pageMember } from '@/lib/page';
+import { studioDashboard } from '@/modules/reporting/service';
+import { feed } from '@/modules/projects/service';
+import { Badge, Card, CardHead, cx, Empty, LinkButton, PageHead, Stat } from '@/components/ui/display';
+import { fmtDate, fmtDay, relative } from '@/lib/time';
+import { formatMoney } from '@/lib/money';
+import { ActionButton } from '@/components/ui/form';
+import { dismissOnboardingAction } from '@/app/w/actions';
+import { tzOf } from '@/lib/context';
+
+export const metadata = { title: 'Tổng quan' };
+const STEPS = [['client', 'Thêm khách hàng đầu tiên', '/clients?new=1'], ['project', 'Tạo dự án', '/projects/new'], ['invite', 'Mời khách vào cổng', '/clients'], ['deliverable', 'Thêm sản phẩm', '/projects'], ['upload', 'Tải lên phiên bản đầu', '/projects'], ['publish', 'Gửi bản cho khách', '/projects'], ['feedback', 'Nhận góp ý thật từ khách', '/projects'], ['approval', 'Có bản được duyệt', '/projects']] as const;
+export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params, ctx = await pageMember(slug), b = '/w/' + slug, tz = tzOf(ctx);
+  const [d, act] = [await studioDashboard(ctx), await feed(ctx, { limit: 10 })];
+  const done = ctx.ws.onboarding.done, nDone = STEPS.filter(([k]) => done[k]).length, showSteps = !ctx.ws.onboarding.dismissed && nDone < STEPS.length && ctx.role !== 'member';
+  type Q = { key: string; icon: React.ReactNode; title: string; sub: string; href: string; hot?: boolean; tag?: React.ReactNode };
+  const queue: Q[] = [
+    ...d.changes.map((x) => ({ key: 'c' + x.id, icon: <PencilLine size={17} />, title: x.title + ': khách yêu cầu sửa', sub: x.project + ' · vòng ' + x.used + '/' + x.cap, href: b + '/projects/' + x.projectId + '/d/' + x.id, hot: true, tag: x.used > x.cap ? <Badge tone="bad">Quá số vòng</Badge> : null })),
+    ...d.requests.map((x) => ({ key: 'r' + x.id, icon: <Inbox size={17} />, title: x.title, sub: 'Yêu cầu mới #' + x.number + ' · ' + relative(x.at), href: b + '/requests/' + x.id, hot: true })),
+    ...(d.pendingPayments ? [{ key: 'pay', icon: <Wallet size={17} />, title: d.pendingPayments + ' khoản khách báo đã chuyển', sub: 'Đối chiếu với sao kê ngân hàng', href: b + '/payments', hot: true }] : []),
+    ...d.mentions.map((x) => ({ key: 'm' + x.id, icon: <AtSign size={17} />, title: x.title, sub: x.body, href: x.href, hot: true })),
+    ...d.feedback.filter((f) => !d.changes.some((c) => c.id === f.id)).map((x) => ({ key: 'f' + x.id, icon: <MessageSquare size={17} />, title: x.n + ' góp ý đang mở ở ' + x.title, sub: x.project + ' · ' + relative(x.at), href: b + '/projects/' + x.projectId + '/d/' + x.id })),
+    ...d.tasks.filter((t) => t.overdue || (t.dueAt && +t.dueAt - Date.now() < 86_400_000)).map((x) => ({ key: 't' + x.id, icon: <Circle size={17} />, title: x.title, sub: x.project, href: b + '/projects/' + x.projectId + '/tasks', tag: <Badge tone={x.overdue ? 'bad' : 'warn'} icon={x.overdue ? <AlertTriangle size={11} /> : <Clock size={11} />}>{x.overdue ? 'Quá hạn' : 'Hôm nay'}</Badge> })),
+  ];
+  return (
+    <>
+      <PageHead title={'Hôm nay ở ' + ctx.ws.name} sub={queue.length ? queue.filter((q) => q.hot).length + ' việc cần phản hồi, ' + d.waitingClient.length + ' việc đang chờ khách.' : 'Không có việc gấp.'} />
+      {showSteps && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3"><span className="mr-1 font-semibold">Bắt đầu <span className="font-normal text-muted">{nDone}/{STEPS.length}</span></span>{STEPS.filter(([k]) => !done[k]).slice(0, 4).map(([k, l, h], i) => <LinkButton key={k} size="sm" variant={i ? 'ghost' : 'primary'} href={b + h}>{l}</LinkButton>)}<span className="flex-1" /><ActionButton action={dismissOnboardingAction.bind(null, slug)} variant="ghost">Ẩn</ActionButton></div>
+      )}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Cần bạn phản hồi" value={queue.filter((q) => q.hot).length} tone={queue.some((q) => q.hot) ? 'mark' : undefined} />
+        <Stat label="Đang chờ khách" value={d.waitingClient.length} sub={d.waitingClient.filter((x) => x.overdue).length ? d.waitingClient.filter((x) => x.overdue).length + ' quá hạn duyệt' : undefined} />
+        <Stat label="Dự án đang chạy" value={d.activeProjects} href={b + '/projects'} />
+        {d.money ? <Stat label="Còn phải thu" value={Object.keys(d.money).length ? Object.entries(d.money).map(([c, m]) => <span key={c} className="block text-2xl">{formatMoney(m.due, c)}</span>) : <span className="text-2xl">{formatMoney(0, ctx.ws.currency)}</span>} sub={Object.entries(d.money).filter(([, m]) => m.overdue).map(([c, m]) => formatMoney(m.overdue, c) + ' quá hạn').join(', ') || undefined} tone={Object.values(d.money).some((m) => m.overdue) ? 'bad' : undefined} href={b + '/invoices'} /> : <Stat label="Việc của tôi" value={d.tasks.length} />}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+        <div className="space-y-6">
+          <Card><CardHead title="Cần bạn xử lý" />{queue.length ? <ul className="divide-y divide-line">{queue.slice(0, 14).map((q) => <li key={q.key}><Link href={q.href} className="group flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-canvas sm:px-5"><span className={cx('pin grid size-8 flex-none place-items-center', q.hot ? 'bg-mark text-on-mark' : 'bg-sunken text-muted')}>{q.icon}</span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{q.title}</span><span className="block truncate text-sm text-muted">{q.sub}</span></span>{q.tag}<ArrowRight size={16} className="flex-none text-muted transition-transform group-hover:translate-x-0.5" /></Link></li>)}</ul> : <Empty icon={<CheckCircle2 size={20} />} title="Bạn đã xử lý hết" body="Khi khách góp ý hoặc gửi yêu cầu, việc sẽ xuất hiện ở đây." />}</Card>
+          <Card><CardHead title="Đang chờ khách" />{d.waitingClient.length ? <ul className="divide-y divide-line">{d.waitingClient.map((x) => <li key={x.id}><Link href={b + '/projects/' + x.projectId + '/d/' + x.deliverableId + '?v=' + x.v} className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-canvas sm:px-5"><Eye size={17} className="flex-none text-muted" /><span className="min-w-0 flex-1"><span className="block truncate font-medium">{x.title} · v{x.v}</span><span className="block truncate text-sm text-muted">{x.project} · gửi {relative(x.since)}</span></span>{x.dueAt && <Badge tone={x.overdue ? 'bad' : 'neutral'} icon={x.overdue ? <AlertTriangle size={11} /> : <Clock size={11} />}>{x.overdue ? 'Quá hạn ' : 'Hạn '}{fmtDay(x.dueAt, tz)}</Badge>}</Link></li>)}</ul> : <p className="px-5 py-6 text-muted">Không có vòng duyệt nào đang mở.</p>}</Card>
+        </div>
+        <div className="space-y-6">
+          <Card><CardHead title="Việc của tôi" action={<LinkButton size="sm" variant="ghost" href={b + '/my-work'}>Tất cả</LinkButton>} />{d.tasks.length ? <ul className="divide-y divide-line">{d.tasks.slice(0, 7).map((x) => <li key={x.id}><Link href={b + '/projects/' + x.projectId + '/tasks'} className="flex items-center gap-3 px-5 py-2.5 hover:bg-canvas"><span className="min-w-0 flex-1"><span className="block truncate">{x.title}</span><span className="block truncate text-sm text-muted">{x.project}</span></span>{x.dueAt && <span className={cx('text-sm whitespace-nowrap', x.overdue ? 'font-semibold text-bad' : 'text-muted')}>{x.overdue && 'Trễ '}{fmtDay(x.dueAt, tz)}</span>}</Link></li>)}</ul> : <p className="px-5 py-6 text-muted">Chưa có việc nào được giao cho bạn.</p>}</Card>
+          <Card><CardHead title="Hạn trong 7 ngày" />{d.deadlines.length ? <ul className="divide-y divide-line">{d.deadlines.map((p) => <li key={p.id}><Link href={b + '/projects/' + p.id} className="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-canvas"><span className="truncate">{p.name}</span><span className={cx('text-sm whitespace-nowrap', p.overdue ? 'font-semibold text-bad' : 'text-muted')}>{p.overdue && 'Trễ '}{fmtDate(p.dueAt, tz)}</span></Link></li>)}</ul> : <p className="px-5 py-6 text-muted">Không có dự án nào tới hạn.</p>}</Card>
+          <Card><CardHead title="Hoạt động" action={<LinkButton size="sm" variant="ghost" href={b + '/activity'}>Xem thêm</LinkButton>} /><ul className="px-5 py-2">{act.rows.map((e) => <li key={String(e._id)} className="border-t border-line py-2 text-sm first:border-0"><span className="font-medium">{e.actor.name}</span> {e.text} <span className="whitespace-nowrap text-muted">{relative(e.createdAt)}</span></li>)}{!act.rows.length && <li className="py-4 text-muted">Chưa có hoạt động.</li>}</ul></Card>
+        </div>
+      </div>
+    </>
+  );
+}

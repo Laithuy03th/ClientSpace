@@ -275,7 +275,7 @@ export async function decide(ctx: ClientCtx, i: z.output<typeof decideInput>): P
   if (ctx.kind !== 'client') fail('FORBIDDEN', 'Chỉ người duyệt phía khách hàng mới quyết định được.');
   const C = await col('reviewCycles');
   const c0 = (isOid(i.cycleId) ? await C.findOne({ _id: oid(i.cycleId), workspaceId: ctx.ws._id }) : null) ?? fail('NOT_FOUND');
-  const { d: d0, p } = await loadDeliverable(ctx, c0.deliverableId);
+  const { p } = await loadDeliverable(ctx, c0.deliverableId);
   if (i.decision === 'approve' && !i.accept) fail('VALIDATION_ERROR', undefined, { accept: 'Hãy xác nhận bạn đã xem đúng phiên bản.' });
   if (i.decision === 'request_changes' && i.note.length < 3) fail('VALIDATION_ERROR', undefined, { note: 'Cho studio biết cần sửa gì.' });
   const { opKey, ...bodyForHash } = i;
