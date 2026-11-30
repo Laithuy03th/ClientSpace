@@ -1,0 +1,61 @@
+import type { IndexDescription } from 'mongodb';
+import type { CollectionName } from './schema';
+
+const u = (key: Record<string, 1 | -1>, o: Partial<IndexDescription> = {}): IndexDescription => ({ key, unique: true, ...o });
+const i = (key: Record<string, 1 | -1>, o: Partial<IndexDescription> = {}): IndexDescription => ({ key, ...o });
+const ttl = (f: string): IndexDescription => ({ key: { [f]: 1 }, expireAfterSeconds: 0 });
+const when = (f: string, t: string) => ({ partialFilterExpression: { [f]: { $type: t } } });
+
+/** Versioned by src/lib/migrations.ts; applied only by `npm run db:migrate`, never on a request. */
+export const INDEXES: Partial<Record<CollectionName, IndexDescription[]>> = {
+  users: [u({ email: 1 }), u({ referralCode: 1 }, when('referralCode', 'string')), i({ calToken: 1 }, { sparse: true })],
+  authAccounts: [u({ provider: 1, subject: 1 }), i({ userId: 1 })],
+  sessions: [i({ userId: 1, lastSeenAt: -1 }), u({ pid: 1 }), ttl('expiresAt')],
+  authTokens: [i({ email: 1, type: 1 }), ttl('expiresAt')],
+  recoveryCodes: [i({ userId: 1 })],
+  workspaces: [u({ slug: 1 }), i({ ownerId: 1 }), i({ status: 1, createdAt: -1 }), i({ demoExpiresAt: 1 }, { sparse: true })],
+  memberships: [u({ workspaceId: 1, userId: 1 }), i({ userId: 1, status: 1 })],
+  customRoles: [u({ workspaceId: 1, name: 1 })], groups: [u({ workspaceId: 1, name: 1 })],
+  invitations: [u({ tokenHash: 1 }), i({ workspaceId: 1, status: 1, createdAt: -1 }), i({ email: 1, status: 1 })],
+  guestLinks: [u({ tokenHash: 1 }), i({ workspaceId: 1, deliverableId: 1 })], guestSessions: [i({ linkId: 1 }), ttl('expiresAt')],
+  clientOrgs: [i({ workspaceId: 1, status: 1, name: 1 })],
+  clientContacts: [i({ workspaceId: 1, orgId: 1 }), i({ userId: 1, status: 1 }), u({ workspaceId: 1, orgId: 1, email: 1 })],
+  clientAccess: [u({ workspaceId: 1, projectId: 1, contactId: 1 }), i({ workspaceId: 1, contactId: 1 })],
+  clientNotes: [i({ workspaceId: 1, orgId: 1, createdAt: -1 })], brandKits: [u({ workspaceId: 1, orgId: 1, version: 1 })],
+  leads: [i({ workspaceId: 1, stage: 1, createdAt: -1 })], marketingLeads: [i({ status: 1, createdAt: -1 })],
+  requests: [u({ workspaceId: 1, number: 1 }), u({ workspaceId: 1, opKey: 1 }, when('opKey', 'string')), i({ workspaceId: 1, status: 1, createdAt: -1, _id: -1 }), i({ workspaceId: 1, orgId: 1, status: 1 })],
+  services: [i({ workspaceId: 1, active: 1 })], formTemplates: [i({ workspaceId: 1 })], formVersions: [u({ templateId: 1, version: 1 })],
+  projects: [u({ workspaceId: 1, number: 1 }), i({ workspaceId: 1, status: 1, createdAt: -1, _id: -1 }), i({ workspaceId: 1, orgId: 1 }), u({ workspaceId: 1, requestId: 1 }, when('requestId', 'objectId')), u({ workspaceId: 1, quoteId: 1 }, when('quoteId', 'objectId'))],
+  projectMembers: [u({ workspaceId: 1, projectId: 1, userId: 1 }), i({ workspaceId: 1, userId: 1 })],
+  milestones: [i({ workspaceId: 1, projectId: 1, order: 1 })],
+  tasks: [i({ workspaceId: 1, projectId: 1, status: 1, order: 1 }), i({ workspaceId: 1, assigneeId: 1, status: 1, dueAt: 1 }), u({ workspaceId: 1, 'source.threadId': 1 }, when('source.threadId', 'objectId'))],
+  projectTemplates: [u({ workspaceId: 1, rootId: 1, version: 1 })], customFields: [u({ workspaceId: 1, entity: 1, key: 1 })], savedViews: [i({ workspaceId: 1, userId: 1, scope: 1 })],
+  mediaAssets: [u({ provider: 1, cloud: 1, resourceType: 1, publicId: 1 }), i({ workspaceId: 1, projectId: 1, status: 1, createdAt: -1 }), i({ status: 1, updatedAt: 1 })],
+  uploadIntents: [u({ publicId: 1 }), i({ workspaceId: 1, createdAt: -1 }), i({ status: 1, expiresAt: 1 })],
+  quotaReservations: [u({ intentId: 1 }), i({ status: 1, expiresAt: 1 })], usageCounters: [i({ workspaceId: 1 })],
+  deliverables: [i({ workspaceId: 1, projectId: 1, order: 1 }), i({ workspaceId: 1, status: 1 })],
+  assetVersions: [u({ deliverableId: 1, number: 1 }), i({ workspaceId: 1, projectId: 1 }), i({ assetId: 1 })],
+  reviewCycles: [u({ deliverableId: 1 }, { partialFilterExpression: { active: true }, name: 'one_active_cycle' }), i({ workspaceId: 1, projectId: 1, createdAt: -1 }), i({ workspaceId: 1, status: 1, dueAt: 1 }), i({ 'reviewers.userId': 1, status: 1 })],
+  reviewDecisions: [u({ cycleId: 1, contactId: 1 }), i({ workspaceId: 1, projectId: 1 })],
+  threads: [i({ workspaceId: 1, versionId: 1, number: 1 }), i({ workspaceId: 1, projectId: 1, scope: 1, lastAt: -1 }), u({ workspaceId: 1, opKey: 1 }, when('opKey', 'string'))],
+  comments: [i({ workspaceId: 1, threadId: 1, createdAt: 1 }), i({ workspaceId: 1, projectId: 1, createdAt: -1 }), u({ workspaceId: 1, opKey: 1 }, when('opKey', 'string'))],
+  changeRequests: [u({ workspaceId: 1, number: 1 }), i({ workspaceId: 1, projectId: 1, status: 1 })],
+  quotes: [u({ workspaceId: 1, rootId: 1, version: 1 }), i({ workspaceId: 1, status: 1, createdAt: -1 }), i({ workspaceId: 1, orgId: 1 })], quoteTemplates: [u({ workspaceId: 1, rootId: 1, version: 1 })],
+  studioInvoices: [u({ workspaceId: 1, number: 1 }), u({ workspaceId: 1, reference: 1 }), u({ workspaceId: 1, sourceKey: 1 }, when('sourceKey', 'string')), i({ workspaceId: 1, status: 1, dueAt: 1 }), i({ workspaceId: 1, orgId: 1 }), i({ workspaceId: 1, projectId: 1 })],
+  studioPayments: [u({ workspaceId: 1, opKey: 1 }), u({ workspaceId: 1, bankRef: 1 }, when('bankRef', 'string')), i({ workspaceId: 1, status: 1, createdAt: -1 })],
+  studioPaymentAllocations: [i({ workspaceId: 1, invoiceId: 1 }), i({ workspaceId: 1, paymentId: 1 })], studioAdjustments: [u({ workspaceId: 1, opKey: 1 }), i({ workspaceId: 1, createdAt: -1 })],
+  retainers: [i({ workspaceId: 1, orgId: 1 })], studioRetainerLedger: [u({ retainerId: 1, opKey: 1 }), i({ workspaceId: 1, retainerId: 1, createdAt: -1 })], recurringInvoices: [i({ active: 1, nextAt: 1 })],
+  planCatalogVersions: [u({ code: 1, version: 1 })], saasSubscriptions: [u({ workspaceId: 1 }), i({ status: 1, periodEnd: 1 })], saasOrders: [u({ code: 1 }), i({ workspaceId: 1, createdAt: -1 }), i({ status: 1, createdAt: -1 })],
+  saasPayments: [u({ bankRef: 1 }), u({ opKey: 1 }), i({ status: 1, createdAt: -1 })], saasLedger: [u({ key: 1 }), i({ workspaceId: 1, createdAt: -1 })], entitlementOverrides: [i({ workspaceId: 1, expiresAt: 1 })],
+  coupons: [u({ code: 1 })], couponRedemptions: [u({ orderId: 1 }), i({ couponId: 1, workspaceId: 1 })],
+  runningTimers: [i({ workspaceId: 1 })], timeEntries: [i({ workspaceId: 1, userId: 1, week: 1 }), i({ workspaceId: 1, projectId: 1, startedAt: -1 }), u({ workspaceId: 1, opKey: 1 }, when('opKey', 'string'))], timesheets: [u({ workspaceId: 1, userId: 1, week: 1 })], rateCards: [i({ workspaceId: 1, userId: 1, from: -1 })],
+  notifications: [u({ userId: 1, dedupeKey: 1 }), i({ userId: 1, workspaceId: 1, createdAt: -1 }), i({ userId: 1, readAt: 1 })], emailDeliveries: [u({ dedupeKey: 1 }), i({ status: 1, createdAt: -1 })], emailSuppressions: [],
+  activityEvents: [i({ workspaceId: 1, projectId: 1, createdAt: -1, _id: -1 }), i({ workspaceId: 1, createdAt: -1, _id: -1 })], auditEvents: [i({ workspaceId: 1, createdAt: -1 }), i({ scope: 1, createdAt: -1 })],
+  securityEvents: [i({ type: 1, createdAt: -1 }), { key: { createdAt: 1 }, expireAfterSeconds: 90 * 86400, name: 'ttl_90d' }],
+  jobs: [u({ dedupeKey: 1 }), i({ status: 1, runAt: 1 }), i({ status: 1, lockedUntil: 1 })],
+  webhookEndpoints: [i({ workspaceId: 1 })], webhookDeliveries: [u({ endpointId: 1, eventId: 1 }), i({ workspaceId: 1, createdAt: -1 })], webhookEvents: [u({ provider: 1, eventId: 1 })],
+  idempotencyRecords: [ttl('expiresAt')], rateLimits: [ttl('expiresAt')], apiKeys: [u({ hash: 1 }), i({ workspaceId: 1 })], automationRules: [i({ workspaceId: 1, event: 1, active: 1 })], scheduledReports: [i({ active: 1, nextAt: 1 })],
+  featureFlags: [], systemState: [], announcements: [i({ active: 1, from: 1 })], abuseReports: [i({ status: 1, createdAt: -1 })], supportTickets: [i({ status: 1, updatedAt: -1 }), i({ userId: 1 })], supportGrants: [i({ workspaceId: 1, expiresAt: 1 })],
+  surveys: [u({ projectId: 1, contactId: 1 }), i({ workspaceId: 1 })], referrals: [u({ referredId: 1 }), i({ referrerId: 1 })], productEvents: [i({ type: 1, at: -1 }), u({ once: 1 }, when('once', 'string'))],
+  serviceCreditLedger: [u({ workspaceId: 1, opKey: 1 }), i({ workspaceId: 1, orgId: 1, createdAt: -1 })], aiUsage: [i({ workspaceId: 1, month: 1 })], aiDrafts: [i({ workspaceId: 1, createdAt: -1 })],
+};
