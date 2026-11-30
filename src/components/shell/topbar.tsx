@@ -8,6 +8,7 @@ import { Avatar, btn, cx } from '../ui/display';
 import { Menu, MenuItem, MenuLabel, MenuSep } from '../ui/overlay';
 import { useLocale, useT } from '../i18n-client';
 import { relative } from '@/lib/time';
+import { toast } from '../ui/toast';
 import { logoutAction, readAction, setPrefCookie } from '@/modules/auth/actions';
 
 interface Hit { kind: string; title: string; sub: string; href: string }
@@ -61,6 +62,6 @@ export function QuickCreate({ items }: { items: { label: string; href: string }[
 }
 export function DemoBar({ role, action }: { role: 'studio' | 'client'; action: (p: unknown, f: any) => Promise<any> }) {
   const router = useRouter(), [busy, set] = useState(false);
-  const go = async (as: string) => { set(true); const r = await action(null, { as }); set(false); if (r.ok) { router.push(r.redirectTo); router.refresh(); } };
+  const go = async (as: string) => { set(true); const r = await action(null, { as }); set(false); if (r.ok) { router.push(r.redirectTo); router.refresh(); } else toast.bad(r.message); };
   return <div className="no-print flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2 text-sm text-on-ink"><span><b>Bản demo riêng của bạn.</b> Dữ liệu tổng hợp, tự xoá sau 4 giờ.</span><button type="button" disabled={busy} className="font-semibold underline underline-offset-4" onClick={() => go(role === 'studio' ? 'client' : 'studio')}>{busy ? 'Đang chuyển…' : role === 'studio' ? 'Xem với vai khách hàng' : 'Xem với vai studio'}</button><a className="underline underline-offset-4" href="/demo">Làm lại từ đầu</a><a className="underline underline-offset-4" href="/signup">Tạo tài khoản thật</a></div>;
 }

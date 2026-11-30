@@ -3,14 +3,14 @@ import { as, db, doc, PHONE, toast } from './util';
 
 test('SaaS order: buyer orders, platform admin reconciles; owner cannot reach admin', async ({ browser }) => {
   const b = await as(browser, 'bao@khungtre.test'); expect((await b.page.goto('/admin'))!.status()).toBe(404); expect((await b.page.goto('/admin/billing'))!.status()).toBe(404);
-  await b.page.goto('/w/khung-tre/settings/billing'); await b.page.getByRole('button', { name: 'Gia hạn' }).click(); await b.page.getByRole('dialog').getByRole('button', { name: 'Tạo đơn' }).click(); await b.page.waitForURL('**/settings/billing/*');
+  await b.page.goto('/w/khung-tre/settings/billing'); await b.page.getByRole('listitem').filter({ hasText: 'Đang dùng' }).getByRole('button', { name: 'Đặt gói' }).click(); await b.page.getByRole('dialog').getByRole('button', { name: 'Tạo đơn' }).click(); await b.page.waitForURL('**/settings/billing/*');
   const ws = await doc('workspaces', { slug: 'khung-tre' }), o = await doc('saasOrders', { workspaceId: ws!._id }); await b.page.getByRole('button', { name: 'Tôi đã chuyển khoản' }).click(); await toast(b.page, /Đã báo chuyển khoản/);
   const before = (await doc('saasSubscriptions', { workspaceId: ws!._id }))!.periodEnd;
   const a = await as(browser, 'admin@clientspace.test'); await a.page.goto('/admin/billing'); const row = a.page.getByRole('row').filter({ hasText: o!.code }); await row.getByRole('button', { name: 'Đối soát' }).click();
   const d = a.page.getByRole('dialog'); await d.getByLabel('Số tiền trên sao kê').fill('1000'); await d.getByLabel('Nội dung chuyển khoản').fill(o!.code); await d.getByLabel('Mã giao dịch ngân hàng').fill('SB' + Date.now()); await d.getByRole('button', { name: 'Xác nhận và kích hoạt' }).click(); await toast(a.page, /Số tiền thực nhận khác đơn/);
   expect((await doc('saasSubscriptions', { workspaceId: ws!._id }))!.periodEnd).toEqual(before);
   await d.getByLabel('Số tiền trên sao kê').fill(String(o!.amountMinor)); await d.getByRole('button', { name: 'Xác nhận và kích hoạt' }).click(); await toast(a.page, /Đã kích hoạt/);
-  expect(+(await doc('saasSubscriptions', { workspaceId: ws!._id }))!.periodEnd).toBeGreaterThan(+new Date(before) + 20 * 864e5); expect(await (await db()).collection('saasLedger').countDocuments({ orderId: o!._id })).toBe(1);
+  const sub = await doc('saasSubscriptions', { workspaceId: ws!._id }); expect(sub!.status).toBe('active'); expect(+sub!.periodEnd).toBeGreaterThan(Date.now() + 27 * 864e5); expect(await (await db()).collection('saasLedger').countDocuments({ orderId: o!._id })).toBe(1);
   await b.page.reload(); await expect(b.page.getByText('Đã kích hoạt')).toBeVisible(); await a.ctx.close(); await b.ctx.close();
 });
 test('quote: client accepts on a phone → studio converts once → draft payment requests', async ({ browser }) => {

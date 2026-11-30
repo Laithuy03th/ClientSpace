@@ -69,7 +69,8 @@ export function userAction<S extends z.ZodType, T>(schema: S, fn: (auth: Auth, i
 }
 export function publicAction<S extends z.ZodType, T>(schema: S, fn: (input: z.output<S>, meta: Awaited<ReturnType<typeof requestMeta>>) => Promise<Out<T>>, o: Opts = {}) {
   return async (_prev: unknown, form: FormData | Record<string, unknown>): Promise<ActionResult<T>> => run(fn.name || 'public', async (meta) => {
-    await rateLimit('pub', meta.ip, ...(o.limit ?? [30, 60_000] as [number, number]));
+    // Coarse per-address ceiling; each sensitive action has its own tighter limit.
+    await rateLimit('pub', meta.ip, ...(o.limit ?? [120, 60_000] as [number, number]));
     return fn(parse(schema, toObj(form)), meta);
   }, !o.noRevalidate);
 }
