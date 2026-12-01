@@ -16,3 +16,5 @@ artifacts/tmp
 .db.log
 *.log
 .next-*
+.mongo-bin
+artifacts/shots

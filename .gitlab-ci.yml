@@ -1,0 +1,70 @@
+# No secrets are needed to check or build. Deployment is deliberately absent: the owner decides when to go live
+# (docs/DEPLOY_FREE.md). If a deploy job is ever added, keep its variables Protected + Masked and limit it to a protected branch.
+default:
+  image: node:22-bookworm-slim
+  interruptible: true
+  cache:
+    key: { files: [package-lock.json] }
+    paths: [.npm/]
+    policy: pull
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+variables:
+  NEXT_TELEMETRY_DISABLED: '1'
+  # mongodb-memory-server keeps its binary inside the project so the cache can hold it.
+  MONGOMS_DOWNLOAD_DIR: $CI_PROJECT_DIR/.mongo-bin
+
+stages: [check, test, build]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+check:
+  stage: check
+  cache:
+    key: { files: [package-lock.json] }
+    paths: [.npm/]
+    policy: pull-push
+  script:
+    - npm run typecheck
+    - npm run lint
+    - npm run check:i18n -- --strict
+    - npm run check:matrix
+    - npm run check:licenses
+    - npm audit --omit=dev --audit-level=high
+
+secrets:
+  stage: check
+  variables: { GIT_DEPTH: '0' }
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git >/dev/null
+  script:
+    - node scripts/check-secrets.mjs
+
+integration:
+  stage: test
+  cache:
+    - key: { files: [package-lock.json] }
+      paths: [.npm/]
+      policy: pull
+    - key: mongod
+      paths: [.mongo-bin/]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq libcurl4 ca-certificates >/dev/null
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+  script:
+    - npm test
+
+build:
+  stage: build
+  script:
+    # Proves the build needs no environment: no database, no provider, no secret.
+    - npm run build
+    - node scripts/check-secrets.mjs
+  artifacts:
+    expire_in: 1 day
+    paths: [.next/]
+    exclude: [.next/cache/**/*]

@@ -26,7 +26,9 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:matrix": "node scripts/check-matrix.mjs",
     "assets": "node scripts/make-assets.mjs",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "perf": "node scripts/perf.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
