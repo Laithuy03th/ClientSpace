@@ -8,5 +8,5 @@ export const metadata = { title: { default: 'Quản trị nền tảng', templat
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { user: u } = await pageAuth();
   if (!u.platformRoles?.length) notFound();
-  return <div><header className="border-b border-line bg-surface"><div className="mx-auto flex h-14 max-w-[1360px] items-center gap-4 px-4"><Link href="/admin"><Logo size={22} /></Link><Badge tone="bad">Quản trị nền tảng · {u.platformRoles.join(', ')}</Badge><span className="flex-1" /><LinkButton href="/app" size="sm" variant="ghost">Thoát</LinkButton></div></header><div className="mx-auto max-w-[1360px] px-4 py-6"><AdminNav /><main id="main">{children}</main></div></div>;
+  return <div><header className="border-b border-line bg-surface"><div className="mx-auto flex h-14 max-w-[1360px] items-center gap-4 px-4"><Link href="/admin"><Logo size={22} /></Link><Badge tone="bad" className="min-w-0 truncate">Nền tảng · {u.platformRoles.join(', ')}</Badge><span className="flex-1" /><LinkButton href="/app" size="sm" variant="ghost">Thoát</LinkButton></div></header><div className="mx-auto max-w-[1360px] px-4 py-6"><AdminNav /><main id="main">{children}</main></div></div>;
 }

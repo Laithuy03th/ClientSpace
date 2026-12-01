@@ -1,3 +1,4 @@
+import { capabilities } from '@/lib/env';
 import type { ReactNode } from 'react';
 import { pageMember } from '@/lib/page';
 import { has, scopedProjectIds } from '@/lib/context';
@@ -33,7 +34,7 @@ export default async function StudioLayout({ params, children }: { params: Promi
   const tp = timer && String(timer.workspaceId) === String(ctx.ws._id) ? await (await col('projects')).findOne({ _id: timer.projectId }, { projection: { name: 1 } }) : null;
   return (
     <StudioShell groups={groups} name={ctx.ws.name} role={ROLE_LABEL[ctx.role]} places={[...places.studios.map((s) => ({ name: s.ws.name, href: '/w/' + s.ws.slug, kind: 'w' as const, on: s.ws.slug === slug })), ...places.portals.map((p) => ({ name: p.branding.portalName, href: '/p/' + p.slug, kind: 'p' as const, on: false }))]}
-      top={<><CommandK slug={slug} door="w" quick={groups.flat().map((g) => ({ label: g.label, href: g.href }))} /><span className="flex-1" />{timer && tp && <TimerChip slug={slug} startedAt={timer.startedAt.toISOString()} project={tp.name} />}<QuickCreate items={quick} /><ThemeToggle /><BellMenu slug={slug} allHref="/account/notifications" /><ProfileMenu name={ctx.user.name} email={ctx.user.email} avatar={ctx.user.avatarAssetId ? '/api/media/public/' + ctx.user.avatarAssetId : null} admin={!!ctx.user.platformRoles?.length} /></>}
+      top={<><CommandK slug={slug} door="w" quick={[...groups.flat().map((g) => ({ label: g.label, href: g.href })), ...(capabilities().ai && ctx.ent.features.has('ai') ? [{ label: 'Hỏi trong workspace', href: b + '/ask' }] : [])]} /><span className="flex-1" />{timer && tp && <TimerChip slug={slug} startedAt={timer.startedAt.toISOString()} project={tp.name} />}<QuickCreate items={quick} /><ThemeToggle /><BellMenu slug={slug} allHref="/account/notifications" /><ProfileMenu name={ctx.user.name} email={ctx.user.email} avatar={ctx.user.avatarAssetId ? '/api/media/public/' + ctx.user.avatarAssetId : null} admin={!!ctx.user.platformRoles?.length} /></>}
       banner={<>
         {ctx.ws.isDemo && <DemoBar role="studio" action={demoAction} />}
         <div className="mx-auto max-w-[1360px] space-y-2 px-4 pt-3 empty:hidden sm:px-6">

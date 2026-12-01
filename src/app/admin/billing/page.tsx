@@ -1,4 +1,4 @@
-import { one, pageAuth, type SP } from '@/lib/page';
+import { one, pageAuth, type SP, safe } from '@/lib/page';
 import { col } from '@/lib/db';
 import { needPlatform } from '@/modules/billing/service';
 import { Badge, Card, CardHead, Empty, PageHead, Status, Table, TabLinks } from '@/components/ui/display';
@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money';
 import { fmtDate, fmtDateTime } from '@/lib/time';
 export const metadata = { title: 'Đối soát gói' };
 export default async function AdminBilling({ searchParams }: { searchParams: SP }) {
-  const { user } = await pageAuth(), tab = one((await searchParams).tab) || 'pending'; needPlatform(user, 'finance');
+  const { user } = await pageAuth(), tab = one((await searchParams).tab) || 'pending'; await safe(async () => needPlatform(user, 'finance'));
   const [orders, pays, led] = [await (await col('saasOrders')).find(tab === 'pending' ? { status: { $in: ['pending_verification', 'created'] } } : {}).sort({ status: -1, createdAt: -1 }).limit(100).toArray(), await (await col('saasPayments')).find(tab === 'unmatched' ? { status: 'unmatched' } : {}).sort({ createdAt: -1 }).limit(100).toArray(), tab === 'ledger' ? await (await col('saasLedger')).find().sort({ createdAt: -1 }).limit(100).toArray() : []], today = new Date().toISOString().slice(0, 10), tz = user.timezone;
   return (
     <><PageHead title="Đối soát gói" sub="Nhập đúng những gì thấy trên sao kê. Hệ thống từ chối nếu số tiền, tiền tệ hoặc nội dung không khớp." actions={<><DialogButton label="Ghi khoản chưa khớp" variant="soft" title="Khoản chưa khớp" sub="Lưu bằng chứng, không cấp quyền."><ActionForm action={unmatchedAction} opKey className="space-y-4"><div className="grid grid-cols-2 gap-4"><Input label="Số tiền" name="amount" /><Input label="Tiền tệ" name="currency" defaultValue="VND" /><Input label="Mã giao dịch" name="bankRef" /><Input label="Ngày nhận" name="receivedAt" type="date" defaultValue={today} /></div><Input label="Vì sao chưa khớp" name="reason" /><Submit>Ghi nhận</Submit></ActionForm></DialogButton><ActionButton action={reconcileAction} size="md">Kiểm tra sai lệch</ActionButton></>} />

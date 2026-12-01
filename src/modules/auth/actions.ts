@@ -14,6 +14,7 @@ import { randomToken } from '@/lib/crypto';
 import * as A from './service';
 import type { User } from '@/lib/schema';
 import { assertOrigin, rateLimit } from '@/lib/guard';
+import { dropPush, pushInput, pushOffInput, savePush } from '@/modules/notifications/push';
 import { headers } from 'next/headers';
 
 async function signIn(u: User, ua: string, next?: string): Promise<string> {
@@ -100,6 +101,8 @@ export const deletionAction = userAction(z.object({ cancel: V.bool }), async fun
 });
 export const calendarTokenAction = userAction(z.object({}), async function calendarToken(a) { await (await col('users')).updateOne({ _id: a.user._id }, { $set: { calToken: randomToken(24) } }); return { message: 'Đã tạo link lịch mới. Link cũ ngừng hoạt động.' }; });
 export const readAction = userAction(z.object({ id: V.optId }), async function read(a, i) { await (await col('notifications')).updateMany({ userId: a.user._id, readAt: null, ...(i.id ? { _id: oid(i.id) } : {}) }, { $set: { readAt: new Date() } }); }, { noRevalidate: true });
+export const pushOnAction = userAction(pushInput, async function pushOn(a, i) { await savePush(a.user, i); }, { noRevalidate: true });
+export const pushOffAction = userAction(pushOffInput, async function pushOff(a, i) { await dropPush(a.user._id, i.endpoint); }, { noRevalidate: true });
 export async function setPrefCookie(kind: 'locale' | 'theme', value: string): Promise<ActionResult> {
   assertOrigin(await headers());
   const m = await requestMeta();

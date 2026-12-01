@@ -7,6 +7,7 @@ import { has, need, type ClientCtx, type Ctx, type MemberCtx } from '@/lib/conte
 import type { FormField, Project, RequestStatus, ServiceRequest, Workspace } from '@/lib/schema';
 import { activity, auditCtx, membersWith, notify, stamp } from '@/modules/ops/events';
 import { consume, release, requireFeature } from '@/modules/billing/entitlements';
+import { moveCredits } from '@/modules/time/service';
 import { markOnboarding, nextNumber } from '@/modules/workspaces/service';
 import { createProject, decodeCursor, encodeCursor, newTask, PAGE } from '@/modules/projects/service';
 import { parseMoney } from '@/lib/money';
@@ -127,6 +128,12 @@ export async function transition(ctx: ClientCtx | MemberCtx, i: z.output<typeof 
   await tx(async (s) => {
     const u = await (await col('requests')).updateOne({ _id: r._id, status: r.status, revision: r.revision }, { $set: { status: i.to, decisionReason: i.reason || r.decisionReason, ...extra, updatedAt: new Date() }, $inc: { revision: 1 } }, { session: s });
     if (!u.modifiedCount) fail('CONFLICT');
+    // Productised packages: credits leave the balance when the studio takes the work on, and come back if it is turned down.
+    if (i.to === 'accepted' && r.serviceId && !r.creditsSpent && ctx.ent.features.has('retainers')) {
+      const cost = (await (await col('services')).findOne({ _id: r.serviceId, workspaceId: ctx.ws._id }, { session: s }))?.creditCost ?? 0;
+      if (cost > 0) { await moveCredits(ctx.ws._id, r.orgId, -cost, 'use', 'Yêu cầu #' + r.number, 'req:' + r._id, ctx.user._id, null, s); await (await col('requests')).updateOne({ _id: r._id }, { $set: { creditsSpent: cost } }, { session: s }); }
+    }
+    if (i.to === 'rejected' && r.creditsSpent) await moveCredits(ctx.ws._id, r.orgId, r.creditsSpent, 'refund', 'Hoàn yêu cầu #' + r.number, 'reqback:' + r._id, ctx.user._id, null, s);
     const was = ACTIVE.includes(r.status), is = ACTIVE.includes(i.to);
     if (was && !is) await release(ctx.ws._id, 'activeRequests', 1, 'used', s);
     if (!was && is) await consume(ctx.ws._id, 'activeRequests', 1, s);

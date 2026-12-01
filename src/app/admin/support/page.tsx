@@ -1,4 +1,4 @@
-import { one, pageAuth, type SP } from '@/lib/page';
+import { one, pageAuth, type SP, safe } from '@/lib/page';
 import { col } from '@/lib/db';
 import { AppError } from '@/lib/errors';
 import { needPlatform } from '@/modules/billing/service';
@@ -9,7 +9,7 @@ import { ticketReplyAction } from '../actions';
 import { fmtDateTime } from '@/lib/time';
 export const metadata = { title: 'Hỗ trợ' };
 export default async function Support({ searchParams }: { searchParams: SP }) {
-  const { user } = await pageAuth(), ws = one((await searchParams).ws); needPlatform(user, 'support');
+  const { user } = await pageAuth(), ws = one((await searchParams).ws); await safe(async () => needPlatform(user, 'support'));
   let view: Awaited<ReturnType<typeof supportView>> | null = null, err = '';
   if (ws) try { view = await supportView({ user, requestId: 'page' }, ws); } catch (e) { err = e instanceof AppError ? e.message : 'Lỗi'; }
   const ts = await (await col('supportTickets')).find({ status: { $ne: 'closed' } }).sort({ updatedAt: -1 }).limit(50).toArray(), us = await (await col('users')).find({ _id: { $in: ts.map((t) => t.userId) } }, { projection: { name: 1, email: 1 } }).toArray();

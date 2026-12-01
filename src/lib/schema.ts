@@ -11,6 +11,7 @@ export interface User extends Base {
   passwordHash?: string | null; mfa?: { secretEnc: string; enabledAt: Date | null; lastStep?: number } | null;
   platformRoles?: PlatformRole[]; isDemo?: boolean; trialUsedAt?: Date | null; referralCode?: string; referredBy?: Id | null;
   prefs?: { email: Record<string, boolean>; app: Record<string, boolean>; digest: 'off' | 'daily' | 'weekly'; quietFrom?: number | null; quietTo?: number | null };
+  push?: { endpoint: string; p256dh: string; auth: string; at: Date }[];
   consents?: { doc: string; version: string; at: Date }[]; lastWorkspaceId?: Id | null; calToken?: string | null; utm?: Record<string, string>;
 }
 export interface AuthAccount extends Base { userId: Id; provider: string; subject: string; email: string; emailVerified: boolean }
@@ -57,6 +58,7 @@ export interface MarketingLead extends Base { name: string; email: string; compa
 export type RequestStatus = 'draft' | 'submitted' | 'needs_info' | 'accepted' | 'rejected' | 'in_progress' | 'delivered' | 'closed';
 export interface FormField { key: string; label: string; type: 'text' | 'textarea' | 'select' | 'date' | 'number' | 'file'; required: boolean; options?: string[]; help?: string; showIf?: { key: string; equals: string } }
 export interface ServiceRequest extends Tenant {
+  creditsSpent?: number;
   number: number; orgId: Id; contactId?: Id | null; createdBy: Id; serviceId?: Id | null; formVersionId?: Id | null; status: RequestStatus; title: string;
   answers: Record<string, string>; snapshot?: { title: string; answers: Record<string, string>; fields: FormField[]; attachments: Id[]; at: Date; serviceName?: string } | null;
   attachments: Id[]; priority: 'low' | 'normal' | 'high' | 'urgent'; order: number; assigneeId?: Id | null; dueAt?: Date | null; decisionReason?: string;

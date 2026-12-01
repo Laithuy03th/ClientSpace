@@ -37,6 +37,7 @@ export async function notify(ws: { _id: ObjectId }, userIds: (ObjectId | null | 
       const r = await (await col('notifications')).updateOne({ userId: u._id, dedupeKey: key }, { $setOnInsert: { workspaceId: ws._id, type: n.type, title: n.title.slice(0, 160), body: (n.body ?? '').slice(0, 240), href: n.href, readAt: null, projectId: n.projectId ?? null, audience: n.audience, ...stamp() } }, { upsert: true, session: o.session });
       fresh = r.upsertedCount === 1;
     }
+    if (fresh && u.push?.length && wants(u, n.type, 'app')) await enqueue('push.notify', { userId: String(u._id), type: n.type, projectId: n.projectId ? String(n.projectId) : null, audience: n.audience }, { workspaceId: ws._id, dedupeKey: 'push:' + key, session: o.session });
     if (n.email !== false && fresh && wants(u, n.type, 'email')) await enqueue('email.notify', { userId: String(u._id), type: n.type, title: n.title, body: n.body ?? '', href: n.href, projectId: n.projectId ? String(n.projectId) : null, audience: n.audience, key }, { workspaceId: ws._id, dedupeKey: 'email.notify:' + key, session: o.session });
   }
 }

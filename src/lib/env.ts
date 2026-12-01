@@ -37,6 +37,7 @@ const schema = z.object({
   SAAS_BANK_NAME: opt, SAAS_BANK_ACCOUNT: opt, SAAS_BANK_HOLDER: opt,
   PAYMENT_PROVIDER: z.enum(['none']).default('none'),
   PAYMENT_WEBHOOK_SECRET: opt,
+  VAPID_PUBLIC_KEY: opt, VAPID_PRIVATE_KEY: opt, VAPID_SUBJECT: opt,
   AI_PROVIDER: z.enum(['none', 'anthropic']).default('none'),
   ANTHROPIC_API_KEY: opt, AI_MODEL: opt, AI_MONTHLY_CAP_CENTS: num(0),
 }).superRefine((e, c) => {
@@ -78,6 +79,7 @@ export function capabilities() {
     encryption: !!e.ENCRYPTION_KEYS,
     saasBank: !!(e.SAAS_BANK_NAME && e.SAAS_BANK_ACCOUNT && e.SAAS_BANK_HOLDER),
     paymentGateway: false,
+    push: !!(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT),
     ai: e.AI_PROVIDER === 'anthropic' && !!e.ANTHROPIC_API_KEY && !!e.AI_MODEL && e.AI_MONTHLY_CAP_CENTS > 0,
     jobsEndpoint: !!e.JOBS_RUNNER_SECRET,
   };

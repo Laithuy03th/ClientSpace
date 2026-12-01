@@ -12,7 +12,7 @@ export function proxy(req: NextRequest) {
     "media-src 'self' blob: https://api.cloudinary.com https://res.cloudinary.com",
     "font-src 'self'",
     "connect-src 'self' https://api.cloudinary.com" + (dev ? ' ws: wss:' : ''),
-    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+    "worker-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; ');
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);

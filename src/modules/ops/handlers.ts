@@ -9,6 +9,8 @@ import { overdueCycle, remindCycle } from '@/modules/proofing/review';
 import { remindInvoices, runRecurring } from '@/modules/invoices/service';
 import { reconcile, sweepBilling } from '@/modules/billing/service';
 import { recount } from '@/modules/billing/entitlements';
+import { capabilities } from '@/lib/env';
+import { sendPush } from '@/modules/notifications/push';
 import { expireCredits, rollRetainers } from '@/modules/time/service';
 import { absolute, deliver } from '@/modules/notifications/email';
 import { deliverWebhook, runAutomation } from './integrations';
@@ -48,6 +50,14 @@ async function emailNotify(j: Job) {
   if (ws?.isDemo) return;
   const client = p.audience === 'client' && ws;
   await deliver({ to: u.email, template: 'notify', locale: u.locale, workspaceId: j.workspaceId, dedupeKey: 'n:' + s(p.key) + ':' + u._id, data: { title: s(p.title), body: s(p.body), url: absolute(s(p.href)), portal: client ? ws.branding.portalName : '' }, brand: client ? { name: ws.branding.portalName, accent: ws.branding.accent, hideBranding: ws.branding.hideBranding } : null });
+}
+async function pushNotify(j: Job) {
+  const p = j.payload, u = await (await col('users')).findOne({ _id: oid(s(p.userId)), status: 'active' });
+  if (!u?.push?.length || u.isDemo || !capabilities().push || !(await stillAllowed(u._id, j.workspaceId, p.projectId as string | null, s(p.audience)))) return;
+  const wait = ['security', 'billing'].includes(s(p.type)) ? 0 : quietDelay(u.prefs, u.timezone);
+  if (wait) { await enqueue('push.notify', p, { workspaceId: j.workspaceId, runAt: new Date(Date.now() + wait * 60_000), dedupeKey: 'pq:' + j._id }); return; }
+  const r = await sendPush(u);
+  if (r.failed && !r.sent) throw new Error('PUSH_FAILED');
 }
 async function digests(now: Date) {
   const U = await col('users');
@@ -122,6 +132,7 @@ async function sweep() {
 }
 export const HANDLERS: Record<string, JobHandler> = {
   'email.notify': emailNotify,
+  'push.notify': pushNotify,
   'invite.expire': (j) => expireInvite(s(j.payload.id)),
   'intent.expire': (j) => expireIntent(s(j.payload.id)),
   'media.destroy': (j) => destroyAsset(s(j.payload.id)),
