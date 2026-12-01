@@ -5,7 +5,7 @@ import { col, ObjectId, tx } from '@/lib/db';
 import { capabilities, env } from '@/lib/env';
 import { fail, isDup } from '@/lib/errors';
 import { decrypt, encrypt, randomToken, safeEqual, sha256, shortCode } from '@/lib/crypto';
-import { rateLimit, securityEvent } from '@/lib/guard';
+import { rateLimit, refundRate, securityEvent } from '@/lib/guard';
 import type { AuthToken, PlatformRole, User } from '@/lib/schema';
 import { DEFAULT_TZ } from '@/lib/time';
 import { audit, stamp, track } from '@/modules/ops/events';
@@ -99,6 +99,7 @@ export async function passwordLogin(i: { email: string; password: string }, ip: 
     if (capabilities().email) await sendVerification(u!).catch(() => {});
     fail('VALIDATION_ERROR', 'Email chưa được xác minh. Chúng tôi đã gửi lại thư xác minh, hãy kiểm tra hộp thư.');
   }
+  await refundRate('login_email', i.email, 900_000); await refundRate('login_ip', ip, 900_000);
   return u!;
 }
 export async function requestReset(email: string, ip: string) {

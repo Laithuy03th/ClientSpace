@@ -17,6 +17,10 @@ export async function rateLimit(name: string, key: string, max: number, windowMs
     fail('RATE_LIMITED');
   }
 }
+/** Hands one slot back, e.g. after a correct password, so only failures count towards the per-account limit. */
+export async function refundRate(name: string, key: string, windowMs: number) {
+  await (await col('rateLimits')).updateOne({ _id: name + ':' + hmac('rl', key).slice(0, 24) + ':' + Math.floor(Date.now() / windowMs), count: { $gt: 0 } }, { $inc: { count: -1 } });
+}
 export async function securityEvent(type: string, key: string, data: Record<string, unknown> = {}, ids: { userId?: any; workspaceId?: any } = {}) {
   const now = new Date();
   await (await col('securityEvents')).insertOne({ type, key, data, userId: ids.userId ?? null, workspaceId: ids.workspaceId ?? null, createdAt: now, updatedAt: now } as any);
