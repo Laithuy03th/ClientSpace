@@ -5,7 +5,7 @@ import { getLocale, getTheme } from '@/lib/locale';
 import { getAuth } from '@/lib/session';
 import { capabilities, env } from '@/lib/env';
 import { col } from '@/lib/db';
-import { DICT } from '@/lib/i18n.server';
+import { DICT, serverT } from '@/lib/i18n.server';
 import { I18nProvider } from '@/components/i18n-client';
 import { OfflineBar, Toaster } from '@/components/ui/toast';
 import { Reauth } from '@/components/reauth';
@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} data-theme={theme === 'system' ? undefined : theme} suppressHydrationWarning>
       <head>{theme === 'system' && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: "(function(){var m=matchMedia('(prefers-color-scheme: dark)');function f(){document.documentElement.dataset.theme=m.matches?'dark':'light'}f();m.addEventListener('change',f)})()" }} />}</head>
       <body>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-on-ink">Đến nội dung chính</a>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-on-ink">{serverT(locale)('Đến nội dung chính')}</a>
         <I18nProvider locale={locale} dict={locale === 'en' ? DICT : undefined} tz={auth?.user.timezone ?? DEFAULT_TZ}>
           <Reauth demo={!!auth?.user.isDemo} password={!!auth?.user.passwordHash} mfa={!!auth?.user.mfa?.enabledAt} providers={providers} oidcLabel={cap.oidcLabel}>
             <OfflineBar />{children}<Toaster />

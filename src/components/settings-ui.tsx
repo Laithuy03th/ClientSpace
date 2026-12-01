@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { btn, Notice, TabLinks, cx } from './ui/display';
 import { ActionForm, CopyButton, Input, Submit, type FormAction } from './ui/form';
 import { Uploader } from './upload';
-export function SettingsTabs({ items, base }: { items: { key: string; label: string; href: string }[]; base: string }) { const tr = useT(); const p = usePathname(); return <TabLinks label={tr('Mục cài đặt')} items={items} current={p.slice(base.length + 1).split('/')[0] ?? ''} />; }
+export function SettingsTabs({ items, base }: { items: { key: string; label: string; href: string }[]; base: string }) { const tr = useT(); const p = usePathname(); return <TabLinks label={tr('Mục cài đặt')} items={items.map((x) => ({ ...x, label: tr(x.label) }))} current={p.slice(base.length + 1).split('/')[0] ?? ''} />; }
 /** Shows a secret exactly once, right after the server created it. */
 export function SecretForm({ action, children, submit, field = 'secret', label }: { action: FormAction; children: React.ReactNode; submit: string; field?: string; label: string }) { const tr = useT();
   const [s, set] = useState<string | null>(null);

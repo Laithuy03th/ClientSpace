@@ -2,7 +2,7 @@ import { Tx } from './tx';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { twMerge } from 'tailwind-merge';
-import { AlertTriangle, ArrowUpRight, Check, ChevronRight, Clock, Eye, Inbox, Info, Lock, PencilLine, X } from 'lucide-react';
+
 
 export const cx = (...a: (string | false | null | undefined)[]) => twMerge(a.filter(Boolean).join(' '));
 
