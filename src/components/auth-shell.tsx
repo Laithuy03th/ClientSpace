@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { LocaleSwitch } from './locale-switch';
 import { Logo } from './ui/display';
 
 export function AuthShell({ title, sub, children, foot }: { title: string; sub?: ReactNode; children: ReactNode; foot?: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <main id="main" className="flex flex-col px-5 py-6 sm:px-10">
-        <Link href="/" className="inline-flex w-fit"><Logo size={26} /></Link>
+        <div className="flex items-center justify-between"><Link href="/" className="inline-flex w-fit"><Logo size={26} /></Link><LocaleSwitch /></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10"><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-2 text-muted">{sub}</p>}<div className="mt-6">{children}</div>{foot && <div className="mt-6 text-sm text-muted">{foot}</div>}</div>
       </main>
       <aside aria-hidden className="relative hidden overflow-hidden bg-[#2b2d2f] lg:block">

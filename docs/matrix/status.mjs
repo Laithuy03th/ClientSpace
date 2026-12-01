@@ -211,7 +211,7 @@ add({
   'BRD-03': ['V', '/w/*/settings/branding', m + 'workspaces/service.ts', 'workspaces.branding', 'ES:branding: pale accent', ''],
   'BRD-04': ['V', 'cổng khách, email', 'src/components/shell/portal-shell.tsx', 'workspaces.branding', 'P2:BRD-04', ''],
   'BRD-05': ['V', 'nút sáng/tối', 'src/lib/locale.ts', 'users.theme', 'ES:branding: pale accent; CR', ''],
-  'BRD-06': ['P', 'cổng khách, phòng duyệt', 'src/lib/i18n.en.ts', 'users.locale', 'EX:English portal; I8', 'Cổng khách, phòng duyệt, email, trạng thái đã có tiếng Anh; khu studio, quản trị, trang đăng nhập và marketing vẫn tiếng Việt'],
+  'BRD-06': ['P', 'cổng khách, phòng duyệt', 'src/lib/i18n.en.ts', 'users.locale', 'EX:English portal; EX:sign-in, sign-up and invitation; I8', 'Cổng khách, phòng duyệt, đăng nhập, đăng ký, lời mời, email và trạng thái đã có tiếng Anh; khu studio, quản trị và marketing vẫn tiếng Việt'],
   'BRD-07': ['V', 'email', m + 'notifications/email.ts', '—', 'AU:register → SMTP', 'Người gửi luôn là EMAIL_FROM của hệ thống, không giả tên miền khách'],
   'BRD-08': ['B', '—', '—', '—', '', 'Cần tên miền và host hỗ trợ nhiều domain'],
   'BRD-09': ['V', '/w/*/projects/new', m + 'projects/service.ts', 'BUILTIN', 'P1:PRJ-07', ''],

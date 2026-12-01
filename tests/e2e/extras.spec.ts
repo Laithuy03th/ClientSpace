@@ -17,6 +17,11 @@ test('English portal and review room; dates and money follow the locale; content
     await c.ctx.close();
   } finally { await U.updateOne({ email: 'phuong@khach.test' }, { $set: { locale: 'vi' } }); }
 });
+test('sign-in, sign-up and invitation can be read in English before signing in', async ({ browser }) => {
+  const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login'); await p.waitForLoadState('networkidle'); await p.getByRole('button', { name: 'English' }).click(); await expect(p.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await p.locator('form:has(input[name=password]) input[name=email]').fill('khong@co.test'); await p.locator('input[name=password]').fill('sai-mat-khau-00'); await p.getByRole('button', { name: 'Sign in', exact: true }).click(); await expect(p.getByText('The e-mail or password is not right.').first()).toBeVisible();
+  await p.goto('/signup'); await expect(p.getByRole('heading', { name: 'Create account' })).toBeVisible(); await p.goto('/invite/khong-co'); await expect(p.getByText('This invitation is no longer valid')).toBeVisible(); await c.close();
+});
 test('personal data download asks for re-authentication and contains no credential', async ({ browser }) => {
   const { page: p, ctx } = await as(browser, 'phuong@khach.test');
   const s = await doc('sessions', { userId: (await doc('users', { email: 'phuong@khach.test' }))!._id }); expect(s).toBeTruthy();

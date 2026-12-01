@@ -1,0 +1,26 @@
+# Quyết định (ADR ngắn)
+
+| # | Quyết định | Vì sao | Đổi khi nào |
+|---|---|---|---|
+| 1 | Một ứng dụng Next.js cho cả UI và API, một tiến trình | Ràng buộc stack và host miễn phí | Khi cần worker riêng cho video |
+| 2 | Phiên là JWT mã hoá (JWE A256GCM bọc JWS HS256) **và** có bản ghi phiên trong MongoDB | Chủ dự án yêu cầu JWT mã hoá (01/12/2026); AUTH-02 yêu cầu thu hồi tức thì, JWT thuần không làm được | Khi cần nhiều dịch vụ cùng đọc phiên |
+| 3 | Thư viện chuẩn: `jose`, `openid-client`, argon2, `otpauth`; không tự viết mật mã | Giảm rủi ro | — |
+| 4 | Email qua SMTP là mặc định khi vận hành; Resend là tuỳ chọn | Chủ dự án yêu cầu SMTP; không khoá vào một nhà cung cấp | — |
+| 5 | Server Actions + Zod phía server, không dùng React Hook Form | Một nguồn kiểm tra duy nhất; form giữ nội dung khi lỗi | Form rất dài, nhiều bước |
+| 6 | Cloudinary `authenticated`; preview được proxy, tệp gốc dùng URL có hạn | URL delivery có chữ ký không hết hạn | Sau khi spike bằng tài khoản thật |
+| 7 | Video khi khoá thanh toán vẫn xem được (720p) | Không thể vừa cho góp ý vừa chống ghi lại | Khi có watermark video ở provider |
+| 8 | Polling 8 giây và 30 giây thay cho WebSocket | Host ngủ và ít kết nối | Khi có host luôn thức |
+| 9 | Job trong MongoDB, lease, sweep theo giờ | Không phụ thuộc tiến trình thức | Khi lượng job vượt 100 thao tác/giây |
+| 10 | Nâng gói bắt đầu ngay, không tính bù; gia hạn nối tiếp; ân hạn 7 ngày | Quy tắc thủ công rõ ràng, không ngầm prorate | Khi có cổng thanh toán hỗ trợ |
+| 11 | Credit trừ lúc studio nhận việc, không phải lúc khách gửi | Khách không mất credit cho việc bị từ chối | — |
+| 12 | Im lặng không bao giờ là duyệt; cờ `silentApproval` có trong dữ liệu nhưng không được dùng | APR-11 | Chủ dự án yêu cầu bằng văn bản |
+| 13 | Dịch kiểu gettext, chuỗi tiếng Việt là khoá | Không hardcode rải rác, thiếu thì rơi về tiếng Việt | — |
+| 14 | Không tự chọn ngôn ngữ theo trình duyệt; có nút đổi | Phần lớn người dùng Việt dùng trình duyệt tiếng Anh | Khi có số liệu |
+| 15 | Đăng nhập chỉ đếm lần sai vào giới hạn | Người dùng thật không bị khoá vì đăng nhập nhiều thiết bị | — |
+| 16 | `web-push` chỉ gửi tới dịch vụ đẩy đã biết, nội dung chung chung | SSRF và màn hình khoá | — |
+| 17 | AI qua SDK Anthropic chính thức, không tool, đầu ra có schema, trần chi phí giữ chỗ trước | AIX-05, AIX-07 | — |
+| 18 | Sao lưu logic không gồm phiên và token | Bản sao lưu bị lộ không mở được cửa | — |
+
+## Hướng thiết kế
+
+Đã xét hai hướng. **“Bàn duyệt”** (chọn): nền xám trung tính như bàn soi bản in, màu son chỉ dành cho thứ đang cần chú ý, tím cho nội bộ, xanh cho đã duyệt; hình dạng ghim lặp lại ở logo, huy hiệu, dấu trên ảnh. **“Xưởng in”** (bỏ): dấu cắt, ô màu CMYK, chữ lớn kiểu poster; cá tính ở trang giới thiệu nhưng trang trí tranh chỗ với tác phẩm. Chi tiết: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md).

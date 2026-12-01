@@ -52,7 +52,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | QUO-09 | P2 | blocked_external | Cần nhà cung cấp chữ ký số có hợp đồng; không giả lập |
 | INV-11 | P2 | blocked_external | Khung webhook đã có; chưa có merchant account |
 | BIL-14 | P2 | blocked_external | Chưa có merchant account |
-| BRD-06 | P1 | in_progress | Cổng khách, phòng duyệt, email, trạng thái đã có tiếng Anh; khu studio, quản trị, trang đăng nhập và marketing vẫn tiếng Việt |
+| BRD-06 | P1 | in_progress | Cổng khách, phòng duyệt, đăng nhập, đăng ký, lời mời, email và trạng thái đã có tiếng Anh; khu studio, quản trị và marketing vẫn tiếng Việt |
 | BRD-08 | P2 | blocked_external | Cần tên miền và host hỗ trợ nhiều domain |
 | AUT-07 | P2 | blocked_external | Đồng bộ 2 chiều cần OAuth consent của Google. Đã có feed ICS riêng (PRJ-08) |
 | AUT-08 | P2 | blocked_external | Cần OAuth Drive được Google duyệt phạm vi |
@@ -362,7 +362,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | BRD-03 | P1 ★ | Logo, màu và tên portal của studio | verified | /w/*/settings/branding | src/modules/workspaces/service.ts | workspaces.branding | ES:branding: pale accent | — |
 | BRD-04 | P1 ★ | White-label theo gói | verified | cổng khách, email | src/components/shell/portal-shell.tsx | workspaces.branding | P2:BRD-04 | — |
 | BRD-05 | P1 | Light/dark/system theme | verified | nút sáng/tối | src/lib/locale.ts | users.theme | ES:branding: pale accent; CR | — |
-| BRD-06 | P1 | Tiếng Việt/Anh và timezone | in_progress | cổng khách, phòng duyệt | src/lib/i18n.en.ts | users.locale | EX:English portal; I8 | Cổng khách, phòng duyệt, email, trạng thái đã có tiếng Anh; khu studio, quản trị, trang đăng nhập và marketing vẫn tiếng Việt |
+| BRD-06 | P1 | Tiếng Việt/Anh và timezone | in_progress | cổng khách, phòng duyệt | src/lib/i18n.en.ts | users.locale | EX:English portal; EX:sign-in, sign-up and invitation; I8 | Cổng khách, phòng duyệt, đăng nhập, đăng ký, lời mời, email và trạng thái đã có tiếng Anh; khu studio, quản trị và marketing vẫn tiếng Việt |
 | BRD-07 | P1 | Notification và email branding | verified | email | src/modules/notifications/email.ts | — | AU:register → SMTP | Người gửi luôn là EMAIL_FROM của hệ thống, không giả tên miền khách |
 | BRD-08 | P2 ★ | Custom domain portal | blocked_external | — | — | — | — | Cần tên miền và host hỗ trợ nhiều domain |
 | BRD-09 | P2 | Template thư viện theo ngành | verified | /w/*/projects/new | src/modules/projects/service.ts | BUILTIN | P1:PRJ-07 | — |

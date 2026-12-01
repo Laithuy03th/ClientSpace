@@ -1,17 +1,5 @@
 366 page views
 
-PROBLEMS 12
-admin@clientspace.test 390 /admin → OVERFLOW 31
-admin@clientspace.test 390 /admin/billing → OVERFLOW 31
-admin@clientspace.test 390 /admin/billing?tab=ledger → OVERFLOW 31
-admin@clientspace.test 390 /admin/workspaces → OVERFLOW 31
-admin@clientspace.test 390 /admin/users → OVERFLOW 31
-admin@clientspace.test 390 /admin/plans → OVERFLOW 31
-admin@clientspace.test 390 /admin/jobs → OVERFLOW 31
-admin@clientspace.test 390 /admin/providers → OVERFLOW 31
-admin@clientspace.test 390 /admin/support → OVERFLOW 31
-admin@clientspace.test 390 /admin/growth → OVERFLOW 31
-admin@clientspace.test 390 /admin/system → OVERFLOW 31
-admin@clientspace.test 390 /admin/audit → OVERFLOW 31
+PROBLEMS 0
 
 AXE 0

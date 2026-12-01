@@ -58,7 +58,7 @@ export function Submit({ children, variant = 'primary', size = 'md', className, 
   return <button type="submit" name={name} value={value} disabled={busy || disabled} aria-busy={busy} className={btn(variant, size, className)}>{busy && <Loader2 size={16} className="animate-spin" aria-hidden />}{children}</button>;
 }
 export function Field({ label, name, hint, children, className, optional }: { label: ReactNode; name: string; hint?: ReactNode; children: (p: { id: string; name: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) => ReactNode; className?: string; optional?: boolean }) {
-  const id = useId(), { errors } = useContext(Ctx), err = errors[name] ?? errors[name.replace('[]', '')];
+  const t = useT(), id = useId(), { errors } = useContext(Ctx), raw = errors[name] ?? errors[name.replace('[]', '')], err = raw && t(raw);
   const d = cx(!!hint && id + 'h', !!err && id + 'e') || undefined;
   return (
     <div className={className}>
