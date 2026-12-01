@@ -43,7 +43,7 @@
 
 1. New → Blueprint, chọn repo, `render.yaml`.
 2. Điền các biến `sync: false`. `APP_URL` là `https://…onrender.com` do Render cấp. Thêm `AUTH_PASSWORD_ENABLED=true`, `EMAIL_PROVIDER=smtp` và `SMTP_*` nếu dùng.
-3. Build chạy `npm ci --include=dev && npm run build && npm run db:migrate`. Hết bộ nhớ thì build trong CI rồi deploy image, đừng tự nâng gói.
+3. Build chạy `npm ci --include=dev && npm run build && npm run db:migrate`. `BUILD_SKIP_TYPECHECK=1` bỏ kiểm kiểu lúc build vì CI đã chạy trên cùng commit; chỉ deploy commit có pipeline xanh. Build ở máy dev dùng tới 2,8 GB RAM, nên nếu host build trong 512 MB thì sẽ hỏng: khi đó build trong CI rồi deploy artifact hoặc image, đừng tự nâng gói.
 4. Health check `/api/health`. Ứng dụng nghe ở `0.0.0.0:$PORT`.
 5. Tạo quản trị nền tảng: chạy ở máy mình với `MONGODB_URI` production: `npm run admin:grant -- <email> admin`. Người đó phải đăng ký và xác minh email trước.
 

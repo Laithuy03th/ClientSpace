@@ -21,7 +21,8 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 | `npm run lint` | pass, 0 lỗi, 0 cảnh báo |
 | `npm test` | pass, 116/116 trong 8 tệp |
 | `npm run build` | pass, không cảnh báo |
-| Build trong clone sạch không `.env`; build với heap 460 MB | pass (ở commit trước khi thêm JWT và SMTP) |
+| Clone sạch không `.env`: `npm ci`, typecheck, build, 116 test | pass |
+| Build với heap 460 MB | pass khi `BUILD_SKIP_TYPECHECK=1`; **fail** nếu kiểm kiểu trong build (cần ~615 MB). RAM tổng lúc build 2,8 GB |
 | `E2E_OIDC=1 npx playwright test` trên server production local | pass, 34/34 |
 | `node scripts/crawl.mjs` sáng và tối | 366 lượt mỗi bản, 0 lỗi, axe 0 |
 | `npm run check:matrix`, `check:i18n`, `check:secrets`, `check:licenses` | pass |
@@ -53,7 +54,8 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 2. BRD-06: tiếng Anh cho khu studio, quản trị và marketing.
 3. PRJ-14 test kéo chỉnh timeline; IMG-12 ghim ngay trên trang PDF; MED-16.
 4. AIX-06: chọn nhà cung cấp phiên âm.
-5. Ghi chú kỹ thuật: token lịch ICS đang lưu dạng rõ; `GET /api/v1/projects` chưa phân trang.
+5. Rủi ro deploy: host free có thể không đủ RAM để build; phương án build trong CI ghi ở DEPLOY_FREE.
+6. Ghi chú kỹ thuật: token lịch ICS đang lưu dạng rõ; `GET /api/v1/projects` chưa phân trang.
 
 ## Cách tiếp tục
 

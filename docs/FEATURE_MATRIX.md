@@ -67,7 +67,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | SEC-10 | P1 | in_progress | Dọn dữ liệu vận hành đã chạy; thời hạn giữ chứng từ và xoá media của workspace đã đóng cần chủ dự án duyệt |
 | SEC-16 | P2 | blocked_external | Cần IdP doanh nghiệp để kiểm chứng; không dựng màn hình giả |
 | OPS-03 | P0 | blocked_external | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
-| OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB đã qua ở local |
+| OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
 | OPS-06 | P0 | blocked_external | Cần CLOUDINARY_* |
 | OPS-10 | P1 | implemented_unverified | Quy trình viết xong; chưa có lần phát hành thật để thử rollback |
 | OPS-11 | P1 | blocked_external | Chỉ chạy được sau khi deploy |
@@ -438,10 +438,10 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 
 | ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| OPS-01 | P0 | Local setup tái lập | verified | README.md | package-lock.json | — | CR | Clone sạch không .env: npm ci, typecheck, lint, build, 80 test qua (01/12/2026) |
+| OPS-01 | P0 | Local setup tái lập | verified | README.md | package-lock.json | — | CR | Clone sạch không .env: npm ci, typecheck, build, 116 test qua (01/12/2026) |
 | OPS-02 | P0 | Seed demo có chủ đích | verified | npm run db:seed | scripts/seed.ts | — | CR | Từ chối chạy khi APP_ENV=production; không bao giờ gửi thư |
 | OPS-03 | P0 | GitLab CI checks | blocked_external | .gitlab-ci.yml | .gitlab-ci.yml | — | — | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
-| OPS-04 | P0 | Render deployment full stack | blocked_external | render.yaml | render.yaml | — | — | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB đã qua ở local |
+| OPS-04 | P0 | Render deployment full stack | blocked_external | render.yaml | render.yaml | — | — | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
 | OPS-05 | P0 | Atlas index/bootstrap migration | verified | npm run db:migrate | src/lib/migrations.ts | migrations | RS:T26 | MongoDB 8 replica set local; Atlas chưa chạy |
 | OPS-06 | P0 | Cloudinary setup có khả năng kiểm chứng | blocked_external | npm run spike:cloudinary | scripts/spike-cloudinary.ts | — | — | Cần CLOUDINARY_* |
 | OPS-07 | P0 | Trạng thái UI hoàn chỉnh | verified | toàn hệ thống | src/components/ui | — | CR; ER:T07 | — |

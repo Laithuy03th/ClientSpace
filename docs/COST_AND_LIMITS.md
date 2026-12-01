@@ -38,4 +38,4 @@ Intel Core Ultra 7 255H, 23 GB, Windows, Node 22.13, server production + MongoDB
 
 - Phản hồi server p50/p95: trang chủ studio 38/55 ms, dự án 42/54 ms, cổng khách 35/48 ms, phòng duyệt 40/48 ms, tìm kiếm 26/33 ms.
 - Điện thoại giả lập (CPU chậm 4 lần, 1,6 Mbps, trễ 150 ms, cache lạnh): cổng khách LCP 1,2 s; phòng duyệt video LCP 0,8 s, CLS 0,071; landing LCP 2,0 s, CLS 0,034. JavaScript 209–238 KB đã nén.
-- Build với `--max-old-space-size=460` thành công.
+- Build: heap JavaScript 460 MB là đủ nếu bỏ bước kiểm kiểu (`BUILD_SKIP_TYPECHECK=1`); kiểm kiểu đầy đủ cần khoảng 615 MB. **Giới hạn heap không phải là giới hạn RAM**: tổng working set của các tiến trình build đo được tới 2,8 GB trên máy 16 nhân. Chưa biết host miễn phí có build nổi hay không.

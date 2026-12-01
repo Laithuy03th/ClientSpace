@@ -15,6 +15,7 @@ services:
       - { key: NODE_ENV, value: production }
       - { key: APP_ENV, value: production }
       - { key: NEXT_TELEMETRY_DISABLED, value: '1' }
+      - { key: BUILD_SKIP_TYPECHECK, value: '1' }
       - { key: NODE_OPTIONS, value: '--max-old-space-size=460' }
       - { key: APP_URL, sync: false }
       - { key: MONGODB_URI, sync: false }
