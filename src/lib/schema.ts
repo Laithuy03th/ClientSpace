@@ -49,7 +49,7 @@ export interface GuestSession { _id: string; linkId: Id; workspaceId: Id; name: 
 
 // ── Clients ─────────────────────────────────────────────────────────────────
 export type AccessRole = 'view' | 'comment' | 'approve';
-export interface ClientOrg extends Tenant { name: string; legalName?: string; taxCode?: string; address?: string; website?: string; billingEmail?: string; status: 'active' | 'archived'; ownerId?: Id | null; creditBalance?: number; maxActiveRequests?: number | null }
+export interface ClientOrg extends Tenant { aiMemory?: boolean; name: string; legalName?: string; taxCode?: string; address?: string; website?: string; billingEmail?: string; status: 'active' | 'archived'; ownerId?: Id | null; creditBalance?: number; maxActiveRequests?: number | null }
 export interface ClientContact extends Tenant { orgId: Id; name: string; email: string; phone?: string; title?: string; userId?: Id | null; status: 'none' | 'invited' | 'active' | 'revoked'; billing: boolean; canInvite: boolean }
 export interface ClientAccess extends Tenant { projectId: Id; contactId: Id; orgId: Id; userId?: Id | null; roles: AccessRole[] }
 export interface ClientNote extends Tenant { orgId: Id; body: string; authorId: Id; authorName: string }

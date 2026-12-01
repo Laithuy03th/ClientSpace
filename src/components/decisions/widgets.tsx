@@ -30,7 +30,7 @@ export function OfferChoice({ slug, id, rev, currency, options, baseDue, can, wh
 /** Asks the server for this one line, then opens the normal authorised download. Starting is not finishing, and the receipt says so. */
 export function ReleaseDownload({ slug, bundleId, lineKey, label }: { slug: string; bundleId: string; lineKey: string; label: string }) {
   const t = useT(), [busy, set] = useState(false);
-  return <button type="button" disabled={busy} aria-busy={busy} className={btn('primary', 'md')} onClick={async () => { set(true); const r = await grantLineAction(slug, null, { bundleId, lineKey }); set(false); if (!r.ok) { toast.bad(r.message); return; } void startedAction(slug, null, { bundleId, lineKey }); location.href = '/api/media/' + r.data!.assetId + '/content?as=client&r=original&download=1'; }}><Download size={16} />{label || t('Tải')}</button>;
+  return <button type="button" disabled={busy} aria-busy={busy} className={btn('primary', 'md')} onClick={async () => { set(true); const r = await grantLineAction(slug, null, { bundleId, lineKey }); set(false); if (!r.ok) { toast.bad(r.message); return; } void startedAction(slug, null, { bundleId, lineKey }); const a = document.createElement('a'); a.href = '/api/media/' + r.data!.assetId + '/content?as=client&r=original&download=1'; a.download = r.data!.name; document.body.append(a); a.click(); a.remove(); }}><Download size={16} />{label || t('Tải')}</button>;
 }
 interface Region { anchor: { type: string; x?: number; y?: number; w?: number; h?: number; tMs?: number; endMs?: number }; note: string }
 /** The maker's answer for one row: what was done, and where to look. Boxes are drawn on the new version itself. */

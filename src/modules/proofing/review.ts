@@ -1,4 +1,5 @@
 import 'server-only';
+import { capabilities, env } from '@/lib/env';
 import { z } from 'zod';
 import { col, eq, isOid, ObjectId, oid, tx } from '@/lib/db';
 import { AppError, fail, isDup } from '@/lib/errors';
@@ -404,7 +405,7 @@ export async function roomData(ctx: Ctx, deliverableId: string, number?: number 
     version: cur ? { id: String(cur._id), number: cur.number, status: cur.status, published: !!cur.publishedAt, changelog: cur.changelog, at: cur.createdAt.toISOString(), by: cur.createdByName, restoredFrom: cur.restoredFrom ?? null, width: cur.snapshot.width ?? null, height: cur.snapshot.height ?? null, durationMs: cur.snapshot.durationMs ?? null, format: cur.snapshot.format, bytes: cur.snapshot.bytes, assetId: asset ? String(asset._id) : null, subtitles: cur.subtitles ?? null, resolved: cur.resolvedThreadIds.map(String) } : null,
     versions: vs.map((v) => ({ number: v.number, published: !!v.publishedAt, status: v.status, at: v.createdAt.toISOString(), changelog: v.changelog, by: v.createdByName, assetId: String(v.assetId), width: v.snapshot.width ?? null, height: v.snapshot.height ?? null, open: counts.find((c) => eq(c._id, v._id))?.open ?? 0, total: counts.find((c) => eq(c._id, v._id))?.n ?? 0, approved: eq(v._id, d.approvedVersionId) })),
     threads, cycles: cyc, gate: { locked: gate.locked, dueMinor: ctx.kind === 'guest' ? 0 : gate.dueMinor, currency: gate.currency }, canDownload: ctx.kind === 'member' || (ctx.kind === 'client' && !hand.locked),
-    canComment: canComment(ctx, p._id), kind: ctx.kind, present: [] as Present[], studio: ctx.ws.branding.portalName,
+    canComment: canComment(ctx, p._id), kind: ctx.kind, present: [] as Present[], studio: ctx.ws.branding.portalName, transcribe: ctx.kind === 'member' && capabilities().transcribe && ctx.ent.features.has('ai') ? new URL(env().TRANSCRIBE_URL!).host : '',
   };
 }
 export type RoomData = Awaited<ReturnType<typeof roomData>>;

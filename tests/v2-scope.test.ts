@@ -77,7 +77,7 @@ describe('SCP offers', () => {
   it('structured delta; classification is a person’s; unclear or unchecked promises cannot be sent', async () => {
     const w = await world('De'), base = (await S.activeBaseline(w.ws._id, w.project._id))!;
     expect(S.delta(base.items, [{ ...base.items[0], durationSec: 45, languages: ['vi', 'en'] }, { key: 'z', name: 'Bản dọc', format: '9:16', quantity: 2, durationSec: null, languages: [], license: '' }]).map((d) => d.field)).toEqual(['durationSec', 'languages', 'added']);
-    expect(S.delta(base.items, [])[0].field).toBe('removed'); expect(S.delta(base.items, base.items)).toEqual([]);
+    expect(S.delta(base.items, [])[0].field).toBe('removed'); expect(S.delta(base.items, S.withKeys([{ key: '', name: 'Khác hẳn', format: '', quantity: 1, durationSec: null, languages: [], license: '' }], base.items.map((x) => x.key))).map((d) => d.field)).toEqual(['added', 'removed']); // replaced, not renamed expect(S.delta(base.items, base.items)).toEqual([]);
     const id = await O.saveOffer(w.own, parse(O.offerInput, { projectId: w.pid, title: 'Thêm bản', ask: 'Thêm bản dọc', options: options() }));
     expect(await code(O.sendOffer(w.own, { id }))).toBe('CONFLICT'); await O.classify(w.own, { id, value: 'unclear', reason: 'Chưa rõ kích thước' }); expect(await code(O.sendOffer(w.own, { id }))).toBe('CONFLICT');
     // A promised date needs known capacity unless the studio takes responsibility for it.

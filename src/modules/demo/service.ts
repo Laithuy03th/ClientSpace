@@ -164,6 +164,7 @@ export async function buildStudio(owner: User, designer: User | null, client: Us
   await createRetainer(ctx, { orgId: String(nhip), projectId: null, name: 'Retainer mạng xã hội', unit: 'minute', quota: '20', rolloverCap: '5', allowNegative: false, start: day(-10), opKey: op() });
   const rt = (await (await col('retainers')).findOne({ workspaceId: ws._id }))!;
   await spendRetainer(ctx, { retainerId: String(rt._id), amount: 440, note: 'Bài đăng tuần 1', opKey: op() });
+  if (o.isDemo) { const { buildChain } = await import('./chain'); await buildChain(() => M(owner, ws), () => C(client, ws), { projectId: p1._id, deliverableId: poster, version: 2 }); }
   await (await col('workspaces')).updateOne({ _id: ws._id }, { $set: { 'onboarding.dismissed': !!o.isDemo } });
   await recount(ws._id);
   void t5; void convertQuote;

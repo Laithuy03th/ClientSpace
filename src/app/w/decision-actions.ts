@@ -15,6 +15,9 @@ import * as J from '@/modules/decisions/journal';
 import * as K from '@/modules/decisions/campaign';
 import * as B from '@/modules/decisions/rules';
 import * as T from '@/modules/decisions/translate';
+import * as MT from '@/modules/decisions/metrics';
+import * as TV from '@/modules/ai/transcribe';
+import * as AI from '@/modules/ai/decisions';
 
 const one = z.object({ id: V.id }), at = (ctx: { ws: { slug: string } }, projectId: string, p: string) => '/w/' + ctx.ws.slug + '/projects/' + projectId + p;
 // Scope
@@ -72,5 +75,14 @@ export const ruleImpactAction = memberAction(z.object({ id: V.id }), async funct
 export const applyRuleImpactAction = memberAction(B.applyImpactInput, async function applyRuleImpact(ctx, i) { const n = await B.applyImpact(ctx, i); return { message: 'Đã tạo ' + n + ' việc rà lại' }; });
 // Other
 export const translateAction = memberAction(T.translateInput, async function translate(ctx, i) { await T.saveTranslation(ctx, i); return { message: 'Đã lưu bản dịch' }; });
+export const whyAction = memberAction(z.object({ projectId: V.id, q: V.str(300, 5) }), async function why(ctx, i) { return { data: await AI.why(ctx, i) }; }, { noRevalidate: true });
+export const conflictAssistAction = memberAction(z.object({ deliverableId: V.id }), async function conflictAssist(ctx, i) { return { data: await AI.conflicts(ctx, i) }; }, { noRevalidate: true });
+export const ruleHintsAction = memberAction(z.object({ projectId: V.id, text: V.str(2000, 5) }), async function ruleHints(ctx, i) { return { data: await AI.ruleHints(ctx, i) }; }, { noRevalidate: true });
+export const aiMemoryAction = memberAction(z.object({ orgId: V.id, on: V.bool }), async function aiMemory(ctx, i) { await AI.setAiMemory(ctx, i); return { message: i.on ? 'Đã bật bộ nhớ AI cho khách này' : 'Đã tắt bộ nhớ AI cho khách này' }; });
+export const valueAction = memberAction(MT.valueInput, async function value(ctx, i) { await MT.confirmValue(ctx, i); return { message: 'Đã lưu xác nhận' }; });
+export const cohortAction = memberAction(MT.cohortInput, async function cohort(ctx, i) { await MT.setCohort(ctx, i); return { message: 'Đã ghi câu hỏi và khoảng theo dõi' }; });
+export const cohortClearAction = memberAction(z.object({}), async function cohortClear(ctx) { await MT.setCohort(ctx, null); return { message: 'Đã xoá' }; });
+export const reuseAction = memberAction(z.object({ deliverableId: V.id, channel: V.optStr(40), region: V.optStr(40) }), async function reuse(ctx, i) { const r = await K.reuseCheck(ctx, i.deliverableId, i); return { message: r.state === 'declared_ok' ? 'Theo khai báo thì dùng được' : r.why.join(' ') }; });
+export const voiceTextAction = memberAction(z.object({ commentId: V.id, lang: z.enum(['vi', 'en']), consent: V.bool }), async function voiceText(ctx, i) { await TV.transcribeVoice(ctx, i); return { message: 'Đã gỡ lời, hãy đọc lại' }; });
 export const replayAction = memberAction(z.object({ projectId: V.id, apply: V.bool.optional() }), async function replay(ctx, i) { const r = await J.replayCheck(ctx, i); return { message: r.same && r.matchesState ? 'Khớp ' + r.events + ' sự kiện' : 'Không khớp, xem chi tiết', data: r }; });
 export const traceAction = memberAction(z.object({ operationId: V.str(60) }), async function trace(ctx, i) { return { data: await J.trace(ctx, i) }; }, { noRevalidate: true });

@@ -5,7 +5,8 @@ import { migrate } from '../src/lib/migrations';
 import { createUser, hashPassword } from '../src/modules/auth/service';
 import { buildStudio, givePlan, join, orgDoc, seedDeliverable, seedVersion } from '../src/modules/demo/service';
 import { createWorkspace } from '../src/modules/workspaces/service';
-import { buildMemberCtx } from '../src/lib/context';
+import { buildChain } from '../src/modules/demo/chain';
+import { buildClientCtx, buildMemberCtx } from '../src/lib/context';
 import { createOrg } from '../src/modules/clients/service';
 import { createProject, setProjectStatus } from '../src/modules/projects/service';
 import { recount } from '../src/modules/billing/entitlements';
@@ -44,6 +45,14 @@ await createProject(bc, { name: 'Dự án khách không được xem', orgId: St
 bc = await b(); await setProjectStatus(bc, { id: String(pb._id), status: 'active' });
 await join(bc, org, long, [pb._id], ['view', 'comment', 'approve'], { billing: true });
 const did = await seedDeliverable(bc, pb._id, 'Đoạn mở đầu', 'video'); await seedVersion(bc, pb._id, did, 'nhip-teaser-v1.mp4', 'Bản thử nhịp dựng.');
+// V2: one project that shows the whole decision story, kept apart from the projects other tests rely on
+{
+  const mc = async () => (await buildMemberCtx(an, (await (await col('workspaces')).findOne({ _id: A.ws._id }))!, { _id: 'seed', pid: 'seed', authAt: new Date(), createdAt: new Date() } as any))!, cc = async () => (await buildClientCtx(phuong, (await (await col('workspaces')).findOne({ _id: A.ws._id }))!, { _id: 'seed', pid: 'seed', authAt: new Date(), createdAt: new Date() } as any))!;
+  const px = await createProject(await mc(), { name: 'Biển hiệu cửa hàng trà', orgId: String(A.orgs.tra) }); await setProjectStatus(await mc(), { id: String(px._id), status: 'active' });
+  const con = (await (await col('clientContacts')).findOne({ workspaceId: A.ws._id, orgId: A.orgs.tra, userId: phuong._id }))!; await (await col('clientAccess')).insertOne({ _id: new ObjectId(), workspaceId: A.ws._id, projectId: px._id, contactId: con._id, orgId: A.orgs.tra, roles: ['view', 'comment', 'approve'], ...stamp() });
+  const dx = await seedDeliverable(await mc(), px._id, 'Biển hiệu', 'image'); await seedVersion(await mc(), px._id, dx, 'moctra-poster-v1.jpg', 'Bản đầu.'); await seedVersion(await mc(), px._id, dx, 'moctra-poster-v2.jpg', 'Nền xanh.');
+  await buildChain(mc, cc, { projectId: px._id, deliverableId: dx, version: 2 });
+}
 // Edge states the acceptance checklist asks for
 await (await col('saasOrders')).insertOne({ _id: new ObjectId(), workspaceId: A.ws._id, code: 'CSPSEED0001', kind: 'new', plan: { code: 'studio', version: 1, name: 'Studio', features: [], limits: { seats: 10, projects: 60, storageBytes: 8 * 1024 ** 3, activeRequests: 150, clients: 100 } }, months: 1, currency: 'VND', listMinor: 449000, discountMinor: 0, amountMinor: 449000, couponCode: null, status: 'pending_verification', buyerId: an._id, buyerNote: 'Đã chuyển sáng nay (dữ liệu mẫu)', expiresAt: addDays(new Date(), 9), workspaceName: A.ws.name, revision: 0, ...stamp() });
 await (await col('uploadIntents')).insertOne({ _id: new ObjectId(), workspaceId: A.ws._id, userId: an._id, actorKind: 'member', purpose: 'library', kind: 'image', provider: 'local', publicId: 'seed/failed-' + Date.now(), folder: '', maxBytes: 1e7, declared: { name: 'anh-loi.png', bytes: 1200, mime: 'image/png' }, status: 'failed', expiresAt: new Date(), error: 'Nội dung tệp không đúng định dạng đã khai báo.', policyVersion: 1, clientVisible: false, attempts: 1, ...stamp() });
