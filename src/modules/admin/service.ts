@@ -54,6 +54,7 @@ export async function providerHealth(pc: PlatformCtx) {
     (await col('jobs')).aggregate<{ _id: string; n: number }>([{ $group: { _id: '$status', n: { $sum: 1 } } }]).toArray(),
     (await col('uploadIntents')).aggregate<{ _id: string; n: number }>([{ $match: { createdAt: { $gte: addDays(new Date(), -1) } } }, { $group: { _id: '$status', n: { $sum: 1 } } }]).toArray(),
   ]);
+  const acct = await (await import('@/modules/media/account')).readAccountUsage();
   const rows = [
     { name: 'Đăng nhập Google', ok: c.google, note: c.google ? '' : 'Thiếu GOOGLE_CLIENT_ID/SECRET' },
     { name: 'OIDC tuỳ chọn', ok: c.oidc, note: c.oidc ? '' : 'Chưa cấu hình (tuỳ chọn)' },
@@ -65,7 +66,7 @@ export async function providerHealth(pc: PlatformCtx) {
     { name: 'AI', ok: c.ai, note: c.ai ? '' : 'Đang tắt' },
     { name: 'Job endpoint', ok: c.jobsEndpoint, note: c.jobsEndpoint ? '' : 'Chỉ chạy bằng CLI/nút quản trị' },
   ];
-  return { rows, storage: { used: storage?.used ?? 0, reserved: storage?.reserved ?? 0, budget: e.MEDIA_PROVIDER_BUDGET_BYTES }, mail, jobs, uploads, at: new Date() };
+  return { rows, storage: { used: storage?.used ?? 0, reserved: storage?.reserved ?? 0, budget: e.MEDIA_PROVIDER_BUDGET_BYTES, account: acct, stop: e.MEDIA_ACCOUNT_STOP_PERCENT }, mail, jobs, uploads, at: new Date() };
 }
 // ── Flags, announcements, maintenance ──────────────────────────────────────
 export const flagInput = z.object({ id: z.string().trim().regex(/^[a-z][a-z0-9_]{2,40}$/, 'Chữ thường, số, gạch dưới.'), enabled: V.bool, description: V.optStr(200) });

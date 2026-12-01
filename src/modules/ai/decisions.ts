@@ -1,7 +1,7 @@
 import 'server-only';
 import { col, oid } from '@/lib/db';
 import { fail } from '@/lib/errors';
-import { loadProject, need, type MemberCtx } from '@/lib/context';
+import { loadProject, need, type MemberCtx, type UserCtx } from '@/lib/context';
 import { comparable } from '@/modules/decisions/consensus';
 import { decisions } from '@/modules/decisions/records';
 import { requirements } from '@/modules/decisions/scope';
@@ -11,8 +11,8 @@ import { call, DATA, int, keep, list, obj, str } from './service';
 
 /** Assist only. Sources are what this member may read right now; anything uncited is dropped; every entry point works by hand without it. */
 const tokens = (s: string) => new Set(s.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
-/** DGR-07. Answers "why" from decisions and agreed requirements of one project, or says there is no record. */
-export async function why(ctx: MemberCtx, i: { projectId: string; q: string }) {
+/** DGR-07. Answers "why" from decisions and agreed requirements of one project, or says there is no record. A client's question only ever meets what that client can open: internal records never reach the prompt. */
+export async function why(ctx: UserCtx, i: { projectId: string; q: string }) {
   const p = await loadProject(ctx, i.projectId), ds = (await decisions(ctx, p._id)).slice(0, 60), rs = (await requirements(ctx, p._id)).filter((r) => r.agreedRevision).slice(0, 40), q = tokens(i.q);
   const src = [...ds.map((d) => ({ kind: 'decision' as const, id: String(d._id), label: 'QĐ-' + d.number, text: [d.question, 'Chọn: ' + (d.options.find((o) => o.key === d.selected)?.label ?? d.selected), 'Lý do: ' + d.rationale, 'Người chốt: ' + d.by.name + (d.authority.kind === 'client' ? ' (khách)' : ' (nội bộ)'), d.status === 'superseded' ? 'Đã bị thay' : 'Còn hiệu lực'].join(' | ') })), ...rs.map((r) => ({ kind: 'requirement' as const, id: String(r._id), label: 'YC-' + r.number, text: r.text + ' | ' + r.criteria.join('; ') }))];
   const near = src.map((s) => ({ s, n: [...tokens(s.text)].filter((w) => q.has(w)).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 12).map((x) => x.s);

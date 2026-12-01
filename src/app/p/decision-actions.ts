@@ -11,6 +11,8 @@ import * as L from '@/modules/decisions/release';
 import * as B from '@/modules/decisions/rules';
 import * as T from '@/modules/decisions/translate';
 
+import * as AI from '@/modules/ai/decisions';
+
 const one = z.object({ id: V.id });
 export const decideBaselineAction = portalAction(S.decideBaselineInput, async function decideBaseline(ctx, i) { await S.decideBaseline(ctx, i); return { message: i.accept ? 'Đã chốt phạm vi' : 'Đã gửi phản hồi cho studio' }; });
 export const acceptOptionAction = portalAction(O.acceptInput, async function acceptOption(ctx, i) { const r = await O.acceptOption(ctx, i); return { message: 'Đã chốt phương án', data: r }; });
@@ -28,3 +30,4 @@ export const ruleDecideAction = portalAction(B.confirmRuleInput, async function 
 export const rulePropose = portalAction(B.ruleInput, async function rulePropose(ctx, i) { await B.proposeOwn(ctx, i); return { message: 'Đã thêm, chờ người có quyền xác nhận' }; });
 export const ruleForgetAction = portalAction(one, async function ruleForget(ctx, i) { await B.forgetRule(ctx, i); return { message: 'Đã xoá nội dung tiêu chuẩn này' }; });
 export const translationOkAction = portalAction(one, async function translationOk(ctx, i) { await T.confirmTranslation(ctx, i); return { message: 'Đã xác nhận bản dịch' }; });
+export const clientWhyAction = portalAction(z.object({ projectId: V.id, q: V.str(300, 5) }), async function clientWhy(ctx, i) { return { data: await AI.why(ctx, i) }; }, { noRevalidate: true });

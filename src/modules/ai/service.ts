@@ -4,7 +4,7 @@ import { col, eq, ObjectId, oid, tx } from '@/lib/db';
 import { capabilities, env } from '@/lib/env';
 import { AppError, fail } from '@/lib/errors';
 import { rateLimit } from '@/lib/guard';
-import { loadProject, need, type MemberCtx } from '@/lib/context';
+import { loadProject, need, type MemberCtx, type UserCtx } from '@/lib/context';
 import { requireFeature } from '@/modules/billing/entitlements';
 import { auditCtx, stamp } from '@/modules/ops/events';
 import { newTask, search } from '@/modules/projects/service';
@@ -27,9 +27,10 @@ export async function aiStatus(workspaceId: ObjectId) {
 }
 const client = () => new Anthropic({ apiKey: env().ANTHROPIC_API_KEY!, maxRetries: 1, timeout: 60_000 });
 /** One bounded request. Documents are data: there are no tools, so nothing in them can trigger an action. */
-export async function call<T>(ctx: MemberCtx, feature: string, system: string, content: string, schema: Record<string, unknown>, parse: (j: any) => T | null): Promise<T> {
+export async function call<T>(ctx: UserCtx, feature: string, system: string, content: string, schema: Record<string, unknown>, parse: (j: any) => T | null): Promise<T> {
   requireFeature(ctx, 'ai');
   if (!capabilities().ai) fail('FEATURE_UNAVAILABLE', 'Trợ lý AI chưa được cấu hình trên hệ thống này. Mọi luồng chính vẫn hoạt động bình thường.');
+  if (ctx.kind === 'client') await rateLimit('ai-client', String(ctx.ws._id) + ':' + ctx.user._id, 6, 3_600_000); // a client cannot use up the studio's hour
   await rateLimit('ai', String(ctx.ws._id), 20, 3_600_000);
   const R = rate(), maxTokens = 6000, st = await aiStatus(ctx.ws._id), worst = (content.length + system.length) * R.in + maxTokens * R.out;
   if (st.usedCents * 1_000_000 + worst > st.capCents * 1_000_000) fail('QUOTA_EXCEEDED', 'Đã chạm trần chi phí AI tháng này.');

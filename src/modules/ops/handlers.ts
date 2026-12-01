@@ -141,7 +141,7 @@ async function retention(now: Date) {
 }
 async function sweep() {
   const now = new Date();
-  for (const [name, fn] of [['billing', () => sweepBilling(now)], ['invoices', () => remindInvoices(now)], ['recurring', () => runRecurring(now)], ['retainers', () => rollRetainers(now)], ['credits', () => expireCredits(now)], ['digests', () => digests(now)], ['reports', () => scheduledReports(now)], ['rights', async () => (await import('@/modules/decisions/release')).remindRights(now)], ['retention', () => retention(now)]] as const) {
+  for (const [name, fn] of [['billing', () => sweepBilling(now)], ['invoices', () => remindInvoices(now)], ['recurring', () => runRecurring(now)], ['retainers', () => rollRetainers(now)], ['credits', () => expireCredits(now)], ['digests', () => digests(now)], ['reports', () => scheduledReports(now)], ['rights', async () => (await import('@/modules/decisions/release')).remindRights(now)], ['media_account', async () => (await import('@/modules/media/account')).pollAccountUsage()], ['retention', () => retention(now)]] as const) {
     try { await fn(); } catch (e) { log.error('sweep_failed', { part: name, error: e as Error }); }
   }
 }

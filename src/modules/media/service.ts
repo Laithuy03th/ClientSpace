@@ -15,6 +15,7 @@ import { enqueue } from '@/modules/ops/jobs';
 import { loadThread } from '@/modules/proofing/review';
 import { createVersion, handoverGate, paymentGate, type Gate } from '@/modules/proofing/versions';
 import { releaseLock } from '@/modules/decisions/release';
+import { accountGuard } from './account';
 import { activeProvider, FORMATS, MIME, providerOf, type Rendition } from './provider';
 
 const INTENT_TTL = 45 * 60_000, POLICY = 1;
@@ -67,6 +68,7 @@ export async function createIntent(ctx: MemberCtx | ClientCtx, i: IntentIn) {
   const max = i.purpose === 'avatar' || i.purpose === 'logo' ? Math.min(2 * 1024 * 1024, maxFor(kind)) : i.purpose === 'voice' ? VOICE_MAX : maxFor(kind);
   if (i.bytes > max) fail('VALIDATION_ERROR', 'Tệp nặng ' + Math.ceil(i.bytes / 1048576) + ' MB, giới hạn là ' + Math.floor(max / 1048576) + ' MB.');
   const scope = await authorizeUpload(ctx, i, kind);
+  await accountGuard();
   const ent = await computeEntitlements(ctx.ws._id), provider = activeProvider();
   const id = new ObjectId(), folder = [env().CLOUDINARY_FOLDER, String(ctx.ws._id), scope.projectId ? String(scope.projectId) : 'shared'].join('/');
   const ext = i.name.split('.').pop()!.toLowerCase();

@@ -34,6 +34,8 @@ const schema = z.object({
   MEDIA_MAX_RAW_BYTES: num(10 * 1024 * 1024),
   MEDIA_RAW_ENABLED: bool,
   MEDIA_PROVIDER_BUDGET_BYTES: num(10 * 1024 ** 3),
+  // The provider account can be shared with other products: stop taking files at this share of the account's own quota.
+  MEDIA_ACCOUNT_STOP_PERCENT: num(90),
   MEDIA_DELIVERY: z.enum(['redirect', 'proxy']).default('redirect'),
   EMAIL_PROVIDER: z.enum(['none', 'dev_outbox', 'smtp', 'resend']).default('none'),
   SMTP_HOST: opt, SMTP_PORT: num(587), SMTP_SECURE: bool, SMTP_USER: opt, SMTP_PASS: opt, EMAIL_REPLY_TO: opt,
