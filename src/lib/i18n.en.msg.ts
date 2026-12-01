@@ -841,4 +841,5 @@ export const EN_ACT: Record<string, string> = {
   'Khách chưa đồng ý phạm vi: {a}': 'The client has not agreed to the scope: {a}',
   'Chốt phạm vi r{a}': 'Agreed to scope r{a}',
   'Chưa đồng ý phạm vi r{a}': 'Did not agree to scope r{a}',
+  'Bạn được giao {a} việc: {b}': 'You were assigned {a} tasks: {b}',
 };

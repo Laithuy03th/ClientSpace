@@ -53,7 +53,7 @@ export async function createProject(ctx: MemberCtx, i: Partial<z.output<typeof c
   await track('project_created', { workspaceId: ctx.ws._id, userId: ctx.user._id, once: true });
   return doc;
 }
-async function assertMember(ctx: MemberCtx, userId: string, field: string): Promise<ObjectId> {
+export async function assertMember(ctx: MemberCtx, userId: string, field: string): Promise<ObjectId> {
   const m = isOid(userId) && (await (await col('memberships')).findOne({ workspaceId: ctx.ws._id, userId: oid(userId), status: 'active' }));
   return m ? m.userId : fail('VALIDATION_ERROR', undefined, { [field]: 'Người này không còn trong workspace.' });
 }

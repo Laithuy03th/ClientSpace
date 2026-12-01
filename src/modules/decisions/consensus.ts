@@ -24,7 +24,7 @@ export async function setIntent(ctx: Ctx, i: { threadId: string; intent: Intent 
   if (ctx.kind !== 'member' && !mine) fail('FORBIDDEN'); if (ctx.kind === 'member') await loadProject(ctx, t.projectId, 'contribute');
   await (await col('threads')).updateOne({ _id: t._id }, { $set: { intent: i.intent, updatedAt: new Date() } });
 }
-export const loadIssue = async (ctx: Ctx, id: string, s?: Tx): Promise<FeedbackIssue> => { const x = (isOid(id) ? await (await col('feedbackIssues')).findOne({ _id: oid(id), workspaceId: ctx.ws._id }, { session: s }) : null) ?? fail('NOT_FOUND'); await loadProject(ctx, x.projectId, 'view', s); if (ctx.kind !== 'member' && ['open', 'dropped'].includes(x.status)) fail('NOT_FOUND'); return x; };
+export const loadIssue = async (ctx: Ctx, id: string, s?: Tx): Promise<FeedbackIssue> => { const x = (isOid(id) ? await (await col('feedbackIssues')).findOne({ _id: oid(id), workspaceId: ctx.ws._id }, { session: s }) : null) ?? fail('NOT_FOUND'); await loadProject(ctx, x.projectId, 'view', s); if (ctx.kind === 'guest' || (ctx.kind === 'client' && ['open', 'dropped'].includes(x.status))) fail('NOT_FOUND'); return x; };
 async function members(ctx: MemberCtx, did: ObjectId, ids: string[], s?: Tx) {
   const ts = await (await col('threads')).find({ workspaceId: ctx.ws._id, deliverableId: did, _id: { $in: ids.map((x) => oid(x)) }, deletedAt: null }, { session: s }).toArray();
   if (ts.length !== new Set(ids).size) fail('NOT_FOUND');

@@ -4,10 +4,11 @@ import { col, eq, isOid, ObjectId, oid } from '@/lib/db';
 import { fail } from '@/lib/errors';
 import * as V from '@/lib/validate';
 import { mulDiv, parseMoney } from '@/lib/money';
+import { ymd } from '@/lib/time';
 import { has, loadProject, need, scopedProjectIds, type MemberCtx } from '@/lib/context';
 import type { ScenarioSnapshot } from '@/lib/schema.v2';
-import { auditCtx, stamp } from '@/modules/ops/events';
-import { moveTask } from '@/modules/projects/service';
+import { auditCtx, notify, stamp } from '@/modules/ops/events';
+import { assertMember } from '@/modules/projects/service';
 import { activeBaseline } from './scope';
 import { loadOffer } from './offers';
 
@@ -122,13 +123,17 @@ export const dryInput = z.object({ projectId: V.id, rows: z.array(z.object({ tas
 export async function dryRun(ctx: MemberCtx, i: z.output<typeof dryInput>) {
   const p = await loadProject(ctx, i.projectId, 'manage'), ps = await people(ctx, p._id), ts = await (await col('tasks')).find({ workspaceId: ctx.ws._id, projectId: p._id, _id: { $in: i.rows.map((r) => oid(r.taskId)) }, status: { $ne: 'done' } }).toArray(), missing: string[] = [], load = new Map<string, number>(), clash: string[] = [];
   for (const r of i.rows) { const t = ts.find((x) => eq(x._id, r.taskId)); if (!t) { missing.push('Có việc không còn mở.'); continue; } if (!t.estimateMinutes) { missing.push(t.title + ': chưa ước tính.'); continue; } if (!r.userId || !r.due) { missing.push(t.title + ': chưa có người hoặc hạn.'); continue; } const wk = r.due.slice(0, 10), k = r.userId + '|' + ymdAdd(wk, -((new Date(wk + 'T00:00:00Z').getUTCDay() + 6) % 7)); load.set(k, (load.get(k) ?? 0) + t.estimateMinutes); for (const b of t.blockedBy) { const dep = i.rows.find((x) => eq(b, x.taskId)); if (dep?.due && dep.due > r.due) clash.push(t.title + ' xong trước việc nó phụ thuộc.'); } }
-  const rows = [...load].map(([k, m]) => { const [u, week] = k.split('|'), person = ps.find((x) => x.userId === u)!; return { name: person?.name ?? '', week, minutes: m, capacity: person?.weeklyMinutes ?? null, over: person?.weeklyMinutes != null ? m > person.weeklyMinutes : null }; }).sort((a, b) => a.week.localeCompare(b.week));
+  // Work already promised in the same week counts too, except the rows being tried.
+  const other = await (await col('tasks')).find({ workspaceId: ctx.ws._id, status: { $ne: 'done' }, dueAt: { $ne: null }, estimateMinutes: { $gt: 0 }, assigneeId: { $in: ps.map((x) => oid(x.userId)) }, _id: { $nin: i.rows.map((r) => oid(r.taskId)) } }, { projection: { assigneeId: 1, dueAt: 1, estimateMinutes: 1 } }).limit(5000).toArray(), held = new Map<string, number>();
+  for (const t of other) { const wk = ymd(t.dueAt!, ctx.ws.timezone), k = t.assigneeId + '|' + ymdAdd(wk, -((new Date(wk + 'T00:00:00Z').getUTCDay() + 6) % 7)); held.set(k, (held.get(k) ?? 0) + t.estimateMinutes!); }
+  const rows = [...load].map(([k, m]) => { const [u, week] = k.split('|'), person = ps.find((x) => x.userId === u), booked = held.get(k) ?? 0; return { name: person?.name ?? '', week, minutes: m, booked, capacity: person?.weeklyMinutes ?? null, over: person?.weeklyMinutes != null ? m + booked > person.weeklyMinutes : null }; }).sort((a, b) => a.week.localeCompare(b.week));
   return { rows, bottlenecks: rows.filter((r) => r.over).map((r) => r.name + ' tuần ' + r.week), clash: [...new Set(clash)], missing: [...new Set(missing)] };
 }
-/** Applies only the rows the person ticked, each through the normal revision check, with one notice per task owner from the normal path. */
+/** Applies only the rows the person ticked. Each row goes to a current member of this studio, under the task's own revision; one notice per person. */
 export async function applyDry(ctx: MemberCtx, i: z.output<typeof dryInput>) {
-  const p = await loadProject(ctx, i.projectId, 'manage'); let n = 0;
-  for (const r of i.rows) { const t = await (await col('tasks')).findOne({ _id: oid(r.taskId), workspaceId: ctx.ws._id, projectId: p._id, status: { $ne: 'done' } }); if (!t) continue; const u = await (await col('tasks')).updateOne({ _id: t._id, revision: t.revision }, { $set: { ...(r.userId ? { assigneeId: oid(r.userId) } : {}), ...(r.due ? { dueAt: V.deadline(r.due, ctx.ws.timezone) } : {}), updatedAt: new Date() }, $inc: { revision: 1 } }); n += u.modifiedCount; }
+  const p = await loadProject(ctx, i.projectId, 'manage'), got = new Map<string, number>(); let n = 0;
+  for (const r of i.rows) if (r.userId) await assertMember(ctx, r.userId, 'userId');
+  for (const r of i.rows) { const t = await (await col('tasks')).findOne({ _id: oid(r.taskId), workspaceId: ctx.ws._id, projectId: p._id, status: { $ne: 'done' } }); if (!t) continue; const u = await (await col('tasks')).updateOne({ _id: t._id, revision: t.revision }, { $set: { ...(r.userId ? { assigneeId: oid(r.userId) } : {}), ...(r.due ? { dueAt: V.deadline(r.due, ctx.ws.timezone) } : {}), updatedAt: new Date() }, $inc: { revision: 1 } }); n += u.modifiedCount; if (u.modifiedCount && r.userId && !eq(t.assigneeId, r.userId)) got.set(r.userId, (got.get(r.userId) ?? 0) + 1); }
+  for (const [u, k] of got) if (!eq(ctx.user._id, u)) await notify(ctx.ws, [oid(u)], { type: 'task', title: 'Bạn được giao ' + k + ' việc: ' + p.name, body: '', href: '/w/' + ctx.ws.slug + '/projects/' + p._id + '/tasks', audience: 'internal', projectId: p._id, key: 'dry:' + p._id + ':' + u + ':' + Date.now() });
   await auditCtx(ctx, 'schedule.applied', i.projectId, { tasks: n }); return n;
 }
-export { moveTask };
