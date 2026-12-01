@@ -1,6 +1,25 @@
 {
- "at": "2026-12-01T13:31:54.095Z",
+ "at": "2026-12-01T14:41:12.796Z",
  "views": 381,
  "bad": [],
- "axe": []
+ "axe": [
+  [
+   "color-contrast [serious] .mt-2",
+   {
+    "path": "/invite/khong-co",
+    "w": 1440,
+    "html": "<p class=\"mt-2 text-muted\">Link có thể đã được thay bằng link mới. Hãy nhờ người mời gửi lại.</p>",
+    "msg": "Element has insufficient color contrast of 4.37 (foreground color: #64786b, background color: #f1f8f2, font size: 10.5pt (14px), font weight"
+   }
+  ],
+  [
+   "color-contrast [serious] .bg-leaf",
+   {
+    "path": "/invite/khong-co",
+    "w": 1440,
+    "html": "<a class=\"press inline-flex it...\" href=\"/login\">",
+    "msg": "Element has insufficient color contrast of 4.25 (foreground color: #fdfefd, background color: #288a5b, font size: 10.5pt (14px), font weight"
+   }
+  ]
+ ]
 }
