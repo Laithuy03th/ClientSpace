@@ -6,10 +6,12 @@ import { publicAction, userAction } from '@/lib/action';
 import { createSession, getAuth, setSessionCookie } from '@/lib/session';
 import { acceptInvite } from '@/modules/workspaces/service';
 import * as A from '@/modules/admin/service';
+import * as SH from '@/modules/growth/showcase';
 import { fail } from '@/lib/errors';
 import { rateLimit } from '@/lib/guard';
 
 export const contactAction = publicAction(A.contactInput, async function contact(i, m) { await A.submitContact(i, m.ip); return { message: 'Đã nhận. Chúng tôi sẽ liên hệ lại qua email.' }; });
+export const enquiryAction = publicAction(SH.enquiryInput, async function enquiry(i, m) { await SH.enquire(i, m.ip); return { message: 'Đã gửi cho studio' }; }, { noRevalidate: true });
 export const abuseReportAction = publicAction(A.abuseInput, async function abuseReport(i, m) { await A.reportAbuse(i, m.ip, (await getAuth())?.user); return { message: 'Đã nhận báo cáo' }; });
 export const acceptInviteAction = userAction(z.object({ token: V.str(80) }), async function accept(a, i) { if (a.user.isDemo) fail('FORBIDDEN', 'Phiên demo không nhận lời mời thật. Đăng xuất rồi đăng nhập tài khoản của bạn.'); const r = await acceptInvite(a.user, i.token); return { message: 'Đã tham gia', redirectTo: r.href }; });
 export const ticketAction = userAction(A.ticketInput, async function ticket(a, i) { await A.openTicket(a.user, i); return { message: 'Đã gửi yêu cầu hỗ trợ' }; });

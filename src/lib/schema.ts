@@ -32,6 +32,7 @@ export interface Workspace extends Base {
   };
   onboarding: { step: string; done: Record<string, boolean>; dismissed?: boolean };
   bank?: { name: string; account: string; holder: string; note: string } | null; seq: Record<string, number>;
+  showcase?: { enabled: boolean; headline: string; about: string; services: string[]; items: Id[] };
   isDemo?: boolean; demoExpiresAt?: Date | null; ownerTransfer?: { toUserId: Id; at: Date } | null; uploadsBlocked?: boolean;
 }
 export interface Membership extends Tenant { userId: Id; role: Role; status: 'active' | 'suspended' | 'left'; grants: string[]; customRoleId?: Id | null; title?: string; weeklyHours?: number; permVersion: number }
@@ -106,12 +107,12 @@ export interface UsageCounter { _id: string; workspaceId: Id | null; key: string
 // ── Proofing ────────────────────────────────────────────────────────────────
 export interface Deliverable extends Tenant {
   projectId: Id; title: string; kind: MediaKind; milestoneId?: Id | null; ownerId?: Id | null; versionSeq: number; currentVersionId?: Id | null; currentVersionNumber: number; publishedVersionId?: Id | null; publishedVersionNumber: number;
-  status: 'draft' | 'in_review' | 'changes_requested' | 'approved'; dueAt?: Date | null; revisionCap: number; revisionsUsed: number; gate: boolean; handoverAt?: Date | null; threadSeq: number; revision: number; deletedAt?: Date | null; approvedVersionId?: Id | null; activeCycleId?: Id | null; order: number;
+  status: 'draft' | 'in_review' | 'changes_requested' | 'approved'; dueAt?: Date | null; revisionCap: number; revisionsUsed: number; gate: boolean; handoverAt?: Date | null; threadSeq: number; revision: number; deletedAt?: Date | null; approvedVersionId?: Id | null; activeCycleId?: Id | null; order: number; showcase?: { by: string; userId: Id; showName: boolean; at: Date } | null;
 }
 export interface AssetVersion extends Tenant { deliverableId: Id; projectId: Id; number: number; assetId: Id; changelog: string; resolvedThreadIds: Id[]; restoredFrom?: number | null; publishedAt?: Date | null; publishedBy?: Id | null; status: 'ready' | 'deleted'; createdBy: Id; createdByName: string; snapshot: { bytes: number; width?: number; height?: number; durationMs?: number; checksum?: string; format: string; providerAssetId: string }; subtitles?: { lang: string; cues: { startMs: number; endMs: number; text: string }[] } | null }
 export interface ReviewCycle extends Tenant {
   deliverableId: Id; projectId: Id; versionId: Id; versionNumber: number; status: 'requested' | 'changes_requested' | 'approved' | 'canceled' | 'expired'; policy: { type: 'any' | 'all' | 'named'; version: number; namedContactId?: Id | null };
-  reviewers: { contactId: Id; userId?: Id | null; name: string; email: string }[]; dueAt?: Date | null; message: string; terms: { version: string; text: string }; requestedBy: Id; requestedByName: string; decidedAt?: Date | null; canceledReason?: string; roundCounted: boolean; remindedAt?: Date | null; overdueNotifiedAt?: Date | null; decisionCount: number; active: boolean;
+  reviewers: { contactId: Id; userId?: Id | null; name: string; email: string }[]; dueAt?: Date | null; message: string; terms: { version: string; text: string }; requestedBy: Id; requestedByName: string; decidedAt?: Date | null; canceledReason?: string; roundCounted: boolean; remindedAt?: Date | null; overdueNotifiedAt?: Date | null; nudgedAt?: Date; decisionCount: number; active: boolean;
 }
 export interface ReviewDecision extends Tenant { cycleId: Id; deliverableId: Id; projectId: Id; versionId: Id; contactId: Id; userId: Id; decision: 'approve' | 'request_changes'; note: string; opKey: string; snapshot: Record<string, unknown> }
 export interface Anchor { type: 'general' | 'point' | 'rect' | 'path' | 'time' | 'range' | 'frame' | 'page'; x?: number; y?: number; w?: number; h?: number; points?: number[]; tMs?: number; endMs?: number; page?: number; shape?: 'point' | 'rect' | 'path' }

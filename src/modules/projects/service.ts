@@ -240,6 +240,18 @@ export async function moveTask(ctx: MemberCtx, i: z.output<typeof moveInput>) {
   if (i.status === 'done' && t.source && t.status !== 'done') return { hint: 'Góp ý gốc vẫn đang mở. Kiểm tra lại rồi đánh dấu đã xử lý trong màn hình review.' };
   return {};
 }
+export const rescheduleInput = z.object({ id: V.id, revision: V.int(0), days: z.coerce.number().int().min(-365).max(365) });
+/** Moves one task by whole days. Nothing else is moved; a dependency that no longer fits is reported, not "fixed". */
+export async function rescheduleTask(ctx: MemberCtx, i: z.output<typeof rescheduleInput>): Promise<string[]> {
+  const { t, p } = await loadTask(ctx, i.id);
+  if (!t.dueAt) fail('VALIDATION_ERROR', 'Việc này chưa có hạn.');
+  const shift = (d: Date) => new Date(+d + i.days * 86_400_000), dueAt = shift(t.dueAt!);
+  const r = await (await col('tasks')).updateOne({ _id: t._id, revision: i.revision }, { $set: { dueAt, ...(t.startAt ? { startAt: shift(t.startAt) } : {}), updatedAt: new Date() }, $inc: { revision: 1 } });
+  if (!r.modifiedCount) fail('CONFLICT');
+  await activity(ctx, { projectId: p._id, type: 'task.rescheduled', audience: 'internal', text: t.title + ': dời hạn ' + (i.days > 0 ? '+' : '') + i.days + ' ngày', ref: { type: 'task', id: i.id } });
+  const after = await (await col('tasks')).find({ workspaceId: ctx.ws._id, blockedBy: t._id, status: { $ne: 'done' } }).toArray(), before = await (await col('tasks')).find({ workspaceId: ctx.ws._id, _id: { $in: t.blockedBy }, status: { $ne: 'done' } }).toArray();
+  return [...after.filter((x) => x.dueAt && x.dueAt < dueAt).map((x) => x.title), ...before.filter((x) => x.dueAt && x.dueAt > dueAt).map((x) => x.title)];
+}
 export async function toggleCheck(ctx: MemberCtx, i: { id: string; item: string; done: boolean }) {
   const { t } = await loadTask(ctx, i.id);
   await (await col('tasks')).updateOne({ _id: t._id, 'checklist.id': i.item }, { $set: { 'checklist.$.done': i.done, updatedAt: new Date() } });

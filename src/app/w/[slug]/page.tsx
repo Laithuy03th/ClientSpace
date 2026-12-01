@@ -7,14 +7,15 @@ import { Badge, Card, CardHead, cx, Empty, LinkButton, PageHead, Stat } from '@/
 import { fmtDate, fmtDay, relative } from '@/lib/time';
 import { formatMoney } from '@/lib/money';
 import { ActionButton } from '@/components/ui/form';
-import { dismissOnboardingAction } from '@/app/w/actions';
-import { tzOf } from '@/lib/context';
+import { dismissOnboardingAction, nudgeAction, sampleAction } from '@/app/w/actions';
+import { insights } from '@/modules/growth/insights';
+import { has, tzOf } from '@/lib/context';
 
 export const metadata = { title: 'Tổng quan' };
 const STEPS = [['client', 'Thêm khách hàng đầu tiên', '/clients?new=1'], ['project', 'Tạo dự án', '/projects/new'], ['invite', 'Mời khách vào cổng', '/clients'], ['deliverable', 'Thêm sản phẩm', '/projects'], ['upload', 'Tải lên phiên bản đầu', '/projects'], ['publish', 'Gửi bản cho khách', '/projects'], ['feedback', 'Nhận góp ý thật từ khách', '/projects'], ['approval', 'Có bản được duyệt', '/projects']] as const;
 export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params, ctx = await pageMember(slug), b = '/w/' + slug, tz = tzOf(ctx);
-  const [d, act] = [await studioDashboard(ctx), await feed(ctx, { limit: 10 })];
+  const [d, act, tips] = [await studioDashboard(ctx), await feed(ctx, { limit: 10 }), await insights(ctx)];
   const done = ctx.ws.onboarding.done, nDone = STEPS.filter(([k]) => done[k]).length, showSteps = !ctx.ws.onboarding.dismissed && nDone < STEPS.length && ctx.role !== 'member';
   type Q = { key: string; icon: React.ReactNode; title: string; sub: string; href: string; hot?: boolean; tag?: React.ReactNode };
   const queue: Q[] = [
@@ -37,6 +38,8 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
         <Stat label="Dự án đang chạy" value={d.activeProjects} href={b + '/projects'} />
         {d.money ? <Stat label="Còn phải thu" value={Object.keys(d.money).length ? Object.entries(d.money).map(([c, m]) => <span key={c} className="block text-2xl">{formatMoney(m.due, c)}</span>) : <span className="text-2xl">{formatMoney(0, ctx.ws.currency)}</span>} sub={Object.entries(d.money).filter(([, m]) => m.overdue).map(([c, m]) => formatMoney(m.overdue, c) + ' quá hạn').join(', ') || undefined} tone={Object.values(d.money).some((m) => m.overdue) ? 'bad' : undefined} href={b + '/invoices'} /> : <Stat label="Việc của tôi" value={d.tasks.length} />}
       </div>
+      {d.activeProjects === 0 && ctx.role !== 'member' && has(ctx, 'project.create') && <section className="mb-6 grid items-center gap-6 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-[1.2fr_1fr]"><div className="p-6 sm:p-8"><h2 className="text-2xl">Xem phòng duyệt hoạt động trong một phút</h2><p className="mt-2 max-w-[52ch] text-ink-2">Tạo một dự án mẫu ngay trong studio của bạn: poster hai phiên bản, góp ý ghim sẵn, video có dòng thời gian. Không tốn dung lượng, không gửi thư cho ai, lưu trữ lúc nào cũng được.</p><div className="mt-5"><ActionButton action={sampleAction.bind(null, slug)} variant="mark" size="lg">Tạo dự án mẫu</ActionButton></div></div><div className="relative hidden h-full min-h-56 bg-[#2b2d2f] sm:block"><img src="/art/moctra-poster-v2.jpg" alt="" className="absolute inset-x-8 top-6 rounded-t-md shadow-pop" /><span className="pin absolute top-[42%] left-[40%] grid size-9 place-items-center border-2 border-white bg-[#c8380f] font-bold text-white">1</span></div></section>}
+      {tips.length > 0 && <section aria-label="Nên làm tiếp" className="mb-6"><h2 className="mb-2 text-lg font-semibold">Nên làm tiếp</h2><ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tips.slice(0, 3).map((x) => <li key={x.key} className={cx('flex flex-col rounded-lg border bg-surface p-4', x.level === 'mark' ? 'border-mark/50' : 'border-line')}><p className="flex items-start gap-2 font-semibold"><span aria-hidden className={cx('pin mt-1 size-3 flex-none', x.level === 'mark' ? 'bg-mark' : x.level === 'warn' ? 'bg-warn' : 'bg-info')} />{x.title}</p><p className="mt-1 flex-1 text-sm text-muted">{x.why}</p><div className="mt-3 flex flex-wrap gap-2"><LinkButton size="sm" variant="soft" href={x.href}>{x.action}</LinkButton>{x.nudge && <ActionButton action={nudgeAction.bind(null, slug)} data={{ cycleId: x.nudge }} variant="ghost">Nhắc khách</ActionButton>}</div></li>)}</ul></section>}
       <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
         <div className="space-y-6">
           <Card><CardHead title="Cần bạn xử lý" />{queue.length ? <ul className="divide-y divide-line">{queue.slice(0, 14).map((q) => <li key={q.key}><Link href={q.href} className="group flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-canvas sm:px-5"><span className={cx('pin grid size-8 flex-none place-items-center', q.hot ? 'bg-mark text-on-mark' : 'bg-sunken text-muted')}>{q.icon}</span><span className="min-w-0 flex-1"><span className="block truncate font-medium">{q.title}</span><span className="block truncate text-sm text-muted">{q.sub}</span></span>{q.tag}<ArrowRight size={16} className="flex-none text-muted transition-transform group-hover:translate-x-0.5" /></Link></li>)}</ul> : <Empty icon={<CheckCircle2 size={20} />} title="Bạn đã xử lý hết" body="Khi khách góp ý hoặc gửi yêu cầu, việc sẽ xuất hiện ở đây." />}</Card>

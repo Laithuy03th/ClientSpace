@@ -5,7 +5,7 @@ import { Badge, btn, cx, Empty } from '../ui/display';
 import { Menu, MenuItem } from '../ui/overlay';
 import { toast } from '../ui/toast';
 import { useLocale, useT } from '../i18n-client';
-import { fmtDateTime, fmtTimecode, relative } from '@/lib/time';
+import { fmtClock, fmtDateTime, fmtTimecode, relative } from '@/lib/time';
 import { deleteCommentAction, editCommentAction, importantAction, mentionsAction, reactAction, replyAction, resolveAction, toTaskAction } from '@/modules/proofing/actions';
 import { mediaUrl, type Draft, type RoomData, type RThread } from './types';
 import { Rich } from './rich';
@@ -49,7 +49,7 @@ export function Thread({ t: th, who, on, onSelect, after, room, studio }: { t: R
             {c.deleted ? <p className="text-sm text-muted italic">{t('Bình luận đã xoá')}</p> : edit === c.id ? (
               <div className="mt-1"><textarea aria-label={t('Sửa bình luận')} className="field" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} /><div className="mt-1.5 flex gap-2"><button type="button" className={btn('primary', 'sm')} disabled={pending || !draft.trim()} onClick={() => run(editCommentAction, { commentId: c.id, body: draft }, () => setEdit(null))}>{t('Lưu')}</button><button type="button" className={btn('ghost', 'sm')} onClick={() => setEdit(null)}>{t('Huỷ')}</button></div></div>
             ) : (
-              <><p className="mt-0.5 break-words whitespace-pre-wrap"><Rich text={c.body} />{c.edited && <span className="text-xs text-muted"> ({t('đã sửa')})</span>}</p>{c.voice && <audio controls preload="none" src={mediaUrl(c.voice.id, 'stream', room.kind)} className="mt-1.5 h-9 w-full max-w-xs" aria-label={t('Ghi âm của') + ' ' + c.author} />}
+              <><p className="mt-0.5 break-words whitespace-pre-wrap"><Rich text={c.body} />{c.edited && <span className="text-xs text-muted"> ({t('đã sửa')})</span>}</p>{c.voice && <><span className="num mt-1 block text-xs text-muted">{fmtClock(c.voice.ms)}</span><audio controls preload="none" src={mediaUrl(c.voice.id, 'stream', room.kind)} className="mt-0.5 h-9 w-full max-w-xs" aria-label={t('Ghi âm của') + ' ' + c.author} /></>}
                 {(on || c.reactions.length > 0) && <div className="mt-1.5 flex flex-wrap items-center gap-1">
                   {c.reactions.map((r) => <button key={r.emoji} type="button" aria-pressed={r.me} disabled={!room.canComment} onClick={() => run(reactAction, { commentId: c.id, emoji: r.emoji })} className={cx('min-h-7 rounded-full border px-2 text-sm', r.me ? 'border-ink bg-sunken' : 'border-line')}>{r.emoji} {r.n}</button>)}
                   {on && room.canComment && <Menu align="start" trigger={<button type="button" aria-label={t('Thêm biểu cảm')} className="min-h-7 rounded-full border border-line px-2 text-sm text-muted hover:border-ink">＋</button>}><div className="flex">{EMOJI.map((e) => <MenuItem key={e} onSelect={() => run(reactAction, { commentId: c.id, emoji: e })}><span className="text-lg">{e}</span></MenuItem>)}</div></Menu>}

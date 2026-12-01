@@ -8,6 +8,7 @@ import * as Q from '@/modules/requests/service';
 import * as QU from '@/modules/quotes/service';
 import * as I from '@/modules/invoices/service';
 import * as AD from '@/modules/admin/service';
+import * as SH from '@/modules/growth/showcase';
 
 const one = z.object({ id: V.id });
 export const draftAction = portalAction(Q.draftInput, async function draft(ctx, i) { return { data: { id: await Q.saveDraft(ctx, i) } }; }, { noRevalidate: true });
@@ -19,4 +20,5 @@ export const crDecideAction = portalAction(QU.decideCrInput, async function crDe
 export const payAction = portalAction(I.submitInput, async function pay(ctx, i) { await I.submitPayment(ctx, i); return { message: 'Đã báo cho studio. Trạng thái cập nhật khi studio đối chiếu ngân hàng.' }; });
 export const checklistAction = portalAction(z.object({ projectId: V.id, key: V.str(20), done: V.bool }), async function checklist(ctx, i) { await P.toggleProjectCheck(ctx, i); });
 export const inviteAction = portalAction(C.inviteColleagueInput, async function invite(ctx, i) { const r = await C.inviteColleague(ctx, i); return { message: r.mail === 'sent' ? 'Đã gửi email mời' : 'Đã tạo lời mời. Hãy gửi link cho đồng nghiệp.', data: { url: r.url } }; });
+export const showcaseConsentAction = portalAction(SH.consentInput, async function showcaseConsent(ctx, i) { await SH.setShowcaseConsent(ctx, i); return { message: i.allow ? 'Đã cho phép trưng bày' : 'Đã thu hồi. Hình biến mất khỏi trang công khai.' }; });
 export const surveyAction = portalAction(AD.surveyInput, async function survey(ctx, i) { await AD.submitSurvey(ctx, i); return { message: 'Cảm ơn bạn đã đánh giá' }; });

@@ -16,6 +16,8 @@ import * as N from '@/modules/ops/integrations';
 import * as RP from '@/modules/reporting/service';
 import * as AD from '@/modules/admin/service';
 import * as AI from '@/modules/ai/service';
+import * as SH from '@/modules/growth/showcase';
+import * as IN from '@/modules/growth/insights';
 import { col } from '@/lib/db';
 
 const one = z.object({ id: V.id });
@@ -23,6 +25,10 @@ const mailNote = (m: string) => (m === 'sent' ? 'Đã gửi email mời.' : m ==
 
 // ── Workspace ───────────────────────────────────────────────────────────────
 export const createWorkspaceAction = userAction(W.createWorkspaceInput, async function createWorkspace(a, i) { const ws = await W.createWorkspace(a.user, i); return { message: 'Đã tạo ' + ws.name, redirectTo: '/w/' + ws.slug }; });
+export const showcaseAction = memberAction(SH.showcaseInput, async function showcase(ctx, i) { await SH.saveShowcase(ctx, i); return { message: 'Đã lưu trang giới thiệu' }; });
+export const nudgeAction = memberAction(IN.nudgeInput, async function nudge(ctx, i) { await IN.nudge(ctx, i); return { message: 'Đã nhắc khách' }; });
+export const sampleAction = memberAction(z.object({}), async function sample(ctx) { const { createSample } = await import('@/modules/growth/sample'); return { message: 'Đã tạo dự án mẫu', redirectTo: '/w/' + ctx.ws.slug + '/projects/' + (await createSample(ctx)) }; }, { limit: [5, 3_600_000] });
+export const rescheduleAction = memberAction(P.rescheduleInput, async function reschedule(ctx, i) { const hit = await P.rescheduleTask(ctx, i); return { message: hit.length ? 'Đã dời hạn. Kiểm tra việc liên quan: ' + hit.slice(0, 3).join(', ') : 'Đã dời hạn' }; });
 export const dismissOnboardingAction = memberAction(z.object({}), async function dismissOnboarding(ctx) { await (await col('workspaces')).updateOne({ _id: ctx.ws._id }, { $set: { 'onboarding.dismissed': true } }); });
 export const generalAction = memberAction(W.generalInput, async function general(ctx, i) { await W.updateGeneral(ctx, i); return { message: 'Đã lưu' }; });
 export const policyAction = memberAction(W.policyInput, async function policy(ctx, i) { await W.updatePolicies(ctx, i); return { message: 'Đã lưu chính sách' }; });
