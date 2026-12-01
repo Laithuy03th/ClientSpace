@@ -42,7 +42,7 @@ Cấp nền tảng hoặc cá nhân.
 
 Trường: `email`, `emailVerifiedAt`, `name`, `avatarAssetId`, `locale`, `timezone`, `theme`, `status`, `deletionAt`, `passwordHash`, `mfa`, `platformRoles`, `isDemo`, `trialUsedAt`, `referralCode`, `referredBy`, `prefs`, `push`, `consents`, `lastWorkspaceId`, `calToken`, `utm`.
 
-Index: `email` duy nhất · `referralCode` duy nhất có điều kiện · `calToken`.
+Index: `email` duy nhất · `referralCode` duy nhất có điều kiện.
 
 ### authAccounts
 
@@ -80,7 +80,7 @@ Index: `userId`.
 
 Cấp nền tảng hoặc cá nhân.
 
-Trường: `slug`, `name`, `industry`, `timezone`, `currency`, `ownerId`, `status`, `statusReason`, `closeAt`, `branding`, `policies`, `onboarding`, `bank`, `seq`, `isDemo`, `demoExpiresAt`, `ownerTransfer`, `uploadsBlocked`.
+Trường: `slug`, `name`, `industry`, `timezone`, `currency`, `ownerId`, `status`, `statusReason`, `closeAt`, `branding`, `policies`, `onboarding`, `bank`, `seq`, `showcase`, `isDemo`, `demoExpiresAt`, `ownerTransfer`, `uploadsBlocked`.
 
 Index: `slug` duy nhất · `ownerId` · `status, createdAt ↓` · `demoExpiresAt`.
 
@@ -312,7 +312,7 @@ Index: `workspaceId`.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `projectId`, `title`, `kind`, `milestoneId`, `ownerId`, `versionSeq`, `currentVersionId`, `currentVersionNumber`, `publishedVersionId`, `publishedVersionNumber`, `status`, `dueAt`, `revisionCap`, `revisionsUsed`, `gate`, `handoverAt`, `threadSeq`, `revision`, `deletedAt`, `approvedVersionId`, `activeCycleId`, `order`.
+Trường: `projectId`, `title`, `kind`, `milestoneId`, `ownerId`, `versionSeq`, `currentVersionId`, `currentVersionNumber`, `publishedVersionId`, `publishedVersionNumber`, `status`, `dueAt`, `revisionCap`, `revisionsUsed`, `gate`, `handoverAt`, `threadSeq`, `revision`, `deletedAt`, `approvedVersionId`, `activeCycleId`, `order`, `showcase`.
 
 Index: `workspaceId, projectId, order` · `workspaceId, status`.
 
@@ -328,7 +328,7 @@ Index: `deliverableId, number` duy nhất · `workspaceId, projectId` · `assetI
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `deliverableId`, `projectId`, `versionId`, `versionNumber`, `status`, `policy`, `reviewers`, `dueAt`, `message`, `terms`, `requestedBy`, `requestedByName`, `decidedAt`, `canceledReason`, `roundCounted`, `remindedAt`, `overdueNotifiedAt`, `decisionCount`, `active`.
+Trường: `deliverableId`, `projectId`, `versionId`, `versionNumber`, `status`, `policy`, `reviewers`, `dueAt`, `message`, `terms`, `requestedBy`, `requestedByName`, `decidedAt`, `canceledReason`, `roundCounted`, `remindedAt`, `overdueNotifiedAt`, `nudgedAt`, `decisionCount`, `active`.
 
 Index: `deliverableId` duy nhất có điều kiện · `workspaceId, projectId, createdAt ↓` · `workspaceId, status, dueAt` · `reviewers.userId, status`.
 
@@ -352,9 +352,17 @@ Index: `workspaceId, versionId, number` · `workspaceId, projectId, scope, lastA
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `projectId`, `deliverableId`, `versionId`, `visibility`, `body`, `author`, `editedAt`, `deletedAt`, `history`, `reactions`, `mentions`, `opKey`.
+Trường: `projectId`, `deliverableId`, `versionId`, `visibility`, `body`, `author`, `editedAt`, `deletedAt`, `history`, `reactions`, `mentions`, `opKey`, `voice`.
 
 Index: `workspaceId, threadId, createdAt` · `workspaceId, projectId, createdAt ↓` · `workspaceId, opKey` duy nhất có điều kiện.
+
+### presence
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `workspaceId`, `deliverableId`, `actor`, `kind`, `name`, `orgIds`, `version`, `at`, `expiresAt`.
+
+Index: `deliverableId, at ↓` · `workspaceId` · `expiresAt` TTL.
 
 ### changeRequests
 
@@ -744,7 +752,7 @@ Index: `workspaceId, opKey` duy nhất · `workspaceId, orgId, createdAt ↓`.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `feature`, `inputTokens`, `outputTokens`, `costMicroCents`, `month`.
+Trường: `feature`, `inputTokens`, `outputTokens`, `costMicroCents`, `seconds`, `month`.
 
 Index: `workspaceId, month`.
 

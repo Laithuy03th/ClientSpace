@@ -1,6 +1,6 @@
 # Chi phí và giới hạn
 
-Ngày tra: 01/12/2026. Số liệu đọc qua kết quả tìm kiếm của trang chính thức; **xem lại trang gốc ngay trước khi deploy** vì hạn mức đổi thường xuyên. Chưa đối chiếu bằng tài khoản thật.
+Ngày tra: 01/12/2026. Số liệu đọc qua kết quả tìm kiếm của trang chính thức; **xem lại trang gốc ngay trước khi deploy** vì hạn mức đổi thường xuyên. Đối chiếu bằng tài khoản thật: Cloudinary (spike và E2E đạt, gói Free, đã dùng 0,29/25 credit) và MongoDB Atlas dev. Các dịch vụ khác chưa.
 
 | Dịch vụ | Hạn mức miễn phí đọc được | Ảnh hưởng | Nguồn |
 |---|---|---|---|
@@ -10,6 +10,7 @@ Ngày tra: 01/12/2026. Số liệu đọc qua kết quả tìm kiếm của tran
 | GitLab CI | 400 phút compute/tháng | Pipeline chỉ chạy cho MR và nhánh chính | [docs.gitlab.com](https://docs.gitlab.com/ci/pipelines/compute_minutes/) |
 | Gmail SMTP | Workspace: 2.000 thư/ngày, 100 người nhận mỗi thư qua SMTP. Gmail cá nhân: trang chính thức không nêu con số SMTP | Hợp để thử, không hợp để vận hành nhiều khách | [support.google.com](https://support.google.com/a/answer/166852) |
 | Google OAuth | Không tính phí | Ngoài nhóm thử nghiệm cần Google duyệt màn hình đồng ý | — |
+| Gỡ lời video | Tuỳ nhà cung cấp, hoặc miễn phí nếu tự chạy whisper.cpp; tắt mặc định | Có trần `TRANSCRIBE_MONTHLY_MINUTES` mỗi workspace | — |
 | Anthropic API | Trả theo dùng, tắt mặc định | Có trần `AI_MONTHLY_CAP_CENTS` mỗi workspace. Gói Claude Pro không phải API credit | — |
 
 ## Mức dùng ứng dụng tự giới hạn

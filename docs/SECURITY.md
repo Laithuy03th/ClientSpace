@@ -38,15 +38,29 @@ Cổng 587 bắt buộc STARTTLS, 465 dùng TLS ngay; ngoài môi trường loca
 - Khi còn khoá thanh toán: ảnh có dấu mờ đóng ở server. Video là giới hạn đã biết: người xem được video thì ghi lại được; trên Cloudinary bản phát là 720p.
 - Thu hồi quyền chặn lượt đọc kế tiếp. Phần đã tải hoặc đang trong bộ đệm thì không lấy lại được. Không cam kết DRM.
 - Ảnh logo, avatar là public có chủ đích. Mọi thứ khác là riêng tư.
-- PDF/ZIP mặc định tắt, không có quét virus.
+- PDF/ZIP mặc định tắt, không có quét virus. PDF xem được là tải được, nên sản phẩm PDF không bật được khoá thanh toán.
+- Lời nhắn giọng nói: tối đa 2 phút, 4 MB, quyền nghe đúng bằng quyền đọc góp ý chứa nó, không có lối tải tệp gốc.
+
+## Những gì ra công khai
+
+- Trang giới thiệu `/s/{slug}` chỉ hiện một sản phẩm khi cả bốn điều còn đúng ở lượt xem đó: trang đang mở, studio chọn, sản phẩm đã duyệt, khách đồng ý. Khách rút lại là mất ngay. Tên khách là một lựa chọn riêng.
+- `/verify/{mã}` chỉ trả lời biên bản còn khớp hay không, kèm thời điểm và mã băm. Mã là HMAC trên bản ghi; sửa bản ghi thì mã cũ hỏng.
+- Form lời hỏi có honeypot, thời gian tối thiểu, giới hạn tần suất và bằng chứng đồng ý.
+
+## Trực tiếp trong phòng duyệt
+
+Kênh `/api/review/{did}/live` (SSE) chỉ gửi tín hiệu “có thay đổi” theo đúng lớp người xem, không gửi nội dung; nội dung luôn đọc lại qua API có kiểm quyền. Hoạt động nội bộ không tạo tín hiệu cho khách. Danh sách người đang xem lọc theo quyền của người đọc. Kênh tự đóng để kiểm quyền lại.
+
+## Lịch ICS
+
+Link lịch được suy ra từ một số ngẫu nhiên và `AUTH_SECRET`. Lộ database không đọc được lịch; đổi số là link cũ chết.
 
 ## Push và AI
 
-Push không chứa tên, tiêu đề hay số tiền. AI tắt mặc định; nội dung gửi đi chỉ là thứ người gọi được đọc, không có tool, kết quả luôn là bản nháp.
+Push không chứa tên, tiêu đề hay số tiền. AI tắt mặc định; nội dung gửi đi chỉ là thứ người gọi được đọc, không có tool, kết quả luôn là bản nháp. Gỡ lời video tắt mặc định: mỗi lần phải xác nhận được phép gửi âm thanh, ghi vào nhật ký, có trần phút mỗi tháng, tên tệp gửi đi là tên trung tính, kết quả trả về form và không lưu cho tới khi người dùng lưu phụ đề.
 
 ## Ngoại lệ đã biết
 
-- Token lịch ICS cá nhân lưu dạng rõ để hiện lại link cho chủ nhân; chỉ đọc lịch, đổi được bất cứ lúc nào.
 - CSP cho phép style inline (Tailwind và biến màu thương hiệu).
 - Rate limit theo IP dựa vào `x-forwarded-for`; chỉ đúng sau proxy tin cậy.
 - Nhật ký là chỉ-thêm ở mức ứng dụng; người có quyền database vẫn sửa được.

@@ -1,6 +1,21 @@
 {
- "at": "2026-12-01T11:16:31.050Z",
- "views": 63,
- "bad": [],
+ "at": "2026-12-01T12:59:03.278Z",
+ "views": 381,
+ "bad": [
+  "- 390 / → OVERFLOW 30",
+  "- 390 /features → OVERFLOW 30",
+  "- 390 /pricing → OVERFLOW 30",
+  "- 390 /use-cases/design → OVERFLOW 30",
+  "- 390 /use-cases/video → OVERFLOW 30",
+  "- 390 /use-cases/web → OVERFLOW 30",
+  "- 390 /demo → OVERFLOW 30",
+  "- 390 /contact → OVERFLOW 30",
+  "- 390 /help → OVERFLOW 30",
+  "- 390 /blog → OVERFLOW 30",
+  "- 390 /blog/vi-sao-mot-vong-sua-can-dinh-nghia → OVERFLOW 30",
+  "- 390 /changelog → OVERFLOW 30",
+  "- 390 /legal/terms → OVERFLOW 30",
+  "- 390 /legal/privacy → OVERFLOW 30"
+ ],
  "axe": []
 }

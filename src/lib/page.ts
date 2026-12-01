@@ -1,4 +1,5 @@
 import 'server-only';
+import { sayer } from './say';
 import { notFound, redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { AppError } from './errors';
@@ -11,7 +12,7 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
     if (e instanceof AppError) {
       if (e.code === 'UNAUTHENTICATED') redirect('/login?next=' + encodeURIComponent((await headers()).get('x-pathname') ?? '/app'));
       if (e.code === 'NOT_FOUND') notFound();
-      if (e.code === 'FORBIDDEN') redirect('/denied?m=' + encodeURIComponent(e.message));
+      if (e.code === 'FORBIDDEN') redirect('/denied?m=' + encodeURIComponent((await sayer())(e.message)));
     }
     throw e;
   }

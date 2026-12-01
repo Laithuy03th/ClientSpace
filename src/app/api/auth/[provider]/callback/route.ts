@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { sayer } from '@/lib/say';
 import { col, oid } from '@/lib/db';
 import { env } from '@/lib/env';
 import { AppError, fail } from '@/lib/errors';
@@ -30,6 +31,6 @@ export async function GET(req: NextRequest, c: { params: Promise<{ provider: str
     return to(mfa ? '/login/mfa?next=' + encodeURIComponent(flow.next) : flow.next);
   } catch (e) {
     if (!(e instanceof AppError)) log.error('oauth_callback', { provider: p, error: e as Error });
-    return to('/login?error=' + encodeURIComponent(e instanceof AppError ? e.message : 'Đăng nhập không thành công. Hãy thử lại.'));
+    return to('/login?error=' + encodeURIComponent((await sayer())(e instanceof AppError ? e.message : 'Đăng nhập không thành công. Hãy thử lại.')));
   }
 }

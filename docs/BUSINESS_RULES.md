@@ -48,6 +48,22 @@ Khách chấp thuận (người phụ trách thanh toán nếu có tiền, ngư�
 
 Chỗ ngồi tính cả lời mời còn hạn. Dung lượng giữ chỗ trước khi tải, quyết toán theo byte thật. Mọi bộ đếm cập nhật có điều kiện và có job đếm lại.
 
+## Trang giới thiệu
+
+Khách quyết định cho trưng bày từng sản phẩm đã duyệt và có nêu tên hay không; rút lại có hiệu lực ngay. Nhận xét chỉ hiện khi khách đồng ý trong khảo sát. Lời hỏi gửi từ trang thành một lead, không tự tạo dự án.
+
+## Gợi ý “Nên làm tiếp”
+
+Tính từ dữ liệu trong phạm vi người xem, luôn kèm lý do và số liệu, không tự hành động. Gợi ý về tiền chỉ hiện cho người được xem tài chính.
+
+## Dời hạn trên dòng thời gian
+
+Kiểm phiên bản bản ghi trước khi lưu. Việc phụ thuộc chỉ được báo, không tự dời.
+
+## Lưu trữ sau khi đóng studio
+
+`RETENTION_CLOSED_MEDIA_DAYS` mặc định 0 (tắt). Khi bật: xoá tệp của studio đã đóng quá hạn, trừ tệp có quyết định duyệt và chứng từ thanh toán. Biên bản, sổ tiền và nhật ký không bị xoá.
+
 ## Credit và retainer
 
 Credit trừ khi studio **nhận** yêu cầu, hoàn lại khi từ chối, không bao giờ âm, dùng phần hết hạn sớm trước. Retainer chuyển kỳ đúng một lần, chỉ mang sang tối đa `rolloverCap`.

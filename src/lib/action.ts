@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { AppError, type ErrorCode } from './errors';
 import { log } from './log';
 import { formToObject, parse } from './validate';
+import { sayer, sayFields } from './say';
 import { assertOrigin, rateLimit, securityEvent } from './guard';
 import { assertFresh, requestMeta, requireAuth, type Auth } from './session';
 import { assertWritable, clientCtx, guestCtx, memberCtx, type ClientCtx, type GuestCtx, type MemberCtx } from './context';
@@ -21,12 +22,13 @@ async function run<T>(name: string, fn: (meta: Awaited<ReturnType<typeof request
     assertOrigin(await headers());
     const r = (await fn(meta)) ?? {};
     if (revalidate) revalidatePath('/', 'layout');
-    return { ok: true, ts: Date.now(), ...r };
+    return { ok: true, ts: Date.now(), ...r, ...(r.message ? { message: (await sayer())(r.message) } : {}) };
   } catch (e) {
     const err = e instanceof AppError ? e : new AppError('INTERNAL');
     if (!(e instanceof AppError)) log.error('action_failed', { action: name, requestId: meta.requestId, error: e as Error, stack: process.env.NODE_ENV === 'production' ? undefined : (e as Error)?.stack });
     if (err.code === 'FORBIDDEN') await securityEvent('access_denied', name, { requestId: meta.requestId }).catch(() => {});
-    return { ok: false, code: err.code, message: err.message, fields: err.fields, requestId: meta.requestId, ts: Date.now() };
+    const t = await sayer();
+    return { ok: false, code: err.code, message: t(err.message), fields: sayFields(t, err.fields), requestId: meta.requestId, ts: Date.now() };
   }
 }
 const toObj = (x: unknown) => formToObject((x ?? {}) as FormData);

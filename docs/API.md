@@ -28,6 +28,9 @@ Phần lớn thay đổi đi qua Server Actions, không phải API công khai. D
 | `GET /api/media/{id}/content?r=thumb\|preview\|stream\|original` | Đọc có kiểm quyền, hỗ trợ Range |
 | `GET /api/media/{id}/access` | Cấp lại quyền xem video có hạn |
 | `GET /api/review/{did}/feed` | Làm mới phòng duyệt |
+| `GET /api/review/{did}/live` | SSE: tín hiệu có thay đổi và ai đang xem; không mang nội dung |
+| `GET /api/showcase/{slug}/{id}` | Ảnh trên trang giới thiệu, kiểm bốn điều kiện mỗi lượt (công khai) |
+| `GET /verify/{mã}` | Trang kiểm chứng biên bản (công khai) |
 | `GET /api/search`, `GET /api/notifications` | Theo quyền hiện tại |
 | `GET /api/export/{slug}/{kind}?format=csv\|json` | Xuất bảng; từ trang thứ hai cần xác minh lại |
 | `GET /api/calendar/{token}.ics?ws=slug` | Lịch cá nhân, không có việc riêng tư |
@@ -38,7 +41,7 @@ Phần lớn thay đổi đi qua Server Actions, không phải API công khai. D
 
 Tạo ở Cài đặt → Tích hợp (gói có `api`). Khoá chỉ hiện một lần, lưu dạng băm, có phạm vi, hạn dùng và danh sách origin cho CORS.
 
-`GET /api/v1/projects` — phạm vi `projects:read`, tối đa 100 dự án mới nhất, chưa phân trang.
+`GET /api/v1/projects` — phạm vi `projects:read`, mới nhất trước. `limit` 1–100 (mặc định 100), `cursor` lấy từ `nextCursor` của trang trước; `nextCursor: null` là hết.
 
 `POST /api/v1/requests` — phạm vi `requests:write`, 20 lần/giờ mỗi khoá.
 

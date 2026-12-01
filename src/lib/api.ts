@@ -2,6 +2,7 @@ import 'server-only';
 import { NextResponse, type NextRequest } from 'next/server';
 import { AppError } from './errors';
 import { log } from './log';
+import { sayer, sayFields } from './say';
 import { assertOrigin, securityEvent } from './guard';
 import { randomToken } from './crypto';
 
@@ -20,7 +21,8 @@ export function route<P = Record<string, string>>(h: Handler<P>, o: { csrf?: boo
       const err = e instanceof AppError ? e : new AppError('INTERNAL');
       if (!(e instanceof AppError)) log.error('route_failed', { path: req.nextUrl.pathname, requestId, error: e as Error });
       if (err.code === 'FORBIDDEN') await securityEvent('access_denied', req.nextUrl.pathname, { requestId }).catch(() => {});
-      return NextResponse.json({ error: { code: err.code, message: err.message, fields: err.fields }, requestId }, { status: err.status, headers: head });
+      const t = await sayer();
+      return NextResponse.json({ error: { code: err.code, message: t(err.message), fields: sayFields(t, err.fields) }, requestId }, { status: err.status, headers: head });
     }
   };
 }

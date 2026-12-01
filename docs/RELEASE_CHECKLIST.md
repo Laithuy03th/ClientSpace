@@ -2,12 +2,12 @@
 
 ## Trước demo công khai
 
-- [x] P0 đã verified, hoặc blocker được công khai (6 P0 chờ tài khoản ngoài, xem ma trận)
+- [x] P0 đã verified, hoặc blocker được công khai (2 P0 chờ GitLab và host, xem ma trận)
 - [x] Không có hành động chết trong luồng khách (E2E T28, crawl)
 - [x] Không rò tenant, media, bí mật trong test và bundle
 - [x] Không có thanh toán giả; AI và push tắt khi chưa cấu hình
 - [x] Sao lưu và khôi phục đã diễn tập (local)
-- [ ] Cloudinary spike đạt bằng tài khoản thật
+- [x] Cloudinary spike đạt bằng tài khoản thật (dev, 01/12/2026)
 - [ ] Google OAuth callback đạt bằng tài khoản thật
 - [ ] SMTP thật gửi được, không vào thư rác
 - [ ] Pipeline GitLab xanh

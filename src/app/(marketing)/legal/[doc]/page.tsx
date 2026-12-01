@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Wrap } from '@/components/marketing/parts';
+import { ViOnly, Wrap } from '@/components/marketing/parts';
 import { Notice } from '@/components/ui/display';
 import { TERMS_VERSION } from '@/modules/auth/service';
 const D: Record<string, { t: string; s: [string, string][] }> = {
@@ -8,4 +8,4 @@ const D: Record<string, { t: string; s: [string, string][] }> = {
   privacy: { t: 'Quyền riêng tư', s: [['Dữ liệu thu thập', 'Tên, email, nội dung bạn tạo, nhật ký thao tác cần cho bảo mật. Với trang giới thiệu: nguồn truy cập (UTM) trong danh sách cho phép và tên nút đã bấm; không có mã theo dõi bên thứ ba.'], ['Mục đích', 'Vận hành sản phẩm, bảo vệ tài khoản, hỗ trợ khi bạn yêu cầu.'], ['Ai xem được', 'Người trong studio và khách theo quyền đã cấp. Nhân viên hỗ trợ chỉ xem khi chủ sở hữu cho phép, có thời hạn và nhật ký.'], ['Lưu trữ', 'Cơ sở dữ liệu MongoDB Atlas, tệp trên Cloudinary. Nhật ký vận hành có thời hạn; hồ sơ duyệt và sổ tiền được giữ theo chính sách lưu trữ.'], ['Quyền của bạn', 'Xem, sửa, xuất và yêu cầu xoá dữ liệu cá nhân trong trang Tài khoản.'], ['AI', 'Mặc định tắt. Nếu studio bật, nội dung góp ý liên quan được gửi tới nhà cung cấp AI đã nêu trong phần cài đặt.']] },
 };
 export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }): Promise<Metadata> { const { doc } = await params; return D[doc] ? { title: D[doc].t, alternates: { canonical: '/legal/' + doc } } : {}; }
-export default async function Legal({ params }: { params: Promise<{ doc: string }> }) { const { doc } = await params, d = D[doc]; if (!d) notFound(); return <Wrap className="pt-14"><h1 className="text-5xl">{d.t}</h1><div className="mt-6 max-w-3xl"><Notice tone="warn" title="Bản nháp, chưa có hiệu lực">Nội dung mẫu cần chủ dự án và người có chuyên môn pháp lý duyệt trước khi mở bán. Phiên bản {TERMS_VERSION}.</Notice></div><div className="prose-cs mt-8">{d.s.map(([h, p]) => <section key={h}><h2>{h}</h2><p>{p}</p></section>)}</div></Wrap>; }
+export default async function Legal({ params }: { params: Promise<{ doc: string }> }) { const { doc } = await params, d = D[doc]; if (!d) notFound(); return <Wrap className="pt-14"><ViOnly /><h1 className="text-5xl">{d.t}</h1><div className="mt-6 max-w-3xl"><Notice tone="warn" title="Bản nháp, chưa có hiệu lực">Nội dung mẫu cần chủ dự án và người có chuyên môn pháp lý duyệt trước khi mở bán. Phiên bản {TERMS_VERSION}.</Notice></div><div className="prose-cs mt-8">{d.s.map(([h, p]) => <section key={h}><h2>{h}</h2><p>{p}</p></section>)}</div></Wrap>; }

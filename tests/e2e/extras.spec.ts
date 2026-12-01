@@ -43,3 +43,15 @@ test('platform support role sees only its own screens; installable shell has no 
   const q = await browser.newPage(); const m = await (await q.request.get('/manifest.webmanifest')).json(); expect(m.display).toBe('standalone');
   const sw = await (await q.request.get('/sw.js')).text(); expect(sw).not.toMatch(/addEventListener\('fetch'|caches\./); await q.close();
 });
+test('BRD-06 the public site and the studio in English: no Vietnamese interface text is left', async ({ browser }) => {
+  const VI = /[ăâđêôơưàáạảãầấậẩẫằắặẳẵèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i, NAMES = /Mộc Trà|Lan Phương|Nhịp|Tiếng Việt/g;
+  const ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto('/'); await p.getByRole('button', { name: /English/ }).first().click(); await expect(p.getByRole('heading', { level: 1 })).toContainText('Feedback on the spot');
+  for (const u of ['/', '/features', '/pricing', '/use-cases/design', '/use-cases/video', '/use-cases/web', '/help', '/contact', '/demo']) { await p.goto(u); const left = (await p.locator('body').innerText()).replace(NAMES, '').split(String.fromCharCode(10)).filter((l) => VI.test(l)); expect(left, u).toEqual([]); }
+  await p.goto('/legal/terms'); await expect(p.getByText('available in Vietnamese only')).toBeVisible(); await ctx.close();
+  const U = (await db()).collection('users'); await U.updateOne({ email: 'an@studio.test' }, { $set: { locale: 'en' } });
+  try {
+    const a = await as(browser, 'an@studio.test'); for (const u of ['', '/projects', '/clients', '/invoices', '/reports', '/settings', '/settings/showcase', '/settings/billing']) { await a.page.goto('/w/ban-duyet' + u); expect((await a.page.locator('h1').first().innerText()).replace(/Studio Bàn Duyệt|An|Minh/g, ''), u).not.toMatch(VI); expect((await a.page.locator('nav').first().innerText()).replace(/Studio Bàn Duyệt/g, ''), u).not.toMatch(VI); }
+    await a.page.goto('/w/ban-duyet/clients'); await a.page.goto('/account'); await a.page.getByRole('button', { name: 'Save' }).first().click(); await expect(a.page.getByText('Profile saved')).toBeVisible();
+    await a.ctx.close();
+  } finally { await U.updateOne({ email: 'an@studio.test' }, { $set: { locale: 'vi' } }); }
+});

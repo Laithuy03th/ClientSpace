@@ -9,10 +9,10 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 | Ưu tiên | verified | implemented_unverified | in_progress | blocked_external | not_started | deferred_by_owner | tổng |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 92 | 0 | 0 | 2 | 0 | 0 | 94 |
-| P1 | 132 | 2 | 2 | 1 | 0 | 0 | 137 |
-| P2 | 17 | 5 | 0 | 12 | 1 | 0 | 35 |
+| P1 | 133 | 3 | 0 | 1 | 0 | 0 | 137 |
+| P2 | 19 | 3 | 0 | 13 | 0 | 0 | 35 |
 | ★ | 56 | 0 | 0 | 3 | 0 | 0 | 59 |
-| Tổng | 241 | 7 | 2 | 15 | 1 | 0 | 266 |
+| Tổng | 244 | 6 | 0 | 16 | 0 | 0 | 266 |
 
 ## Ký hiệu bằng chứng
 
@@ -29,6 +29,13 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 - `ER` = tests/e2e/review.spec.ts
 - `EX` = tests/e2e/extras.spec.ts
 - `ES` = tests/e2e/site.spec.ts
+- `PR` = tests/premium.test.ts
+- `GR` = tests/growth.test.ts
+- `DB` = tests/debts.test.ts
+- `CF` = tests/cloudinary-folder.test.ts
+- `EP` = tests/e2e/premium.spec.ts
+- `EG` = tests/e2e/growth.spec.ts
+- `EC` = tests/e2e/cloudinary.spec.ts
 - `CR` = scripts/crawl.mjs
 - `SP` = scripts/spike-cloudinary.ts
 - `PE` = scripts/perf.mjs
@@ -42,14 +49,11 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 
 | ID | Ưu tiên | Trạng thái | Lý do |
 | --- | --- | --- | --- |
-| PRJ-14 | P2 | implemented_unverified | Đã crawl và axe; chưa có test riêng cho thao tác kéo chỉnh ngày |
 | MED-16 | P2 | implemented_unverified | Mặc định tắt; chưa có quét virus và không quảng cáo là có |
-| IMG-12 | P2 | implemented_unverified | PDF mở thẻ mới, góp ý theo số trang; chưa có ghim toạ độ ngay trên trang PDF |
 | COM-10 | P2 | implemented_unverified | Cần VAPID và trình duyệt thật để thử đẩy qua FCM/Mozilla/Apple |
 | QUO-09 | P2 | blocked_external | Cần nhà cung cấp chữ ký số có hợp đồng; không giả lập |
 | INV-11 | P2 | blocked_external | Khung webhook đã có; chưa có merchant account |
 | BIL-14 | P2 | blocked_external | Chưa có merchant account |
-| BRD-06 | P1 | in_progress | Cổng khách, phòng duyệt, đăng nhập, đăng ký, lời mời, email và trạng thái đã có tiếng Anh; khu studio, quản trị và marketing vẫn tiếng Việt |
 | BRD-08 | P2 | blocked_external | Cần tên miền và host hỗ trợ nhiều domain |
 | AUT-07 | P2 | blocked_external | Đồng bộ 2 chiều cần OAuth consent của Google. Đã có feed ICS riêng (PRJ-08) |
 | AUT-08 | P2 | blocked_external | Cần OAuth Drive được Google duyệt phạm vi |
@@ -59,9 +63,9 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | AIX-03 | P2 | blocked_external | Như AIX-01 |
 | AIX-04 | P2 | blocked_external | Như AIX-01 |
 | AIX-05 | P2 | blocked_external | Như AIX-01 |
-| AIX-06 | P2 | not_started | Chưa chọn nhà cung cấp phiên âm; chưa viết adapter |
+| AIX-06 | P2 | blocked_external | Adapter kiểu OpenAI /audio/transcriptions, đã kiểm hợp đồng với máy chủ giả; cần chủ dự án chọn nhà cung cấp hoặc tự chạy whisper.cpp |
 | ADM-10 | P1 | implemented_unverified | Hiện đủ/thiếu cấu hình; số quota provider thật cần tài khoản |
-| SEC-10 | P1 | in_progress | Dọn dữ liệu vận hành đã chạy; thời hạn giữ chứng từ và xoá media của workspace đã đóng cần chủ dự án duyệt |
+| SEC-10 | P1 | implemented_unverified | Cơ chế đã có và có test, mặc định tắt (RETENTION_CLOSED_MEDIA_DAYS=0); chủ dự án cần duyệt thời hạn trước khi bật |
 | SEC-16 | P2 | blocked_external | Cần IdP doanh nghiệp để kiểm chứng; không dựng màn hình giả |
 | OPS-03 | P0 | blocked_external | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
@@ -170,14 +174,14 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | PRJ-11 | P1 | Bulk actions | verified | /w/*/projects/*/tasks | src/modules/projects/service.ts | tasks | TN:stale board move | — |
 | PRJ-12 | P1 | Custom fields và saved views | verified | /w/*/projects/*/settings | src/modules/projects/service.ts | customFields, savedViews | P1:PRJ-12 | — |
 | PRJ-13 | P1 | Search trong dự án/workspace | verified | Ctrl K | src/modules/projects/service.ts | index tenant | TN:internal feedback is absent | Tìm theo regex có giới hạn, không phải full-text index |
-| PRJ-14 | P2 | Timeline/Gantt | implemented_unverified | /w/*/projects/*/timeline | src/app/w/[slug]/projects/[id]/timeline | tasks, milestones | CR | Đã crawl và axe; chưa có test riêng cho thao tác kéo chỉnh ngày |
+| PRJ-14 | P2 | Timeline/Gantt | verified | /w/*/projects/*/timeline | src/components/timeline-chart.tsx | tasks, milestones | EG:timeline: drag a bar by keyboard; GR:PRJ-14 moving a bar | — |
 
 ## MED — Media, upload và thư viện tài sản
 
 | ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MED-01 | P0 ★ | Signed direct upload ảnh | verified | uploader | src/modules/media/service.ts | uploadIntents | PF:rejects forged; SP:signed direct upload | Spike đạt trên tài khoản thật 01/12/2026 |
-| MED-02 | P0 | Upload video có tiến độ | verified | uploader | src/components/upload.tsx | uploadIntents | ER:upload v3; SP:signed direct upload | Video 10,3 MB, 2 đoạn, qua trình duyệt lên Cloudinary thật 01/12/2026; chưa thử ngắt mạng giữa chừng trên Cloudinary |
+| MED-01 | P0 ★ | Signed direct upload ảnh | verified | uploader | src/modules/media/service.ts | uploadIntents | PF:rejects forged; SP:signed direct upload; EC:MED-01/05/09 image | Spike đạt trên tài khoản thật 01/12/2026 |
+| MED-02 | P0 | Upload video có tiến độ | verified | uploader | src/components/upload.tsx | uploadIntents | ER:upload v3; SP:signed direct upload; EC:MED-02 video | Video 10,3 MB, 2 đoạn, qua trình duyệt lên Cloudinary thật 01/12/2026; chưa thử ngắt mạng giữa chừng trên Cloudinary |
 | MED-03 | P0 | Finalize upload đã xác minh | verified | — | src/modules/media/service.ts | uploadIntents, mediaAssets | PF:rejects forged; PF:concurrent finalize | Đối chiếu provider thật nằm trong MED-01 |
 | MED-04 | P0 | Metadata file trong MongoDB | verified | — | src/modules/media/service.ts | mediaAssets | PF:concurrent finalize; RS:T26 | — |
 | MED-05 | P0 ★ | Media riêng tư mặc định | verified | /api/media/* | src/modules/media/provider.ts | mediaAssets | ER:T06; PF:see only the shared; SP:the same URL is refused after expiry | Spike và ER chạy với Cloudinary thật 01/12/2026 |
@@ -201,7 +205,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | VER-02 | P0 | Current version và lịch sử | verified | phòng duyệt | src/modules/proofing/versions.ts | assetVersions | PF:restore adds a version | — |
 | VER-03 | P0 ★ | Feedback gắn đúng version | verified | phòng duyệt | src/modules/proofing/review.ts | threads.versionId | ER:VER-03 | — |
 | VER-04 | P0 | Thông báo có version mới | verified | phòng duyệt | src/components/review/room.tsx | — | ER:VER-03 | — |
-| VER-05 | P1 ★ | So sánh hai ảnh | verified | So sánh | src/components/review/compare.tsx | — | ES:compare: two images | — |
+| VER-05 | P1 ★ | So sánh hai ảnh | verified | So sánh | src/components/review/compare.tsx | — | ES:compare: two images; EP:compare: onion skin | — |
 | VER-06 | P1 | Ghi chú thay đổi của phiên bản | verified | phòng duyệt | src/modules/proofing/versions.ts | assetVersions.changelog | ER:upload v3 | — |
 | VER-07 | P1 | Khôi phục bản trước thành bản mới | verified | phòng duyệt | src/modules/proofing/versions.ts | assetVersions.restoredFrom | PF:restore adds a version | — |
 | VER-08 | P1 | Version numbering an toàn đồng thời | verified | — | src/modules/proofing/versions.ts | unique(deliverable, number) | PF:VER-08 | — |
@@ -221,7 +225,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | IMG-09 | P1 | Edit/delete comment có lịch sử | verified | phòng duyệt | src/modules/proofing/review.ts | comments.history | PF:clients resolve only | — |
 | IMG-10 | P1 ★ | Chuyển feedback thành task | verified | phòng duyệt | src/modules/proofing/review.ts | tasks.source | P1:IMG-08; TN:internal feedback is absent | — |
 | IMG-11 | P1 | Reaction và đánh dấu quan trọng | verified | phòng duyệt | src/modules/proofing/review.ts | comments.reactions | P1:IMG-11 | — |
-| IMG-12 | P2 | PDF proofing khi bật raw media | implemented_unverified | phòng duyệt | src/components/review/room.tsx | threads.anchor.page | PF:stays on its version | PDF mở thẻ mới, góp ý theo số trang; chưa có ghim toạ độ ngay trên trang PDF |
+| IMG-12 | P2 | PDF proofing khi bật raw media | verified | phòng duyệt | src/components/review/stage-pdf.tsx | threads.anchor.page | EP:PDF: upload, pages; PR:marks on pages are validated | Cần MEDIA_RAW_ENABLED; PDF không khoá thanh toán được nên hệ thống từ chối bật khoá |
 
 ## VID — Góp ý trực tiếp trên video
 
@@ -358,7 +362,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | BRD-03 | P1 ★ | Logo, màu và tên portal của studio | verified | /w/*/settings/branding | src/modules/workspaces/service.ts | workspaces.branding | ES:branding: pale accent | — |
 | BRD-04 | P1 ★ | White-label theo gói | verified | cổng khách, email | src/components/shell/portal-shell.tsx | workspaces.branding | P2:BRD-04 | — |
 | BRD-05 | P1 | Light/dark/system theme | verified | nút sáng/tối | src/lib/locale.ts | users.theme | ES:branding: pale accent; CR | — |
-| BRD-06 | P1 | Tiếng Việt/Anh và timezone | in_progress | cổng khách, phòng duyệt | src/lib/i18n.en.ts | users.locale | EX:English portal; EX:sign-in, sign-up and invitation; I8 | Cổng khách, phòng duyệt, đăng nhập, đăng ký, lời mời, email và trạng thái đã có tiếng Anh; khu studio, quản trị và marketing vẫn tiếng Việt |
+| BRD-06 | P1 | Tiếng Việt/Anh và timezone | verified | toàn bộ giao diện | src/lib/i18n.server.ts, src/lib/say.ts | users.locale | EX:BRD-06 the public site; DB:reach an English reader; EX:English portal; EX:sign-in, sign-up and invitation; I8 | Bài viết, điều khoản và chữ trong nhật ký hoạt động chỉ có tiếng Việt, trang ghi rõ. Metadata SEO (title) chỉ tiếng Việt |
 | BRD-07 | P1 | Notification và email branding | verified | email | src/modules/notifications/email.ts | — | AU:register → SMTP | Người gửi luôn là EMAIL_FROM của hệ thống, không giả tên miền khách |
 | BRD-08 | P2 ★ | Custom domain portal | blocked_external | — | — | — | — | Cần tên miền và host hỗ trợ nhiều domain |
 | BRD-09 | P2 | Template thư viện theo ngành | verified | /w/*/projects/new | src/modules/projects/service.ts | BUILTIN | P1:PRJ-07 | — |
@@ -388,7 +392,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | AIX-03 | P2 | Kiểm tra brief thiếu thông tin | blocked_external | /w/*/requests/* | src/modules/ai/service.ts | aiDrafts | OP:brief questions | Như AIX-01 |
 | AIX-04 | P2 | Soạn cập nhật tiến độ/email | blocked_external | /w/*/projects/*/discussion | src/modules/ai/service.ts | aiDrafts | OP:progress drafts | Như AIX-01 |
 | AIX-05 | P2 | Tìm kiếm trợ lý trong workspace | blocked_external | /w/*/ask | src/modules/ai/service.ts | — | OP:progress drafts | Như AIX-01 |
-| AIX-06 | P2 | Transcript video qua adapter | not_started | — | — | — | — | Chưa chọn nhà cung cấp phiên âm; chưa viết adapter |
+| AIX-06 | P2 | Transcript video qua adapter | blocked_external | phòng duyệt → Phụ đề | src/modules/ai/transcribe.ts | aiUsage.seconds | DB:needs consent; DB:minute cap | Adapter kiểu OpenAI /audio/transcriptions, đã kiểm hợp đồng với máy chủ giả; cần chủ dự án chọn nhà cung cấp hoặc tự chạy whisper.cpp |
 | AIX-07 | P2 | AI quota và spend cap | verified | /w/*/settings/integrations | src/modules/ai/service.ts | aiUsage | OP:AIX-07 | — |
 | AIX-08 | P2 | Không có API thì sản phẩm vẫn đầy đủ luồng chính | verified | — | src/lib/env.ts | — | OP:AIX-07; CR | Mặc định AI_PROVIDER=none, mọi luồng chính chạy đủ |
 
@@ -422,7 +426,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | SEC-07 | P0 | Idempotency và concurrency | verified | — | src/lib/guard.ts, src/lib/db.ts | idempotencyRecords | PF:T09b; MN:concurrent allocations; MN:confirm grants | — |
 | SEC-08 | P0 | Safe error handling | verified | — | src/lib/errors.ts | — | TN:T01; ES:SEO: sitemap | — |
 | SEC-09 | P1 | Backup và restore drill | verified | CLI | src/modules/ops/backup.ts | mọi collection | RS:T26 | Đã diễn tập trên MongoDB local; Atlas chưa |
-| SEC-10 | P1 | Retention, soft delete và purge | in_progress | job | src/modules/ops/handlers.ts | — | P1:TEN-11 | Dọn dữ liệu vận hành đã chạy; thời hạn giữ chứng từ và xoá media của workspace đã đóng cần chủ dự án duyệt |
+| SEC-10 | P1 | Retention, soft delete và purge | implemented_unverified | job | src/modules/ops/handlers.ts | mediaAssets, workspaces | DB:removes files after the period; P1:TEN-11 | Cơ chế đã có và có test, mặc định tắt (RETENTION_CLOSED_MEDIA_DAYS=0); chủ dự án cần duyệt thời hạn trước khi bật |
 | SEC-11 | P1 | Export và xoá dữ liệu theo scope | verified | /account/data, /w/*/clients/* | src/modules/auth/service.ts, src/modules/clients/service.ts | — | OP:SEC-11; EX:personal data download | — |
 | SEC-12 | P1 | Dependencies và asset licenses | verified | CLI | scripts/check-licenses.mjs | — | LI | npm audit: 0 lỗ hổng (01/12/2026) |
 | SEC-13 | P1 | Accessibility và keyboard support | verified | toàn hệ thống | — | — | ER:keyboard only; CR | axe + bàn phím; chưa thử với trình đọc màn hình thật |
@@ -438,7 +442,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | OPS-02 | P0 | Seed demo có chủ đích | verified | npm run db:seed | scripts/seed.ts | — | CR | Từ chối chạy khi APP_ENV=production; không bao giờ gửi thư |
 | OPS-03 | P0 | GitLab CI checks | blocked_external | .gitlab-ci.yml | .gitlab-ci.yml | — | — | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | Render deployment full stack | blocked_external | render.yaml | render.yaml | — | — | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
-| OPS-05 | P0 | Atlas index/bootstrap migration | verified | npm run db:migrate | src/lib/migrations.ts | migrations | RS:T26 | MongoDB 8 replica set local; Atlas chưa chạy |
+| OPS-05 | P0 | Atlas index/bootstrap migration | verified | npm run db:migrate | src/lib/migrations.ts | migrations | RS:T26 | MongoDB 8 local và Atlas 8.0 dev (kết nối, migration, index) 01/12/2026; sao lưu/khôi phục trên Atlas chưa chạy |
 | OPS-06 | P0 | Cloudinary setup có khả năng kiểm chứng | verified | npm run spike:cloudinary | scripts/spike-cloudinary.ts | — | SP:matches the account | Spike đạt 01/12/2026, folder mode dynamic |
 | OPS-07 | P0 | Trạng thái UI hoàn chỉnh | verified | toàn hệ thống | src/components/ui | — | CR; ER:T07 | — |
 | OPS-08 | P1 | Structured logs và request correlation | verified | — | src/lib/log.ts | — | MN:T30 | — |

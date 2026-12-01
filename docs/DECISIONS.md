@@ -20,6 +20,11 @@
 | 16 | `web-push` chỉ gửi tới dịch vụ đẩy đã biết, nội dung chung chung | SSRF và màn hình khoá | — |
 | 17 | AI qua SDK Anthropic chính thức, không tool, đầu ra có schema, trần chi phí giữ chỗ trước | AIX-05, AIX-07 | — |
 | 18 | Sao lưu logic không gồm phiên và token | Bản sao lưu bị lộ không mở được cửa | — |
+| 19 | Trực tiếp bằng SSE chỉ mang tín hiệu, dự phòng bằng hỏi lại định kỳ | Không cần dịch vụ ngoài; không có đường rò nội dung thứ hai | Nhiều instance: cần pub/sub |
+| 20 | Link lịch suy ra bằng HMAC thay vì lưu | Vẫn hiện lại được mà database không chứa link | — |
+| 21 | Gỡ lời theo chuẩn OpenAI audio transcriptions | Chủ dự án chọn dịch vụ hoặc tự chạy, không khoá vào một hãng | — |
+| 22 | Từ điển tiếng Anh nằm ở server, chỉ gửi cho người đọc tiếng Anh | Người dùng tiếng Việt không tải thêm | — |
+| 23 | Bài viết và điều khoản chỉ tiếng Việt, ghi rõ trên trang | Dịch văn bản pháp lý cần người có chuyên môn | Khi chủ dự án có bản dịch |
 
 ## Hướng thiết kế
 
