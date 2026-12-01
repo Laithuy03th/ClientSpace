@@ -1,4 +1,5 @@
 import type { ObjectId as Id } from 'mongodb';
+import type { SchemaV2 } from './schema.v2';
 
 export interface Base { _id: Id; createdAt: Date; updatedAt: Date }
 export interface Tenant extends Base { workspaceId: Id }
@@ -75,7 +76,7 @@ export interface Project extends Tenant {
   number: number; name: string; description: string; orgId: Id | null; status: ProjectStatus; startAt?: Date | null; dueAt?: Date | null; completedAt?: Date | null; dueSnapshot?: Date | null;
   visibility: 'workspace' | 'assigned'; managerId?: Id | null; revisionCap: number; gate: boolean; currency: string; budgetMinutes?: number | null; budgetMinor?: number | null; budgetThresholds: number[];
   template?: { id: Id; version: number } | null; requestId?: Id | null; quoteId?: Id | null; custom: Record<string, string>; clientSummary: string; createdBy: Id; revision: number; prevStatus?: ProjectStatus;
-  checklist: { key: string; label: string; done: boolean; required: boolean; client: boolean }[]; folders: string[]; extraRevisions: number;
+  checklist: { key: string; label: string; done: boolean; required: boolean; client: boolean }[]; folders: string[]; extraRevisions: number; baselineRevision?: number;
 }
 export interface ProjectMember extends Tenant { projectId: Id; userId: Id; role: 'manager' | 'contributor' | 'viewer' }
 export interface Milestone extends Tenant { projectId: Id; title: string; ownerId?: Id | null; dueAt?: Date | null; status: 'open' | 'done'; requiresApproval: boolean; clientVisible: boolean; order: number; completedAt?: Date | null; changeRequestId?: Id | null }
@@ -83,7 +84,7 @@ export type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
 export interface Task extends Tenant {
   projectId: Id; title: string; description: string; status: TaskStatus; assigneeId?: Id | null; priority: 'low' | 'normal' | 'high' | 'urgent'; startAt?: Date | null; dueAt?: Date | null; labels: string[];
   checklist: { id: string; label: string; done: boolean }[]; attachments: Id[]; order: number; milestoneId?: Id | null; estimateMinutes?: number | null; blockedBy: Id[]; custom: Record<string, string>;
-  source?: { threadId: Id; deliverableId: Id; versionId: Id; visibility: 'internal' | 'client' } | null; createdBy: Id; revision: number; completedAt?: Date | null;
+  source?: { threadId: Id; deliverableId: Id; versionId: Id; visibility: 'internal' | 'client' } | null; createdBy: Id; revision: number; completedAt?: Date | null; opKey?: string;
 }
 export interface ProjectTemplate extends Tenant { name: string; industry: string; version: number; rootId: Id; current: boolean; description: string; builtin?: boolean; body: { revisionCap: number; clientSummary: string; milestones: { title: string; offsetDays: number; requiresApproval: boolean; clientVisible: boolean }[]; tasks: { title: string; milestone?: number; offsetDays?: number; estimateMinutes?: number; checklist: string[] }[]; deliverables: { title: string; kind: 'image' | 'video' }[]; checklist: string[] } }
 export interface CustomField extends Tenant { entity: 'project' | 'task'; key: string; label: string; type: 'text' | 'select' | 'number' | 'date'; options: string[] }
@@ -118,7 +119,7 @@ export interface ReviewDecision extends Tenant { cycleId: Id; deliverableId: Id;
 export interface Anchor { type: 'general' | 'point' | 'rect' | 'path' | 'time' | 'range' | 'frame' | 'page'; x?: number; y?: number; w?: number; h?: number; points?: number[]; tMs?: number; endMs?: number; page?: number; shape?: 'point' | 'rect' | 'path' }
 export interface Thread extends Tenant {
   scope: 'version' | 'project'; projectId: Id; deliverableId?: Id | null; versionId?: Id | null; versionNumber?: number | null; number: number; visibility: 'internal' | 'client'; anchor: Anchor; status: 'open' | 'resolved'; important: boolean;
-  title?: string; author: Author; taskId?: Id | null; commentCount: number; lastAt: Date; watchers: Id[]; resolvedBy?: string; resolvedAt?: Date | null; opKey?: string; deletedAt?: Date | null;
+  intent?: import('./schema.v2').Intent; issueId?: Id | null; title?: string; author: Author; taskId?: Id | null; commentCount: number; lastAt: Date; watchers: Id[]; resolvedBy?: string; resolvedAt?: Date | null; opKey?: string; deletedAt?: Date | null;
 }
 export interface Author { kind: 'member' | 'client' | 'guest' | 'system'; userId?: Id | null; contactId?: Id | null; guestId?: string | null; name: string }
 export interface Comment extends Tenant { threadId: Id; projectId: Id; deliverableId?: Id | null; versionId?: Id | null; visibility: 'internal' | 'client'; body: string; author: Author; editedAt?: Date | null; deletedAt?: Date | null; history: { body: string; at: Date }[]; reactions: { emoji: string; by: string }[]; mentions: Id[]; opKey?: string; voice?: { assetId: Id; ms: number } | null }
@@ -191,7 +192,7 @@ export interface CreditEntry extends Tenant { orgId: Id; type: 'purchase' | 'use
 export interface AiUsage extends Tenant { userId: Id; feature: string; inputTokens: number; outputTokens: number; costMicroCents: number; seconds?: number; month: string }
 export interface AiDraft extends Tenant { kind: string; projectId?: Id | null; refId?: Id | null; content: Record<string, unknown>; status: 'draft' | 'accepted' | 'discarded'; by: Id; sources: string[] }
 
-export interface Schema {
+export interface Schema extends SchemaV2 {
   users: User; authAccounts: AuthAccount; sessions: Session; authTokens: AuthToken; recoveryCodes: RecoveryCode;
   workspaces: Workspace; memberships: Membership; customRoles: CustomRole; groups: Group; invitations: Invitation; guestLinks: GuestLink; guestSessions: GuestSession;
   clientOrgs: ClientOrg; clientContacts: ClientContact; clientAccess: ClientAccess; clientNotes: ClientNote; brandKits: BrandKit; leads: Lead; marketingLeads: MarketingLead;
@@ -213,4 +214,5 @@ export const TENANT_COLLECTIONS = [
   'projects', 'projectMembers', 'milestones', 'tasks', 'projectTemplates', 'customFields', 'savedViews', 'mediaAssets', 'uploadIntents', 'quotaReservations', 'deliverables', 'assetVersions', 'reviewCycles', 'reviewDecisions', 'threads', 'comments', 'presence', 'changeRequests',
   'quotes', 'quoteTemplates', 'studioInvoices', 'studioPayments', 'studioPaymentAllocations', 'studioAdjustments', 'retainers', 'studioRetainerLedger', 'recurringInvoices', 'saasSubscriptions', 'saasOrders', 'saasLedger', 'entitlementOverrides', 'couponRedemptions',
   'runningTimers', 'timeEntries', 'timesheets', 'rateCards', 'notifications', 'activityEvents', 'webhookEndpoints', 'webhookDeliveries', 'apiKeys', 'automationRules', 'scheduledReports', 'supportGrants', 'surveys', 'serviceCreditLedger', 'aiUsage', 'aiDrafts',
+  'requirements', 'requirementRevisions', 'scopeBaselines', 'changeOffers', 'decisionRecords', 'dependencyEdges', 'decisionGrants', 'feedbackIssues', 'feedbackCommits', 'evidenceItems', 'reviewSessions', 'scenarioSnapshots', 'releaseBundles', 'releaseReceipts', 'rightsDeclarations', 'brandRules', 'ruleImpacts', 'campaigns', 'campaignCells', 'campaignComponents', 'commentTranslations', 'domainEvents', 'projections',
 ] as const satisfies readonly CollectionName[];

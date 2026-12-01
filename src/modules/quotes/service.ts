@@ -173,20 +173,21 @@ export async function decideCr(ctx: ClientCtx, i: z.output<typeof decideCrInput>
     const snapshot = { title: c.title, description: c.description, amountMinor: c.amountMinor, currency: c.currency, deadlineDays: c.deadlineDays, extraRevisions: c.extraRevisions, startPolicy: c.startPolicy, email: ctx.user.email };
     const r = await (await col('changeRequests')).updateOne({ _id: c._id, status: 'sent', revision: c.revision }, { $set: { status: i.accept ? 'accepted' : 'rejected', decision: { by: authorOf(ctx), at: new Date(), note: i.note, snapshot }, updatedAt: new Date() } }, x);
     if (!r.modifiedCount) fail('CONFLICT');
-    if (i.accept) {
-      const p = (await (await col('projects')).findOne({ _id: c.projectId }, x))!;
-      const mid = new ObjectId();
-      await (await col('milestones')).insertOne({ _id: mid, workspaceId: ctx.ws._id, projectId: p._id, title: 'Phát sinh: ' + c.title, status: 'open', requiresApproval: false, clientVisible: true, order: 900 + c.number, dueAt: null, changeRequestId: c._id, ...stamp() }, x);
-      let invoiceId: ObjectId | null = null;
-      if (c.amountMinor > 0 && c.orgId) invoiceId = await draftInvoice(ctx, { orgId: c.orgId, projectId: p._id, title: 'Phát sinh: ' + c.title, pricing: price({ lines: [{ description: c.title, qtyMilli: 1000, unitMinor: c.amountMinor }], discount: { type: 'none', value: 0 }, taxBp: 0, currency: c.currency }), dueDays: 7, kind: 'change', sourceKey: 'cr:' + c._id, changeRequestId: c._id, notes: '' }, s);
-      await (await col('changeRequests')).updateOne({ _id: c._id }, { $set: { milestoneId: mid, invoiceId } }, x);
-      if (c.startPolicy === 'on_accept') await unlockCr({ ...c, milestoneId: mid, invoiceId }, s);
-    }
+    if (i.accept) await materializeCr(ctx, c, s);
     const n = { type: 'quote' as const, title: (i.accept ? 'Khách chấp thuận phát sinh: ' : 'Khách từ chối phát sinh: ') + c.title, body: i.note, href: '/w/' + ctx.ws.slug + '/projects/' + c.projectId + '/changes', audience: 'internal' as const, projectId: c.projectId, key: 'crd:' + c._id };
     await notify(ctx.ws, await projectStaff(ctx.ws._id, c.projectId, s), n, { session: s });
     await activity(ctx, { projectId: c.projectId, type: i.accept ? 'change.accepted' : 'change.rejected', audience: 'client', text: (i.accept ? 'Chấp thuận phát sinh: ' : 'Từ chối phát sinh: ') + c.title }, s);
     await auditCtx(ctx, i.accept ? 'change.accepted' : 'change.rejected', i.id, snapshot, s);
   }));
+}
+/** What an accepted change creates: one milestone, at most one invoice draft, and the unlock. Called inside the accepting transaction. */
+export async function materializeCr(ctx: ClientCtx, c: ChangeRequest, s: any) {
+  const x = { session: s }, mid = new ObjectId();
+  await (await col('milestones')).insertOne({ _id: mid, workspaceId: ctx.ws._id, projectId: c.projectId, title: 'Phát sinh: ' + c.title, status: 'open', requiresApproval: false, clientVisible: true, order: 900 + c.number, dueAt: null, changeRequestId: c._id, ...stamp() }, x);
+  let invoiceId: ObjectId | null = null;
+  if (c.amountMinor > 0 && c.orgId) invoiceId = await draftInvoice(ctx, { orgId: c.orgId, projectId: c.projectId, title: 'Phát sinh: ' + c.title, pricing: price({ lines: [{ description: c.title, qtyMilli: 1000, unitMinor: c.amountMinor }], discount: { type: 'none', value: 0 }, taxBp: 0, currency: c.currency }), dueDays: 7, kind: 'change', sourceKey: 'cr:' + c._id, changeRequestId: c._id, notes: '' }, s);
+  await (await col('changeRequests')).updateOne({ _id: c._id }, { $set: { milestoneId: mid, invoiceId } }, x);
+  if (c.startPolicy === 'on_accept') await unlockCr({ ...c, milestoneId: mid, invoiceId }, s);
 }
 /** Extra revisions and the deadline shift take effect once, when the chosen start condition is met. */
 export async function unlockCr(c: ChangeRequest, s: any) {

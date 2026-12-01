@@ -23,6 +23,8 @@ export const MIGRATIONS: Migration[] = [
   { id: '0003_platform_counters', up: async (db) => {
     await db.collection<{ _id: string }>('usageCounters').updateOne({ _id: 'platform:storage' }, { $setOnInsert: { workspaceId: null, key: 'storage', used: 0, reserved: 0, updatedAt: new Date() } }, { upsert: true });
   } },
+  // V2 adds collections, indexes and optional fields only: the previous release keeps running on this database.
+  { id: '0004_v2_decisions', up: ensureIndexes },
 ];
 export async function migrate(db: Db, o: { dryRun?: boolean; allowDestructive?: boolean; log?: (s: string) => void } = {}) {
   const log = o.log ?? (() => {});

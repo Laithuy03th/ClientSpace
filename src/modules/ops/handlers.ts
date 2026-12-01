@@ -158,6 +158,7 @@ export const HANDLERS: Record<string, JobHandler> = {
   'webhook.deliver': (j) => deliverWebhook(s(j.payload.id)),
   'user.anonymize': async (j) => { await anonymize(oid(s(j.payload.userId))); },
   'workspace.close': (j) => closeWorkspace(s(j.payload.id)),
+  'event.project': async (j) => { await (await import('@/modules/decisions/journal')).project(s(j.payload.eventId)); },
   'usage.recount': async (j) => { await recount(j.workspaceId!); },
   'billing.reconcile': async () => { await reconcile(true); },
   sweep,
