@@ -1485,4 +1485,7 @@ export const EN_STUDIO: Record<string, string> = {
   'Dung lượng tính theo tệp gốc đã tải lên và lượt tải đang giữ chỗ. Ảnh xem trước do hệ thống tạo không tính cho bạn.': 'Storage counts uploaded originals and reserved uploads. Previews made by the system are not charged to you.',
   'Yêu cầu đang xử lý gồm: đã gửi, cần bổ sung, đã nhận và đang làm.': 'Requests in progress include: sent, needs information, accepted and in progress.',
   'Gia hạn là thủ công bằng chuyển khoản. ClientSpace không tự trừ tiền.': 'Renewal is manual by bank transfer. ClientSpace never charges automatically.',
+  'Ngôn ngữ trong video': 'Language spoken in the video',
+  'Gửi âm thanh của bản này tới {host} để gỡ lời. Tôi được phép làm việc này.': 'Send this version’s audio to {host} for transcription. I am allowed to do this.',
+  'Gỡ lời tự động': 'Transcribe automatically',
 };

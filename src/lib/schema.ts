@@ -188,7 +188,7 @@ export interface Survey extends Tenant { projectId: Id; contactId: Id; userId: I
 export interface Referral extends Base { referrerId: Id; referredId: Id; workspaceId?: Id | null; status: 'signed_up' | 'qualified' | 'rewarded' | 'rejected'; couponId?: Id; reason?: string }
 export interface ProductEvent { _id?: Id; type: string; workspaceId: Id | null; userId: Id | null; at: Date; once?: string; props?: Record<string, string | number> }
 export interface CreditEntry extends Tenant { orgId: Id; type: 'purchase' | 'use' | 'refund' | 'expire' | 'adjust'; amount: number; balanceAfter: number; note: string; opKey: string; by: Id | null; expiresAt?: Date | null; remaining?: number }
-export interface AiUsage extends Tenant { userId: Id; feature: string; inputTokens: number; outputTokens: number; costMicroCents: number; month: string }
+export interface AiUsage extends Tenant { userId: Id; feature: string; inputTokens: number; outputTokens: number; costMicroCents: number; seconds?: number; month: string }
 export interface AiDraft extends Tenant { kind: string; projectId?: Id | null; refId?: Id | null; content: Record<string, unknown>; status: 'draft' | 'accepted' | 'discarded'; by: Id; sources: string[] }
 
 export interface Schema {

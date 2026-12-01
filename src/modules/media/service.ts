@@ -279,6 +279,17 @@ export async function restoreAsset(ctx: MemberCtx, i: { id: string }) {
   await (await col('mediaAssets')).updateOne({ _id: a._id, status: 'deletion_pending' }, { $set: { status: 'ready', deletedAt: null, updatedAt: new Date() } });
   await auditCtx(ctx, 'media.restored', i.id);
 }
+/** A closed studio past the owner's retention period. Files behind a decision or a payment stay; provider first, then usage. */
+export async function purgeAsset(a: MediaAsset) {
+  const A = await col('mediaAssets'), r = await references(a);
+  if (r.decisions || r.payments) return false;
+  try { await providerOf(a.provider).destroy(a.publicId, a.kind); } catch { log.warn('media_purge_failed', { id: String(a._id) }); return false; }
+  await tx(async (s) => {
+    const u = await A.updateOne({ _id: a._id, status: { $in: ['ready', 'deletion_pending'] } }, { $set: { status: 'deleted', deletedAt: a.deletedAt ?? new Date(), updatedAt: new Date() } }, { session: s });
+    if (u.modifiedCount) for (const w of [a.workspaceId, null]) await release(w, 'storage', a.bytes, 'used', s);
+  });
+  return true;
+}
 /** Retention elapsed: remove at the provider first, then settle usage. A provider failure leaves it pending and retries. */
 export async function destroyAsset(id: string) {
   const A = await col('mediaAssets');

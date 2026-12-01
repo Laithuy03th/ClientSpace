@@ -4,12 +4,12 @@ import { addDays, addMonths, tzOffset } from '@/lib/time';
 import { TENANT_COLLECTIONS, type Job } from '@/lib/schema';
 import { anonymize } from '@/modules/auth/service';
 import { expireInvite } from '@/modules/workspaces/service';
-import { destroyAsset, destroyOrphan, expireIntent } from '@/modules/media/service';
+import { destroyAsset, destroyOrphan, expireIntent, purgeAsset } from '@/modules/media/service';
 import { overdueCycle, remindCycle } from '@/modules/proofing/review';
 import { remindInvoices, runRecurring } from '@/modules/invoices/service';
 import { reconcile, sweepBilling } from '@/modules/billing/service';
 import { recount } from '@/modules/billing/entitlements';
-import { capabilities } from '@/lib/env';
+import { capabilities, env } from '@/lib/env';
 import { sendPush } from '@/modules/notifications/push';
 import { expireCredits, rollRetainers } from '@/modules/time/service';
 import { brandFor, absolute, deliver } from '@/modules/notifications/email';
@@ -114,6 +114,19 @@ export async function purgeDemo(workspaceId: ObjectId) {
   await (await col('sessions')).deleteMany({ userId: { $in: users } }); await (await col('users')).deleteMany({ _id: { $in: users }, isDemo: true });
   return true;
 }
+/**
+ * SEC-10. Off until the owner sets a period. Removes the files of studios closed longer than that, except evidence:
+ * a version someone decided on, and payment proofs. Approval, money and audit rows are never touched.
+ */
+export async function purgeClosedMedia(now: Date) {
+  const days = env().RETENTION_CLOSED_MEDIA_DAYS;
+  if (!days) return 0;
+  const A = await col('mediaAssets'); let n = 0;
+  for (const w of await (await col('workspaces')).find({ status: 'closed', closeAt: { $lte: addDays(now, -days) } }).toArray()) {
+    for (const a of await A.find({ workspaceId: w._id, status: { $in: ['ready', 'deletion_pending'] }, provider: { $ne: 'bundled' } }).toArray()) if (await purgeAsset(a)) n++;
+  }
+  return n;
+}
 async function retention(now: Date) {
   // Operational rows only. Money, approvals and audit are never purged here.
   const old = (d: number) => ({ $lt: addDays(now, -d) });
@@ -122,6 +135,7 @@ async function retention(now: Date) {
   await (await col('webhookDeliveries')).deleteMany({ createdAt: old(30) });
   await (await col('emailDeliveries')).deleteMany({ createdAt: old(90) });
   await (await col('uploadIntents')).deleteMany({ status: { $in: ['failed', 'expired'] }, updatedAt: old(30) });
+  await purgeClosedMedia(now);
   for (const w of await (await col('workspaces')).find({ isDemo: true, demoExpiresAt: { $lte: now } }).limit(50).toArray()) await purgeDemo(w._id);
 }
 async function sweep() {

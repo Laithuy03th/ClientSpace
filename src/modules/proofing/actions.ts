@@ -10,6 +10,7 @@ import * as R from './review';
 import * as W from './versions';
 import * as G from './guests';
 import { parseVtt } from './subtitles';
+import { transcribe } from '@/modules/ai/transcribe';
 import { col } from '@/lib/db';
 
 // Called from the review room by studio members, clients and guests alike.
@@ -43,6 +44,7 @@ export const subtitleAction = memberAction(z.object({ deliverableId: V.id, numbe
   await (await col('assetVersions')).updateOne({ _id: v._id }, { $set: { subtitles: cues.length ? { lang: i.lang, cues } : null, updatedAt: new Date() } });
   return { message: cues.length ? 'Đã lưu ' + cues.length + ' dòng phụ đề' : 'Đã gỡ phụ đề' };
 });
+export const transcribeAction = memberAction(z.object({ deliverableId: V.id, number: V.int(1), lang: z.enum(['vi', 'en']), consent: V.bool }), async function transcribeVideo(ctx, i) { const r = await transcribe(ctx, i); return { message: 'Đã gỡ lời ' + r.lines + ' dòng. Đọc lại rồi lưu.', data: r }; }, { noRevalidate: true });
 
 // Client only.
 export const decideAction = portalAction(R.decideInput, async function decide(ctx, i) {

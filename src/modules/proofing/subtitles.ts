@@ -18,3 +18,5 @@ export function parseVtt(src: string, durationMs?: number): Cue[] {
   if (!cues.length) fail('VALIDATION_ERROR', undefined, { vtt: 'Không đọc được dòng phụ đề nào (VTT hoặc SRT).' });
   return cues.sort((x, y) => x.startMs - y.startMs);
 }
+const clock = (ms: number) => [Math.floor(ms / 3_600_000), Math.floor(ms / 60_000) % 60, Math.floor(ms / 1000) % 60].map((n) => String(n).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0');
+export const cuesToVtt = (cues: Cue[]) => cues.map((c) => clock(c.startMs) + ' --> ' + clock(c.endMs) + '\n' + c.text).join('\n\n');

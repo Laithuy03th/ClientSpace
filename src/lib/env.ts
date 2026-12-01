@@ -44,10 +44,13 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: opt, VAPID_PRIVATE_KEY: opt, VAPID_SUBJECT: opt,
   AI_PROVIDER: z.enum(['none', 'anthropic']).default('none'),
   ANTHROPIC_API_KEY: opt, AI_MODEL: opt, AI_MONTHLY_CAP_CENTS: num(0),
+  TRANSCRIBE_URL: opt, TRANSCRIBE_API_KEY: opt, TRANSCRIBE_MODEL: opt, TRANSCRIBE_MONTHLY_MINUTES: num(0),
+  RETENTION_CLOSED_MEDIA_DAYS: num(0),
 }).superRefine((e, c) => {
   if (e.APP_ENV === 'production') {
     if (e.MEDIA_PROVIDER === 'local') c.addIssue({ code: 'custom', path: ['MEDIA_PROVIDER'], message: 'local media is not allowed in production' });
     if (e.EMAIL_PROVIDER === 'dev_outbox') c.addIssue({ code: 'custom', path: ['EMAIL_PROVIDER'], message: 'dev_outbox is not allowed in production' });
+    if (e.TRANSCRIBE_URL && !e.TRANSCRIBE_URL.startsWith('https://')) c.addIssue({ code: 'custom', path: ['TRANSCRIBE_URL'], message: 'must be https in production' });
     if (!e.APP_URL.startsWith('https://')) c.addIssue({ code: 'custom', path: ['APP_URL'], message: 'must be https in production' });
   }
 });
@@ -85,6 +88,7 @@ export function capabilities() {
     paymentGateway: false,
     push: !!(e.VAPID_PUBLIC_KEY && e.VAPID_PRIVATE_KEY && e.VAPID_SUBJECT),
     ai: e.AI_PROVIDER === 'anthropic' && !!e.ANTHROPIC_API_KEY && !!e.AI_MODEL && e.AI_MONTHLY_CAP_CENTS > 0,
+    transcribe: !!(e.TRANSCRIBE_URL && e.TRANSCRIBE_MODEL) && e.TRANSCRIBE_MONTHLY_MINUTES > 0,
     jobsEndpoint: !!e.JOBS_RUNNER_SECRET,
   };
 }

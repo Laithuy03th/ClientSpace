@@ -58,8 +58,8 @@ test('API key and calendar feed: scoped, idempotent, no private task, revocable'
   expect((await request.post('/api/v1/requests', { headers: H, data: { ...body, clientId: String(other!._id), idempotencyKey: 'op_x_' + Date.now() } })).status()).toBe(422);
   expect((await request.post('/api/v1/requests', { headers: { authorization: 'Bearer cs_saikhoa' }, data: body })).status()).toBe(401);
   expect((await request.fetch('/api/v1/requests', { method: 'OPTIONS', headers: { origin: 'https://evil.test' } })).headers()['access-control-allow-origin']).toBeUndefined();
-  await (await db()).collection('users').updateOne({ email: 'phuong@khach.test' }, { $set: { calToken: 'tok_e2e_0123456789abcdef' } });
-  const ics = await (await request.get('/api/calendar/tok_e2e_0123456789abcdef.ics?ws=ban-duyet')).text(); expect(ics).toContain('BEGIN:VCALENDAR'); expect(ics).not.toContain('Mua nhạc nền'); expect((await request.get('/api/calendar/tok_sai_0123456789abcdef.ics?ws=ban-duyet')).status()).toBe(404);
-  await (await db()).collection('users').updateOne({ email: 'phuong@khach.test' }, { $set: { calToken: null } }); expect((await request.get('/api/calendar/tok_e2e_0123456789abcdef.ics?ws=ban-duyet')).status()).toBe(404);
+  await p.goto('/w/ban-duyet/calendar'); const link = async () => { await p.getByRole('button', { name: 'Xuất ICS' }).first().click(); const x = p.getByRole('dialog'); await x.getByRole('button', { name: /Tạo link|Đổi link/ }).click(); await expect(x.locator('input[readonly]')).toHaveValue(/calendar/); return x; };
+  const dlg = await link(), feed = await dlg.locator('input[readonly]').inputValue(); const ics = await (await request.get(feed)).text(); expect(ics).toContain('BEGIN:VCALENDAR'); expect(ics).not.toContain('Mua nhạc nền'); expect((await request.get(feed.replace('.ics', 'x.ics'))).status()).toBe(404);
+  await dlg.getByRole('button', { name: /Đổi link/ }).click(); await expect(dlg.locator('input[readonly]')).not.toHaveValue(feed); expect((await request.get(feed)).status()).toBe(404);
   await S.updateOne({ workspaceId: w0!._id }, { $set: { planCode: old!.planCode } }); await a.ctx.close(); void toast;
 });
