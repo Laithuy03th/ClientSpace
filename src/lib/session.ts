@@ -5,6 +5,7 @@ import { col, ObjectId } from './db';
 import { isHttps } from './env';
 import { fail } from './errors';
 import { randomToken, sha256 } from './crypto';
+import { openSession, sealSession } from './jwt';
 import type { Session, User } from './schema';
 
 export const SESSION_COOKIE = () => (isHttps() ? '__Host-cs_session' : 'cs_session');
@@ -14,10 +15,11 @@ export const REAUTH_WINDOW = 15 * 60_000;
 export interface Auth { user: User; session: Session }
 
 export async function createSession(userId: ObjectId, o: { ua?: string; mfaPending?: boolean; demo?: boolean; ttlMs?: number } = {}) {
-  const token = randomToken(32), now = new Date();
-  const s: Session = { _id: sha256(token), pid: randomToken(9), userId, createdAt: now, lastSeenAt: now, authAt: now, mfaPending: !!o.mfaPending, ua: (o.ua ?? '').slice(0, 200), demo: o.demo, expiresAt: new Date(now.getTime() + (o.ttlMs ?? TTL)) };
+  const sid = randomToken(32), now = new Date();
+  const s: Session = { _id: sha256(sid), pid: randomToken(9), userId, createdAt: now, lastSeenAt: now, authAt: now, mfaPending: !!o.mfaPending, ua: (o.ua ?? '').slice(0, 200), demo: o.demo, expiresAt: new Date(now.getTime() + (o.ttlMs ?? TTL)) };
   await (await col('sessions')).insertOne(s);
-  return { token, session: s };
+  // The browser gets an encrypted JWT; the database keeps only a hash of `sid`, so neither one alone is a session.
+  return { token: await sealSession({ sub: String(userId), sid, exp: Math.floor(s.expiresAt.getTime() / 1000) }), session: s };
 }
 export async function setSessionCookie(token: string, expires: Date) {
   (await cookies()).set(SESSION_COOKIE(), token, { httpOnly: true, sameSite: 'lax', secure: isHttps(), path: '/', expires });
@@ -25,10 +27,11 @@ export async function setSessionCookie(token: string, expires: Date) {
 export async function clearSessionCookie() { (await cookies()).set(SESSION_COOKIE(), '', { httpOnly: true, sameSite: 'lax', secure: isHttps(), path: '/', maxAge: 0 }); }
 
 export async function authFromToken(token: string | undefined): Promise<Auth | null> {
-  if (!token || token.length > 100) return null;
+  const claims = await openSession(token);
+  if (!claims || !ObjectId.isValid(claims.sub)) return null;
   const sessions = await col('sessions'), now = new Date();
   // Expiry is checked here on every call: the TTL index only cleans up.
-  const session = await sessions.findOne({ _id: sha256(token), expiresAt: { $gt: now }, lastSeenAt: { $gt: new Date(now.getTime() - IDLE) } });
+  const session = await sessions.findOne({ _id: sha256(claims.sid), userId: new ObjectId(claims.sub), expiresAt: { $gt: now }, lastSeenAt: { $gt: new Date(now.getTime() - IDLE) } });
   if (!session) return null;
   const user = await (await col('users')).findOne({ _id: session.userId, status: { $ne: 'anonymized' } });
   if (!user) return null;

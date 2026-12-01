@@ -10,7 +10,7 @@ const PATTERNS = [
   ['mongodb uri with credentials', /mongodb(?:\+srv)?:\/\/[^\s:"'`<]+:[^\s@"'`<]{3,}@/], ['cloudinary url', /cloudinary:\/\/\d+:[\w-]{10,}@/], ['private key', /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/],
   ['anthropic key', /sk-ant-[\w-]{20,}/], ['google secret', /GOCSPX-[\w-]{10,}/], ['resend key', /\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{10,}/], ['aws key', /AKIA[0-9A-Z]{16}/], ['gitlab token', /glpat-[\w-]{15,}/], ['github token', /gh[pousr]_[A-Za-z0-9]{30,}/],
 ];
-const LOG = [...PATTERNS, ['bearer token', /bearer\s+[\w.-]{20,}/i], ['signed media url', /[?&](?:signature|s)=[\w-]{20,}/], ['session cookie', /cs_session=[\w-]{20,}/], ['one-time token', /\/(?:invite|g|verify-email|reset-password|magic)\/[\w-]{20,}/]];
+const LOG = [...PATTERNS, ['bearer token', /bearer\s+[\w.-]{20,}/i], ['signed media url', /[?&](?:signature|s)=[\w-]{20,}/], ['session cookie', /cs_session=[\w-]{20,}/], ['jwt', /\beyJ[\w-]{20,}\.[\w-]*\./], ['one-time token', /\/(?:invite|g|verify-email|reset-password|magic)\/[\w-]{20,}/]];
 const CLIENT_NAMES = ['MONGODB_URI', 'AUTH_SECRET', 'CLOUDINARY_API_SECRET', 'ENCRYPTION_KEYS', 'JOBS_RUNNER_SECRET', 'RESEND_API_KEY', 'ANTHROPIC_API_KEY', 'passwordHash'];
 const isText = (f) => !/\.(png|jpe?g|webp|mp4|woff2?|ico|gif|avif|zip|gz)$/i.test(f);
 let bad = 0; const report = (area, file, what) => { bad++; console.log('FAIL ' + area + ' ' + file + ': ' + what); };

@@ -6,6 +6,7 @@ import { capabilities, env } from '@/lib/env';
 import { AppError, isDup } from '@/lib/errors';
 import { randomToken } from '@/lib/crypto';
 import { log } from '@/lib/log';
+import { sendSmtp } from './smtp';
 
 export interface MailBrand { name: string; accent: string; hideBranding: boolean }
 export interface Mail { subject: string; heading: string; body: string[]; cta?: { label: string; url: string }; footer?: string }
@@ -70,6 +71,14 @@ export async function deliver(o: { to: string; template: string; locale?: string
     await writeFile(path.join(dir, Date.now() + '-' + o.template + '-' + String(rec!._id) + '.json'), JSON.stringify({ to: o.to, subject: m.subject, text: m.text, html: m.html }, null, 1));
     await set({ status: 'sent', sentAt: new Date(), providerId: 'dev_outbox' });
     return 'sent';
+  }
+  if (cap.emailProvider === 'smtp') {
+    const r = await sendSmtp({ to: o.to, subject: m.subject, text: m.text, html: m.html, dedupeKey });
+    if (r.ok) { await set({ status: 'sent', sentAt: new Date(), providerId: r.id }); return 'sent'; }
+    await set({ status: 'failed', error: r.error });
+    log.warn('email_failed', { template: o.template, code: r.error, permanent: r.permanent });
+    if (r.bounce) { await (await col('emailSuppressions')).updateOne({ _id: o.to }, { $setOnInsert: { reason: 'bounce ' + r.error, createdAt: now } }, { upsert: true }); await set({ status: 'suppressed' }); return 'suppressed'; }
+    throw new AppError('PROVIDER_UNAVAILABLE', 'Chưa gửi được email. Hãy thử lại sau.');
   }
   try {
     const res = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(10_000), headers: { Authorization: 'Bearer ' + env().RESEND_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': dedupeKey }, body: JSON.stringify({ from: env().EMAIL_FROM, to: [o.to], subject: m.subject, html: m.html, text: m.text }) });

@@ -12,6 +12,9 @@ import { recount } from '../src/modules/billing/entitlements';
 import { stamp } from '../src/modules/ops/events';
 import { addDays } from '../src/lib/time';
 
+// Seed people are synthetic: never let a configured SMTP server or provider write to them.
+(env() as { EMAIL_PROVIDER: string }).EMAIL_PROVIDER = 'none';
+
 if (env().APP_ENV === 'production') { console.error('Seed is refused when APP_ENV=production.'); process.exit(1); }
 const d = await db();
 if (process.argv.includes('--reset')) { await d.dropDatabase(); console.log('dropped ' + d.databaseName); }

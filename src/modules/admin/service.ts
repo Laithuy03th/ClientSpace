@@ -58,7 +58,7 @@ export async function providerHealth(pc: PlatformCtx) {
     { name: 'Đăng nhập Google', ok: c.google, note: c.google ? '' : 'Thiếu GOOGLE_CLIENT_ID/SECRET' },
     { name: 'OIDC tuỳ chọn', ok: c.oidc, note: c.oidc ? '' : 'Chưa cấu hình (tuỳ chọn)' },
     { name: 'Media', ok: c.media, note: c.mediaProvider === 'local' ? 'Đang dùng kho local cho phát triển' : c.media ? 'Cloudinary' : 'Thiếu CLOUDINARY_*' },
-    { name: 'Email', ok: c.email, note: c.emailProvider === 'dev_outbox' ? 'Ghi ra .data/outbox, không gửi thật' : c.email ? 'Resend' : 'Đang tắt: dùng thông báo trong app và link mời' },
+    { name: 'Email', ok: c.email, note: c.emailProvider === 'dev_outbox' ? 'Ghi ra .data/outbox, không gửi thật' : c.email ? (c.emailProvider === 'smtp' ? 'SMTP' : 'Resend') : 'Đang tắt: dùng thông báo trong app và link mời' },
     { name: 'Khoá mã hoá', ok: c.encryption, note: c.encryption ? '' : 'Thiếu ENCRYPTION_KEYS: MFA và webhook bị tắt' },
     { name: 'Chuyển khoản gói', ok: c.saasBank, note: c.saasBank ? '' : 'Thiếu SAAS_BANK_*: chưa mở đặt gói' },
     { name: 'Cổng thanh toán', ok: false, note: 'Chưa có merchant account (blocked_external)' },

@@ -3,6 +3,7 @@ import 'server-only';
 const RULES: [RegExp, string][] = [
   [/(mongodb(?:\+srv)?:\/\/)[^\s"']+/gi, '$1[redacted]'],
   [/([?&](?:signature|sig|token|api_key|g|code|state)=)[^&\s"']+/gi, '$1[redacted]'],
+  [/\beyJ[\w-]{10,}(?:\.[\w-]*){2,4}/g, '[redacted-jwt]'],
   [/(Bearer\s+)\S+/gi, '$1[redacted]'],
   [/cs_(?:live|key)_[A-Za-z0-9_-]+/g, '[redacted]'],
 ];

@@ -33,6 +33,7 @@ test('sessions: list, revoke one, revoked session cannot call the API; token is 
   await a.page.getByRole('button', { name: 'Đăng xuất', exact: true }).first().click(); await toast(a.page, 'Đã đăng xuất phiên đó');
   expect((await b.page.request.get('/api/notifications')).status()).toBe(401);
   const tok = (await a.ctx.cookies()).find((c) => c.name.endsWith('cs_session'))!; expect(tok.httpOnly).toBe(true); expect(tok.sameSite).toBe('Lax');
+  expect(tok.value.split('.')).toHaveLength(5); expect(tok.value).not.toContain('dang'); // encrypted JWT (JWE)
   expect(await doc('sessions', { _id: tok.value as any })).toBeNull();
   expect((await a.page.content()).includes(tok.value)).toBe(false);
   await a.ctx.close(); await b.ctx.close();
@@ -68,9 +69,9 @@ test('OIDC against a local issuer: new user, cancel, forged state, same e-mail i
   const srv = new OAuth2Server(); await srv.issuer.keys.generate('RS256'); await srv.start(3200, 'localhost'); const who = { sub: 'sub-' + Date.now(), email: 'oidc' + Date.now() + '@e2e.test', email_verified: true as boolean, name: 'Người OIDC' };
   srv.service.on('beforeTokenSigning', (t: any) => Object.assign(t.payload, who));
   try {
-    const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login'); await p.getByRole('link', { name: /Tiếp tục với/ }).click(); await p.waitForURL('**/onboarding'); expect((await doc('authAccounts', { subject: who.sub }))!.emailVerified).toBe(true); await c.close();
+    const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login'); await p.getByRole('link', { name: /Tiếp tục với SSO/ }).click(); await p.waitForURL('**/onboarding'); expect((await doc('authAccounts', { subject: who.sub }))!.emailVerified).toBe(true); await c.close();
     const c2 = await browser.newContext(), p2 = await c2.newPage(); await p2.goto('/api/auth/oidc/callback?code=x&state=forged'); await expect(p2.getByText(/Phiên đăng nhập đã hết hạn/)).toBeVisible(); await p2.goto('/login');
-    Object.assign(who, { sub: 'attacker', email: 'an@studio.test' }); await p2.getByRole('link', { name: /Tiếp tục với/ }).click(); await expect(p2.getByText(/Email này đã có tài khoản/)).toBeVisible(); expect(await doc('authAccounts', { subject: 'attacker' })).toBeNull();
-    Object.assign(who, { sub: 'unv', email: 'unv@e2e.test', email_verified: false }); await p2.getByRole('link', { name: /Tiếp tục với/ }).click(); await expect(p2.getByText(/chưa xác minh email/)).toBeVisible(); await c2.close();
+    Object.assign(who, { sub: 'attacker', email: 'an@studio.test' }); await p2.getByRole('link', { name: /Tiếp tục với SSO/ }).click(); await expect(p2.getByText(/Email này đã có tài khoản/)).toBeVisible(); expect(await doc('authAccounts', { subject: 'attacker' })).toBeNull();
+    Object.assign(who, { sub: 'unv', email: 'unv@e2e.test', email_verified: false }); await p2.getByRole('link', { name: /Tiếp tục với SSO/ }).click(); await expect(p2.getByText(/chưa xác minh email/)).toBeVisible(); await c2.close();
   } finally { await srv.stop(); }
 });

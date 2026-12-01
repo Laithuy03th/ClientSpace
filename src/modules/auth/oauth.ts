@@ -39,7 +39,7 @@ export async function begin(p: ProviderId, o: { mode: FlowState['mode']; next: s
   const v = oidc.randomPKCECodeVerifier(), s = oidc.randomState(), n = oidc.randomNonce();
   const f: FlowState = { p, v, s, n, exp: Date.now() + 10 * 60_000, ...o };
   (await cookies()).set(COOKIE, seal(f), { httpOnly: true, sameSite: 'lax', secure: isHttps(), path: '/api/auth', maxAge: 600 });
-  return oidc.buildAuthorizationUrl(cfg, { redirect_uri: redirectUri(p), scope: 'openid email profile', code_challenge: await oidc.calculatePKCECodeChallenge(v), code_challenge_method: 'S256', state: s, nonce: n, ...(o.mode === 'reauth' ? { prompt: 'login', max_age: '0' } : p === 'google' ? { prompt: 'select_account' } : {}) });
+  return oidc.buildAuthorizationUrl(cfg, { redirect_uri: redirectUri(p), scope: 'openid email profile', code_challenge: await oidc.calculatePKCECodeChallenge(v), code_challenge_method: 'S256', state: s, nonce: n, ...(o.mode === 'reauth' && p !== 'google' ? { prompt: 'login', max_age: '0' } : p === 'google' ? { prompt: 'select_account' } : {}) });
 }
 /** State, PKCE and nonce are all checked by openid-client; the flow cookie is single use. */
 export async function finish(p: ProviderId, url: URL): Promise<{ flow: FlowState; identity: ProviderIdentity }> {
