@@ -1,6 +1,6 @@
 import 'server-only';
 import { formatMoney } from '@/lib/money';
-import { translator } from '@/lib/i18n';
+import { serverT } from '@/lib/i18n.server';
 import { z } from 'zod';
 import { col, eq, ObjectId, oid } from '@/lib/db';
 import { fail } from '@/lib/errors';
@@ -47,7 +47,7 @@ export async function studioDashboard(ctx: MemberCtx) {
 export interface Todo { kind: 'review' | 'quote' | 'change' | 'invoice' | 'info' | 'onboarding' | 'feedback'; title: string; sub: string; href: string; at: Date; dueAt: Date | null; overdue: boolean; assetId?: string | null; amount?: string }
 /** "What do I need to do next?" for a client, ordered by urgency. */
 export async function clientTodos(ctx: ClientCtx): Promise<Todo[]> {
-  const t = translator(ctx.user.locale), money = (n: number, c: string) => formatMoney(n, c, ctx.user.locale), base = '/p/' + ctx.ws.slug, now = new Date(), ids = await scopedProjectIds(ctx), w = { workspaceId: ctx.ws._id };
+  const t = serverT(ctx.user.locale), money = (n: number, c: string) => formatMoney(n, c, ctx.user.locale), base = '/p/' + ctx.ws.slug, now = new Date(), ids = await scopedProjectIds(ctx), w = { workspaceId: ctx.ws._id };
   const [cyc, quotes, crs, inv, reqs, projects] = await Promise.all([
     (await col('reviewCycles')).find({ ...w, projectId: { $in: ids }, active: true, 'reviewers.userId': ctx.user._id }).limit(30).toArray(),
     (await col('quotes')).find({ ...w, orgId: { $in: ctx.billingOrgIds }, status: 'sent' }).limit(20).toArray(),

@@ -28,7 +28,7 @@ export function useResult(o: { onOk?: (r: any) => void; closeDialog?: boolean; q
     else toast.bad(t(r.message), r.code === 'INTERNAL' ? t('Mã yêu cầu') + ': ' + r.requestId : undefined);
   };
 }
-export function ActionForm({ action, children, className, reset, onOk, closeDialog, opKey, id }: { action: FormAction; children: ReactNode; className?: string; reset?: boolean; onOk?: (d: any) => void; closeDialog?: boolean; opKey?: boolean; id?: string }) {
+export function ActionForm({ action, children, className, reset, onOk, closeDialog, opKey, id }: { action: FormAction; children: ReactNode; className?: string; reset?: boolean; onOk?: (d: any) => void; closeDialog?: boolean; opKey?: boolean; id?: string }) { const tr = useT();
   const ref = useRef<HTMLFormElement>(null), [op, setOp] = useState(''), [, start] = useTransition();
   const handle = useResult({ onOk: (d) => { if (reset) ref.current?.reset(); if (opKey) setOp(newOp()); onOk?.(d); }, closeDialog });
   const again = useRef<(f: FormData) => void>(() => {});
@@ -36,7 +36,7 @@ export function ActionForm({ action, children, className, reset, onOk, closeDial
   useEffect(() => { if (opKey) setOp(newOp()); }, [opKey]);
   const [state, run, pending] = useActionState(async (p: unknown, f: FormData): Promise<ActionResult> => {
     let r: ActionResult;
-    try { r = await action(p, f); } catch { r = { ok: false, code: 'INTERNAL', message: navigator.onLine ? 'Không gửi được. Nội dung vẫn còn trong ô, hãy thử lại.' : 'Bạn đang ngoại tuyến. Nội dung vẫn còn trong ô.', requestId: '', ts: Date.now() }; }
+    try { r = await action(p, f); } catch { r = { ok: false, code: 'INTERNAL', message: navigator.onLine ? tr('Không gửi được. Nội dung vẫn còn trong ô, hãy thử lại.') : tr('Bạn đang ngoại tuyến. Nội dung vẫn còn trong ô.'), requestId: '', ts: Date.now() }; }
     // Handled here rather than in an effect: the refreshed page may already have removed this form.
     setTimeout(() => h.current(r, () => again.current(f)), 0);
     return r;
@@ -57,12 +57,12 @@ export function Submit({ children, variant = 'primary', size = 'md', className, 
   const { pending } = useContext(Ctx), s = useFormStatus(), busy = pending || s.pending;
   return <button type="submit" name={name} value={value} disabled={busy || disabled} aria-busy={busy} className={btn(variant, size, className)}>{busy && <Loader2 size={16} className="animate-spin" aria-hidden />}{children}</button>;
 }
-export function Field({ label, name, hint, children, className, optional }: { label: ReactNode; name: string; hint?: ReactNode; children: (p: { id: string; name: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) => ReactNode; className?: string; optional?: boolean }) {
+export function Field({ label, name, hint, children, className, optional }: { label: ReactNode; name: string; hint?: ReactNode; children: (p: { id: string; name: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) => ReactNode; className?: string; optional?: boolean }) { const tr = useT();
   const t = useT(), id = useId(), { errors } = useContext(Ctx), raw = errors[name] ?? errors[name.replace('[]', '')], err = raw && t(raw);
   const d = cx(!!hint && id + 'h', !!err && id + 'e') || undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-base font-medium">{label}{optional && <span className="font-normal text-muted"> (không bắt buộc)</span>}</label>
+      <label htmlFor={id} className="mb-1.5 block text-base font-medium">{label}{optional && <span className="font-normal text-muted">{' '}{tr('(không bắt buộc)')}</span>}</label>
       {children({ id, name, 'aria-invalid': err ? true : undefined, 'aria-describedby': d })}
       {hint && <p id={id + 'h'} className="mt-1 text-sm text-muted">{hint}</p>}
       {err && <p id={id + 'e'} role="alert" className="mt-1 text-sm font-medium text-bad">{err}</p>}
@@ -80,11 +80,11 @@ export function Check({ label, name, hint, className, ...p }: { label: ReactNode
   return <div className={className}><label className="flex min-h-9 cursor-pointer items-start gap-3 py-1"><input id={id} type="checkbox" name={name} className="mt-0.5 size-5 flex-none accent-[var(--ink)]" aria-invalid={err ? true : undefined} aria-describedby={err ? id + 'e' : undefined} {...p} /><span><span className="font-medium">{label}</span>{hint && <span className="block text-sm text-muted">{hint}</span>}</span></label>{err && <p id={id + 'e'} role="alert" className="text-sm font-medium text-bad">{err}</p>}</div>;
 }
 /** One-click mutation with pending state and a double-click guard. */
-export function ActionButton({ action, data, children, variant = 'soft', size = 'sm', className, onOk, confirm, label, disabled }: { action: FormAction; data?: Record<string, unknown>; children: ReactNode; variant?: Variant; size?: Size; className?: string; onOk?: (d: any) => void; confirm?: string; label?: string; disabled?: boolean }) {
+export function ActionButton({ action, data, children, variant = 'soft', size = 'sm', className, onOk, confirm, label, disabled }: { action: FormAction; data?: Record<string, unknown>; children: ReactNode; variant?: Variant; size?: Size; className?: string; onOk?: (d: any) => void; confirm?: string; label?: string; disabled?: boolean }) { const tr = useT();
   const [pending, start] = useTransition(), handle = useResult({ onOk, closeDialog: false });
   const go = () => start(async () => {
     let r: ActionResult;
-    try { r = await action(null, data ?? {}); } catch { toast.bad('Không gửi được. Kiểm tra kết nối rồi thử lại.'); return; }
+    try { r = await action(null, data ?? {}); } catch { toast.bad(tr('Không gửi được. Kiểm tra kết nối rồi thử lại.')); return; }
     handle(r, go);
   });
   return <button type="button" aria-label={label} title={label} disabled={pending || disabled} aria-busy={pending} className={btn(variant, size, className)} onClick={() => { if (!confirm || window.confirm(confirm)) go(); }}>{pending && <Loader2 size={14} className="animate-spin" aria-hidden />}{children}</button>;
@@ -98,6 +98,6 @@ export function FilterSearch({ placeholder, value }: { placeholder: string; valu
   const router = useRouter();
   return <form role="search" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q') ?? ''); const u = new URL(location.href); if (q) u.searchParams.set('q', q); else u.searchParams.delete('q'); u.searchParams.delete('cursor'); router.push(u.pathname + u.search); }}><input name="q" type="search" defaultValue={value} placeholder={placeholder} aria-label={placeholder} className="field w-56 max-w-full" /></form>;
 }
-export function CopyButton({ text, children, className }: { text: string; children: ReactNode; className?: string }) {
-  return <button type="button" className={btn('soft', 'sm', className)} onClick={async () => { try { await navigator.clipboard.writeText(text); toast.ok('Đã sao chép'); } catch { toast.bad('Trình duyệt không cho sao chép. Hãy chọn và sao chép thủ công.'); } }}>{children}</button>;
+export function CopyButton({ text, children, className }: { text: string; children: ReactNode; className?: string }) { const tr = useT();
+  return <button type="button" className={btn('soft', 'sm', className)} onClick={async () => { try { await navigator.clipboard.writeText(text); toast.ok(tr('Đã sao chép')); } catch { toast.bad(tr('Trình duyệt không cho sao chép. Hãy chọn và sao chép thủ công.')); } }}>{children}</button>;
 }

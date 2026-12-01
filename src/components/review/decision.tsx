@@ -66,7 +66,7 @@ export function CyclePanel({ room, evidenceHref, downloadHref }: { room: RoomDat
       <ol className="space-y-3">
         {room.cycles.map((c) => (
           <li key={c.id} className="rounded-lg border border-line bg-surface p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{t('Bản')} v{c.versionNumber}</p><Status s={c.overdue ? 'overdue' : c.status} t={t} /></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{t('Bản')} v{c.versionNumber}</p><Status s={c.overdue ? 'overdue' : c.status} /></div>
             <p className="mt-1 text-sm text-muted">{c.requestedBy} · {fmtDateTime(c.at, tz, locale)}{c.dueAt && <> · <Clock size={12} className="mb-0.5 inline" /> {t('hạn')} {fmtDateTime(c.dueAt, tz, locale)}</>}</p>
             {c.message && <p className="mt-2 text-sm">“{c.message}”</p>}
             {c.canceledReason && <p className="mt-2 text-sm text-muted">{t('Lý do')}: {c.canceledReason}</p>}

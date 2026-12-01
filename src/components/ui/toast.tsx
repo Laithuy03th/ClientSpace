@@ -30,8 +30,8 @@ export function Toaster() {
     </div>
   );
 }
-export function OfflineBar() {
+export function OfflineBar() { const tr = useT();
   const [off, set] = useState(false);
   useEffect(() => { const f = () => set(!navigator.onLine); f(); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
-  return off ? <div role="status" className="sticky top-0 z-[80] bg-warn-soft px-4 py-2 text-center text-sm font-medium text-warn">Đang ngoại tuyến. Nội dung bạn đang soạn được giữ lại trên máy này.</div> : null;
+  return off ? <div role="status" className="sticky top-0 z-[80] bg-warn-soft px-4 py-2 text-center text-sm font-medium text-warn">{tr('Đang ngoại tuyến. Nội dung bạn đang soạn được giữ lại trên máy này.')}</div> : null;
 }

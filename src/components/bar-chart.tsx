@@ -1,7 +1,8 @@
+import { Tx } from './ui/tx';
 /** One ink colour, marked highlight, always paired with a real table for screen readers and exact values. */
 export function BarChart({ data, unit, label, fmt }: { data: { label: string; value: number; note?: string }[]; unit: string; label: string; fmt?: (n: number) => string }) {
   const f = fmt ?? ((n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' ' + unit);
-  if (!data.length) return <p className="px-5 py-6 text-muted">Chưa đủ dữ liệu trong khoảng này.</p>;
+  if (!data.length) return <p className="px-5 py-6 text-muted"><Tx s="Chưa đủ dữ liệu trong khoảng này." /></p>;
   const max = Math.max(...data.map((d) => d.value), 1), bw = 100 / data.length;
   return <figure className="p-5"><svg viewBox="0 0 600 180" className="w-full" role="img" aria-label={label} preserveAspectRatio="none">{[0, 0.5, 1].map((k) => <line key={k} x1="0" x2="600" y1={160 - k * 140} y2={160 - k * 140} stroke="var(--line)" strokeWidth="1" />)}{data.map((d, i) => { const h = (d.value / max) * 140; return <g key={i}><rect x={(i * bw + bw * 0.2) * 6} width={bw * 0.6 * 6} y={160 - h} height={Math.max(h, 1)} rx="3" fill={i === data.length - 1 ? 'var(--mark)' : 'var(--ink)'}><title>{d.label + ': ' + f(d.value) + (d.note ? ' (' + d.note + ')' : '')}</title></rect></g>; })}</svg><figcaption className="sr-only">{label}</figcaption><div className="scroll-x mt-2"><table className="w-full text-sm"><caption className="sr-only">{label}</caption><thead><tr className="text-muted">{data.map((d, i) => <th key={i} scope="col" className="px-1 text-center font-normal">{d.label}</th>)}</tr></thead><tbody><tr>{data.map((d, i) => <td key={i} className="px-1 text-center font-medium whitespace-nowrap">{f(d.value)}{d.note && <span className="block text-xs font-normal text-muted">{d.note}</span>}</td>)}</tr></tbody></table></div></figure>;
 }

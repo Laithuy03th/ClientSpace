@@ -2,7 +2,8 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { getAuth } from './session';
-import { isLocale, translator, type Locale } from './i18n';
+import { isLocale, type Locale } from './i18n';
+import { serverT } from './i18n.server';
 
 export const getLocale = cache(async (): Promise<Locale> => {
   const a = await getAuth();
@@ -15,4 +16,4 @@ export const getTheme = cache(async (): Promise<'light' | 'dark' | 'system'> => 
   const c = a?.user.theme ?? (await cookies()).get('cs_theme')?.value;
   return c === 'light' || c === 'dark' ? c : 'system';
 });
-export const getT = async () => translator(await getLocale());
+export const getT = async () => serverT(await getLocale());

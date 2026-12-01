@@ -1,3 +1,4 @@
+import { getT } from '@/lib/locale';
 import type { ReactNode } from 'react';
 import { pageMember, safe } from '@/lib/page';
 import { has, loadProject } from '@/lib/context';
@@ -6,11 +7,11 @@ import { PROJECT_FLOW, STATUS_LABEL } from '@/modules/projects/service';
 import { PageHead, Status } from '@/components/ui/display';
 import { HideInRoom, ProjectTabs, StatusMenu } from '@/components/project-tabs';
 
-export default async function ProjectLayout({ params, children }: { params: Promise<{ slug: string; id: string }>; children: ReactNode }) {
+export default async function ProjectLayout({ params, children }: { params: Promise<{ slug: string; id: string }>; children: ReactNode }) { const tr = await getT();
   const { slug, id } = await params, ctx = await pageMember(slug), p = await safe(() => loadProject(ctx, id)), b = '/w/' + slug + '/projects/' + id;
   const org = p.orgId ? await (await col('clientOrgs')).findOne({ _id: p.orgId, workspaceId: ctx.ws._id }, { projection: { name: 1 } }) : null;
   const w = { workspaceId: ctx.ws._id, projectId: p._id };
   const [tasks, crs] = [await (await col('tasks')).countDocuments({ ...w, status: { $ne: 'done' } }), await (await col('changeRequests')).countDocuments({ ...w, status: 'sent' })];
-  const tabs = [{ href: b, label: 'Sản phẩm', key: '' }, { href: b + '/tasks', label: 'Việc', key: 'tasks', count: tasks }, { href: b + '/timeline', label: 'Dòng thời gian', key: 'timeline' }, { href: b + '/discussion', label: 'Trao đổi', key: 'discussion' }, { href: b + '/changes', label: 'Phát sinh', key: 'changes', count: crs }, { href: b + '/people', label: 'Con người', key: 'people' }, { href: b + '/budget', label: 'Giờ và ngân sách', key: 'budget' }, ...(p.right === 'manage' ? [{ href: b + '/settings', label: 'Cài đặt', key: 'settings' }] : [])];
-  return <div data-project><HideInRoom><PageHead back={{ href: '/w/' + slug + '/projects', label: 'Dự án' }} title={p.name} meta={p.right === 'manage' && ctx.ws.status === 'active' ? <StatusMenu slug={slug} id={id} status={p.status} next={PROJECT_FLOW[p.status].map((s) => ({ value: s, label: STATUS_LABEL[s] }))} /> : <Status s={p.status} />} sub={<>{org && (has(ctx, 'client.manage') ? <a className="underline underline-offset-4" href={'/w/' + slug + '/clients/' + p.orgId}>{org.name}</a> : org.name)}{org && ' · '}<span className="num">DA-{p.number}</span></>} /><ProjectTabs items={tabs} base={b} /></HideInRoom>{children}</div>;
+  const tabs = [{ href: b, label: tr('Sản phẩm'), key: '' }, { href: b + '/tasks', label: tr('Việc'), key: 'tasks', count: tasks }, { href: b + '/timeline', label: tr('Dòng thời gian'), key: 'timeline' }, { href: b + '/discussion', label: tr('Trao đổi'), key: 'discussion' }, { href: b + '/changes', label: tr('Phát sinh'), key: 'changes', count: crs }, { href: b + '/people', label: tr('Con người'), key: 'people' }, { href: b + '/budget', label: tr('Giờ và ngân sách'), key: 'budget' }, ...(p.right === 'manage' ? [{ href: b + '/settings', label: tr('Cài đặt'), key: 'settings' }] : [])];
+  return <div data-project><HideInRoom><PageHead back={{ href: '/w/' + slug + '/projects', label: tr('Dự án') }} title={p.name} meta={p.right === 'manage' && ctx.ws.status === 'active' ? <StatusMenu slug={slug} id={id} status={p.status} next={PROJECT_FLOW[p.status].map((s) => ({ value: s, label: STATUS_LABEL[s] }))} /> : <Status s={p.status} />} sub={<>{org && (has(ctx, 'client.manage') ? <a className="underline underline-offset-4" href={'/w/' + slug + '/clients/' + p.orgId}>{org.name}</a> : org.name)}{org && ' · '}<span className="num">DA-{p.number}</span></>} /><ProjectTabs items={tabs} base={b} /></HideInRoom>{children}</div>;
 }

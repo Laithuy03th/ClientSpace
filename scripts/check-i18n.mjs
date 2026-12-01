@@ -7,12 +7,12 @@ const unescape = (s) => s.replace(/\\(['"`])/g, '$1');
 const used = new Map();
 for (const f of walk('src')) {
   const s = readFileSync(f, 'utf8');
-  for (const m of s.matchAll(/(?<![\w.])t\(\s*(['"`])((?:\\.|(?!\1).)*?)\1/g)) {
+  for (const m of s.matchAll(/(?<![\w.])tr?\(\s*(['"`])((?:\\.|(?!\1).)*?)\1/g)) {
     if (m[1] === '`' && m[2].includes('${')) continue;
     if (!used.has(unescape(m[2]))) used.set(unescape(m[2]), f);
   }
 }
-const en = readFileSync('src/lib/i18n.en.ts', 'utf8'), has = new Set();
+const en = readFileSync('src/lib/i18n.en.ts', 'utf8') + readFileSync('src/lib/i18n.en.studio.ts', 'utf8'), has = new Set();
 for (const m of en.matchAll(/(['"])((?:\\.|(?!\1).)*?)\1\s*:/g)) has.add(unescape(m[2]));
 const missing = [...used].filter(([k]) => !has.has(k));
 if (process.argv.includes('--list')) for (const [k, f] of missing) console.log(JSON.stringify(k) + '\t' + f);
