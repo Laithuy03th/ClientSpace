@@ -22,7 +22,7 @@ import { feedToken, feedUser } from '@/modules/projects/feed';
 import { purgeClosedMedia } from '@/modules/ops/handlers';
 import { createApiKey } from '@/modules/ops/integrations';
 import { GET as apiProjects } from '@/app/api/v1/projects/route';
-import { say } from '@/lib/say';
+import { say, sayEvent } from '@/lib/say';
 beforeAll(boot);
 const clip = readFileSync('seed-assets/' + readdirSync('seed-assets').find((f) => f.endsWith('.mp4'))!);
 async function mkVideo(name: string) {
@@ -90,5 +90,8 @@ describe('BRD-06 server messages', () => {
     expect(say('en', 'Tệp nặng 61 MB, giới hạn là 50 MB.')).toBe('The file is 61 MB; the limit is 50 MB.'); expect(say('en', 'Không tìm thấy nội dung, hoặc bạn không có quyền xem.')).toMatch(/^Not found/);
     expect(say('en', '“Theo dõi giờ làm” chưa có trong gói Solo. Chủ workspace có thể nâng gói ở Cài đặt → Gói dịch vụ.')).toBe('“Time tracking” is not in the Solo plan. The workspace owner can upgrade in Settings → Plan.');
     expect(say('en', 'Tệp đang được dùng ở 3 nơi (việc, yêu cầu hoặc brand kit). Gỡ khỏi đó trước.')).toContain('used in 3 places'); expect(say('en', 'Câu khách viết (a+)+$ [x]')).toBe('Câu khách viết (a+)+$ [x]');
+    // What people wrote is never translated, even when it equals a word of ours.
+    expect([sayEvent('en', 'Tạo việc Thiết kế'), sayEvent('en', 'Góp ý ở Thiết kế v2'), sayEvent('en', 'Thiết kế → Đang làm'), say('en', 'Việc này đang chờ: Thiết kế.')]).toEqual(['Created task Thiết kế', 'Commented on Thiết kế v2', 'Thiết kế → In progress', 'This task is waiting for: Thiết kế.']);
+    expect([sayEvent('en', 'Thiết kế'), sayEvent('vi', 'Tạo việc A')]).toEqual(['Thiết kế', 'Tạo việc A']);
   });
 });

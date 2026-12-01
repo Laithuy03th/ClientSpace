@@ -9,8 +9,8 @@ import { billTimeAction } from '@/app/w/actions';
 import { fmtDate, fmtMinutes } from '@/lib/time';
 import { formatMoney, mulDiv } from '@/lib/money';
 
-const m = (n: number | null) => (n == null ? 'Chưa có dữ liệu' : fmtMinutes(n));
-export default async function Budget({ params }: { params: Promise<{ slug: string; id: string }> }) { const tr = await getT();
+const M = (n: number | null, none: string) => (n == null ? none : fmtMinutes(n));
+export default async function Budget({ params }: { params: Promise<{ slug: string; id: string }> }) { const tr = await getT(); const m = (n: number | null) => M(n, tr('Chưa có dữ liệu'));
   const { slug, id } = await params, ctx = await pageMember(slug), p = await safe(() => loadProject(ctx, id)), e = await projectEconomics(ctx, p._id);
   const bill = has(ctx, 'finance.write') && has(ctx, 'rate.read') ? await (await col('timeEntries')).find({ workspaceId: ctx.ws._id, projectId: p._id, status: 'approved', billable: true, invoiceId: null, deletedAt: null, billRateMinor: { $gt: 0 } }).sort({ startedAt: 1 }).limit(200).toArray() : [];
   const users = await (await col('users')).find({ _id: { $in: bill.map((b) => b.userId) } }, { projection: { name: 1 } }).toArray(), pct = e.budgetMinutes && e.minutes != null ? Math.round((e.minutes / e.budgetMinutes) * 100) : null, $ = (n: number | null) => (n == null ? tr('Chưa có dữ liệu') : formatMoney(n, e.currency));

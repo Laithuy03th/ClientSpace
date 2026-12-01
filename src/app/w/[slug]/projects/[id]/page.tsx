@@ -1,3 +1,4 @@
+import { sayEvent } from '@/lib/say';
 import { getT } from '@/lib/locale';
 import Link from 'next/link';
 import { FileVideo2, Layers, MessageSquare } from 'lucide-react';
@@ -40,7 +41,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ slug: 
         {p.checklist.length > 0 && <Card><CardHead title={tr('Khởi động')} sub={ctx.ws.policies.requireOnboarding ? tr('Cần xong trước khi bắt đầu dự án') : undefined} /><ul className="px-5 py-2">{p.checklist.map((c) => <li key={c.key} className="flex items-center gap-3 py-1">{can ? <CheckToggle action={checklistAction.bind(null, slug)} data={{ projectId: id, key: c.key }} on={c.done} label={c.label} /> : <Status s={c.done ? 'done' : 'todo'} />}<span className={c.done ? 'text-muted line-through' : ''}>{c.label}</span></li>)}</ul></Card>}
         {p.clientSummary && <Card className="p-5"><h2 className="mb-1 text-lg font-semibold">{tr('Tóm tắt cho khách')}</h2><p className="whitespace-pre-line">{p.clientSummary}</p></Card>}
         {p.description && <Card className="border-l-4 border-l-inner p-5"><h2 className="mb-1 text-lg font-semibold">{tr('Mô tả nội bộ')}</h2><p className="whitespace-pre-line">{p.description}</p></Card>}
-        <Card><CardHead title={tr('Hoạt động')} /><ul className="px-5 py-2">{act.rows.map((e) => <li key={String(e._id)} className="border-t border-line py-2 text-sm first:border-0"><span className="font-medium">{e.actor.name}</span> {e.text} <span className="whitespace-nowrap text-muted">{relative(e.createdAt, ctx.user.locale)}</span>{e.audience === 'internal' && <Badge tone="inner" className="ml-1">{tr('Nội bộ')}</Badge>}</li>)}</ul></Card>
+        <Card><CardHead title={tr('Hoạt động')} /><ul className="px-5 py-2">{act.rows.map((e) => <li key={String(e._id)} className="border-t border-line py-2 text-sm first:border-0"><span className="font-medium">{e.actor.name}</span> {sayEvent(ctx.user.locale, e.text)} <span className="whitespace-nowrap text-muted">{relative(e.createdAt, ctx.user.locale)}</span>{e.audience === 'internal' && <Badge tone="inner" className="ml-1">{tr('Nội bộ')}</Badge>}</li>)}</ul></Card>
       </div>
     </div>
   );

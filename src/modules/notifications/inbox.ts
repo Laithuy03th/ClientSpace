@@ -1,5 +1,6 @@
 import 'server-only';
 import { col, eq } from '@/lib/db';
+import { sayEvent } from '@/lib/say';
 import type { User } from '@/lib/schema';
 import { buildClientCtx, buildMemberCtx, projectRight } from '@/lib/context';
 
@@ -15,6 +16,6 @@ export async function visibleNotifications(u: User, o: { slug?: string; limit?: 
   return ns.map((n) => {
     const x = ctxs.get(String(n.workspaceId)), ctx = n.audience === 'internal' ? x?.m : x?.c, p = n.projectId ? ps.find((y) => eq(y._id, n.projectId)) : null;
     const ok = !!ctx && x!.w.status !== 'suspended' && (!n.projectId || (!!p && !!projectRight(ctx, p)));
-    return { id: String(n._id), type: n.type, title: ok ? n.title : 'Thông báo không còn khả dụng', body: ok ? n.body : 'Bạn không còn quyền xem nội dung này.', href: ok ? n.href : '', at: n.createdAt.toISOString(), read: !!n.readAt, workspace: ok ? x!.w.branding.portalName : '' };
+    return { id: String(n._id), type: n.type, title: sayEvent(u.locale, ok ? n.title : 'Thông báo không còn khả dụng'), body: ok ? n.body : sayEvent(u.locale, 'Bạn không còn quyền xem nội dung này.'), href: ok ? n.href : '', at: n.createdAt.toISOString(), read: !!n.readAt, workspace: ok ? x!.w.branding.portalName : '' };
   });
 }

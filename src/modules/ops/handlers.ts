@@ -16,6 +16,7 @@ import { brandFor, absolute, deliver } from '@/modules/notifications/email';
 import { deliverWebhook, runAutomation } from './integrations';
 import { enqueue, runJobs, type JobHandler } from './jobs';
 import { log } from '@/lib/log';
+import { sayEvent } from '@/lib/say';
 
 const s = (v: unknown) => String(v ?? '');
 /** Can this person still read what the message talks about? Checked again at send time, not only when queued. */
@@ -49,7 +50,7 @@ async function emailNotify(j: Job) {
   const ws = j.workspaceId ? await (await col('workspaces')).findOne({ _id: j.workspaceId }) : null;
   if (ws?.isDemo) return;
   const client = p.audience === 'client' && ws;
-  await deliver({ to: u.email, template: 'notify', locale: u.locale, workspaceId: j.workspaceId, dedupeKey: 'n:' + s(p.key) + ':' + u._id, data: { title: s(p.title), body: s(p.body), url: absolute(s(p.href)), portal: client ? ws.branding.portalName : '' }, brand: client ? await brandFor(ws) : null });
+  await deliver({ to: u.email, template: 'notify', locale: u.locale, workspaceId: j.workspaceId, dedupeKey: 'n:' + s(p.key) + ':' + u._id, data: { title: sayEvent(u.locale, s(p.title)), body: s(p.body), url: absolute(s(p.href)), portal: client ? ws.branding.portalName : '' }, brand: client ? await brandFor(ws) : null });
 }
 async function pushNotify(j: Job) {
   const p = j.payload, u = await (await col('users')).findOne({ _id: oid(s(p.userId)), status: 'active' });
@@ -68,7 +69,7 @@ async function digests(now: Date) {
     const ns = await (await col('notifications')).find({ userId: u._id, readAt: null, createdAt: { $gte: addDays(now, u.prefs!.digest === 'weekly' ? -7 : -1) } }).sort({ createdAt: -1 }).limit(60).toArray();
     const ok = [];
     for (const n of ns) if (await stillAllowed(u._id, n.workspaceId, n.projectId ? String(n.projectId) : null, n.audience)) ok.push(n);
-    if (ok.length) await deliver({ to: u.email, template: 'digest', locale: u.locale, dedupeKey: 'digest:' + u._id + ':' + day, data: { count: String(ok.length), items: ok.slice(0, 15).map((n) => n.title).join('\n'), url: absolute('/account/notifications') } });
+    if (ok.length) await deliver({ to: u.email, template: 'digest', locale: u.locale, dedupeKey: 'digest:' + u._id + ':' + day, data: { count: String(ok.length), items: ok.slice(0, 15).map((n) => sayEvent(u.locale, n.title)).join('\n'), url: absolute('/account/notifications') } });
   }
 }
 async function scheduledReports(now: Date) {
@@ -83,7 +84,7 @@ async function scheduledReports(now: Date) {
     // Permission and plan are re-evaluated now; a revoked or downgraded user gets nothing.
     if (!ctx || !ctx.perms.has('report.read') || !ctx.ent.features.has('reports')) { await R.updateOne({ _id: r._id }, { $set: { active: false, lastStatus: 'PERMISSION_LOST' } }); continue; }
     const a = await rep.approvalReport(ctx, addDays(now, r.every === 'week' ? -7 : -30), now);
-    const st = await deliver({ to: user.email, template: 'report', locale: user.locale, workspaceId: ws._id, dedupeKey: 'rep:' + r._id + ':' + r.nextAt.getTime(), data: { title: 'Báo cáo duyệt ' + ws.name, body: 'Vòng duyệt đã có kết quả: ' + a.sample + '\nThời gian duyệt trung vị: ' + (a.medianHours == null ? 'chưa đủ dữ liệu' : a.medianHours.toFixed(1) + ' giờ') + '\nĐang chờ khách: ' + a.open, url: absolute('/w/' + ws.slug + '/reports') } });
+    const st = await deliver({ to: user.email, template: 'report', locale: user.locale, workspaceId: ws._id, dedupeKey: 'rep:' + r._id + ':' + r.nextAt.getTime(), data: { title: sayEvent(user.locale, 'Báo cáo duyệt ' + ws.name), body: 'Vòng duyệt đã có kết quả: ' + a.sample + '\nThời gian duyệt trung vị: ' + (a.medianHours == null ? 'chưa đủ dữ liệu' : a.medianHours.toFixed(1) + ' giờ') + '\nĐang chờ khách: ' + a.open, url: absolute('/w/' + ws.slug + '/reports') } });
     await R.updateOne({ _id: r._id }, { $set: { lastStatus: st } });
   }
 }

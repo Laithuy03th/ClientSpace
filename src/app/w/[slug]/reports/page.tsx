@@ -1,3 +1,4 @@
+import type { T } from '@/lib/i18n';
 import { getT } from '@/lib/locale';
 import { redirect } from 'next/navigation';
 import { one, pageMember, type SP } from '@/lib/page';
@@ -11,8 +12,8 @@ import { scheduleAction, scheduleStopAction } from '@/app/w/actions';
 import { addDays, fmtDate, fmtMinutes } from '@/lib/time';
 import { formatMoney } from '@/lib/money';
 export const metadata = { title: 'Báo cáo' };
-const hrs = (n: number | null) => (n == null ? 'Chưa đủ dữ liệu' : n < 48 ? n.toFixed(1).replace('.', ',') + ' giờ' : (n / 24).toFixed(1).replace('.', ',') + ' ngày');
-export default async function Reports({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: SP }) { const tr = await getT();
+const H = (n: number | null, t: T, l: string) => { const f = (x: number) => x.toFixed(1).replace('.', l === 'en' ? '.' : ','); return n == null ? t('Chưa đủ dữ liệu') : n < 48 ? t('{n} giờ', { n: f(n) }) : t('{n} ngày', { n: f(n / 24) }); };
+export default async function Reports({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: SP }) { const tr = await getT(); const hrs = (n: number | null) => H(n, tr, ctx.user.locale);
   const { slug } = await params, sp = await searchParams, ctx = await pageMember(slug), tab = one(sp.tab) || 'approvals', d = [30, 90, 180].includes(Number(one(sp.days))) ? Number(one(sp.days)) : 90, from = addDays(new Date(), -d), b = '/w/' + slug + '/reports';
   if (!has(ctx, 'report.read')) redirect('/denied');
   const ok = ctx.ent.features.has('reports'), tabs = [{ key: 'approvals', label: tr('Duyệt và bàn giao'), href: b }, ...(has(ctx, 'finance.read') ? [{ key: 'revenue', label: tr('Tiền thu'), href: b + '?tab=revenue' }] : []), ...(has(ctx, 'margin.read') ? [{ key: 'profit', label: tr('Hiệu quả dự án'), href: b + '?tab=profit' }] : []), { key: 'health', label: tr('Vận hành'), href: b + '?tab=health' }, ...(has(ctx, 'export.run') ? [{ key: 'export', label: tr('Xuất dữ liệu'), href: b + '?tab=export' }] : [])];

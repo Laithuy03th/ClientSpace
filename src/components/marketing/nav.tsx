@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Menu as M } from 'lucide-react';
 import { btn } from '../ui/display';
+import { LocaleSwitch } from '../locale-switch';
 import { Drawer } from '../ui/overlay';
 import { consentUtmAction } from '@/app/actions';
 export function MarketingNav({ items }: { items: { href: string; label: string }[] }) { const tr = useT();
   const [o, set] = useState(false);
-  return <><button type="button" aria-label={tr('Mở menu')} className={btn('ghost', 'icon', 'lg:hidden')} onClick={() => set(true)}><M size={20} /></button><Drawer open={o} onOpenChange={set} title="Menu"><nav className="space-y-1 p-2 text-lg">{[...items, { href: '/login', label: tr('Đăng nhập') }, { href: '/signup', label: tr('Tạo tài khoản') }, { href: '/contact', label: tr('Liên hệ') }].map((i) => <Link key={i.href} href={i.href} onClick={() => set(false)} className="block rounded-md px-3 py-3 hover:bg-sunken">{i.label}</Link>)}</nav></Drawer></>;
+  return <><button type="button" aria-label={tr('Mở menu')} className={btn('ghost', 'icon', 'lg:hidden')} onClick={() => set(true)}><M size={20} /></button><Drawer open={o} onOpenChange={set} title="Menu"><nav className="space-y-1 p-2 text-lg">{[...items, { href: '/login', label: tr('Đăng nhập') }, { href: '/signup', label: tr('Tạo tài khoản') }, { href: '/contact', label: tr('Liên hệ') }].map((i) => <Link key={i.href} href={i.href} onClick={() => set(false)} className="block rounded-md px-3 py-3 hover:bg-sunken">{i.label}</Link>)}<div className="px-1 pt-3 sm:hidden"><LocaleSwitch /></div></nav></Drawer></>;
 }
 /** First-party, allow-listed UTM fields and CTA names only. No third-party script, no visitor profile. */
 export function Utm() {
