@@ -9,8 +9,8 @@ export const cx = (...a: (string | false | null | undefined)[]) => twMerge(a.fil
 
 const BTN = 'press inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap select-none disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:pointer-events-none';
 const VAR = {
-  primary: 'bg-ink text-on-ink hover:bg-ink-2', brand: 'bg-brand text-on-brand hover:opacity-90', mark: 'bg-mark text-on-mark hover:bg-mark-ink', ok: 'bg-ok text-white dark:text-[#06170f] hover:opacity-90',
-  soft: 'bg-surface text-ink border border-line-strong/70 hover:border-ink hover:bg-canvas', ghost: 'text-ink hover:bg-sunken', danger: 'bg-surface text-bad border border-bad/60 hover:bg-bad-soft', link: 'text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink',
+  primary: 'bg-leaf text-on-leaf hover:bg-leaf-2 shadow-[0_6px_18px_-8px_var(--leaf)]', brand: 'bg-brand text-on-brand hover:opacity-90', mark: 'shine halo bg-leaf text-on-leaf hover:bg-leaf-2', ok: 'bg-ok text-white dark:text-[#06170f] hover:opacity-90',
+  soft: 'bg-surface text-ink border border-line-strong/70 hover:border-leaf hover:bg-leaf-soft', ghost: 'text-ink hover:bg-sunken', danger: 'bg-surface text-bad border border-bad/60 hover:bg-bad-soft', link: 'text-ink underline underline-offset-4 decoration-line-strong hover:decoration-ink',
 } as const;
 const SIZE = { sm: 'min-h-8 px-3 text-sm', md: 'min-h-10 px-4 text-base', lg: 'min-h-12 px-5 text-lg', icon: 'size-10' } as const;
 export type Variant = keyof typeof VAR;
@@ -28,7 +28,7 @@ export function Badge({ tone = 'neutral', icon, children, className }: { tone?: 
 }
 export { Status } from './status';
 
-export function Card({ children, className, ...p }: React.ComponentProps<'section'>) { return <section className={cx('rounded-lg border border-line bg-surface', className)} {...p}>{children}</section>; }
+export function Card({ children, className, ...p }: React.ComponentProps<'section'>) { return <section className={cx('rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(10_60_35/0.04)]', className)} {...p}>{children}</section>; }
 export function CardHead({ title, action, sub }: { title: ReactNode; action?: ReactNode; sub?: ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3 sm:px-5"><div className="min-w-0"><h2 className="text-lg font-semibold">{title}</h2>{sub && <p className="text-sm text-muted">{sub}</p>}</div>{action && <div className="flex flex-wrap items-center gap-2">{action}</div>}</div>;
 }
@@ -52,23 +52,23 @@ export function Notice({ tone = 'info', title, children, action }: { tone?: Tone
 }
 export function Stat({ label, value, sub, tone, href }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'mark' | 'bad' | 'ok'; href?: string }) {
   const body = <><p className="text-sm text-muted">{label}</p><p className={cx('mt-1 font-display text-3xl font-semibold tabular-nums', tone === 'mark' && 'text-mark', tone === 'bad' && 'text-bad', tone === 'ok' && 'text-ok')}>{value}</p>{sub && <p className="mt-1 text-sm text-muted">{sub}</p>}</>;
-  const c = 'rounded-lg border border-line bg-surface p-4';
-  return href ? <Link href={href} className={cx(c, 'press block hover:border-ink')}>{body}</Link> : <div className={c}>{body}</div>;
+  const c = 'rounded-xl border border-line bg-surface p-4';
+  return href ? <Link href={href} className={cx(c, 'lift press block')}>{body}</Link> : <div className={c}>{body}</div>;
 }
 export function Progress({ value, label, tone = 'ink' }: { value: number; label: string; tone?: 'ink' | 'ok' | 'mark' | 'bad' }) {
   const v = Math.max(0, Math.min(100, value));
-  return <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-sunken"><div className={cx('h-full rounded-full transition-[width] duration-300', { ink: 'bg-ink', ok: 'bg-ok', mark: 'bg-mark', bad: 'bg-bad' }[tone])} style={{ width: v + '%' }} /></div>;
+  return <div role="progressbar" aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-1.5 w-full overflow-hidden rounded-full bg-sunken"><div className={cx('barfill h-full rounded-full transition-[width] duration-700', { ink: 'bg-leaf', ok: 'bg-ok', mark: 'bg-mark', bad: 'bg-bad' }[tone])} style={{ width: v + '%' }} /></div>;
 }
 export function Avatar({ name, size = 28, src }: { name: string; size?: number; src?: string | null }) {
   const ini = name.trim().split(/\s+/).slice(-2).map((x) => x[0]).join('').toUpperCase();
-  return src ? <img src={src} alt="" width={size} height={size} className="flex-none rounded-full object-cover" style={{ width: size, height: size }} /> : <span aria-hidden className="inline-grid flex-none place-items-center rounded-full bg-sunken font-semibold text-ink-2" style={{ width: size, height: size, fontSize: size * 0.38 }}>{ini || '?'}</span>;
+  return src ? <img src={src} alt="" width={size} height={size} className="flex-none rounded-full object-cover" style={{ width: size, height: size }} /> : <span aria-hidden className="inline-grid flex-none place-items-center rounded-full bg-leaf-soft font-semibold text-leaf-2 dark:text-leaf" style={{ width: size, height: size, fontSize: size * 0.38 }}>{ini || '?'}</span>;
 }
 export function Count({ n, label }: { n: number; label?: string }) { return n ? <span className="pin inline-grid min-w-5 place-items-center bg-mark px-1.5 text-xs font-semibold text-on-mark" aria-label={label}>{n > 99 ? '99+' : n}</span> : null; }
 export function Logo({ size = 22, className }: { size?: number; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-2 font-display font-bold tracking-tight', className)} style={{ fontSize: size * 0.82 }}><svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M12 1.5A10.5 10.5 0 1 1 12 22.5H3A1.5 1.5 0 0 1 1.5 21V12A10.5 10.5 0 0 1 12 1.5Z" fill="var(--mark)" /><path d="m7.4 12.3 3.1 3.1 6.2-6.6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>ClientSpace</span>;
+  return <span className={cx('inline-flex items-center gap-2 font-display font-bold tracking-tight', className)} style={{ fontSize: size * 0.82 }}><svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M12 1.5A10.5 10.5 0 1 1 12 22.5H3A1.5 1.5 0 0 1 1.5 21V12A10.5 10.5 0 0 1 12 1.5Z" fill="var(--leaf)" /><path d="m7.4 12.3 3.1 3.1 6.2-6.6" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>ClientSpace</span>;
 }
 export function TabLinks({ items, current, label }: { items: { href: string; label: string; key: string; count?: number }[]; current: string; label: string }) {
-  return <nav aria-label={label} className="scroll-x -mx-4 mb-6 border-b border-line px-4 sm:mx-0 sm:px-0"><ul className="flex min-w-max gap-1">{items.map((i) => <li key={i.key}><Link href={i.href} aria-current={i.key === current ? 'page' : undefined} className={cx('relative flex min-h-11 items-center gap-2 px-3 text-base font-medium transition-colors', i.key === current ? 'text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-ink' : 'text-muted hover:text-ink')}>{i.label}{i.count ? <span className="rounded-full bg-sunken px-1.5 text-xs text-ink-2">{i.count}</span> : null}</Link></li>)}</ul></nav>;
+  return <nav aria-label={label} className="scroll-x -mx-4 mb-6 border-b border-line px-4 sm:mx-0 sm:px-0"><ul className="flex min-w-max gap-1">{items.map((i) => <li key={i.key}><Link href={i.href} aria-current={i.key === current ? 'page' : undefined} className={cx('relative flex min-h-11 items-center gap-2 px-3 text-base font-medium transition-colors', i.key === current ? 'text-ink after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-leaf' : 'text-muted hover:text-ink')}>{i.label}{i.count ? <span className="rounded-full bg-sunken px-1.5 text-xs text-ink-2">{i.count}</span> : null}</Link></li>)}</ul></nav>;
 }
 export function Table({ head, children, caption }: { head: ReactNode[]; children: ReactNode; caption: string }) {
   return <div className="scroll-x" tabIndex={0} role="region" aria-label={caption}><table className="rtable w-full text-left text-base"><caption className="sr-only">{caption}</caption><thead><tr className="text-sm text-muted">{head.map((h, i) => <th key={i} scope="col" className="px-4 py-2.5 font-medium first:pl-5 last:pr-5">{h}</th>)}</tr></thead><tbody className="[&_td]:border-t [&_td]:border-line [&_td]:px-4 [&_td]:py-3 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">{children}</tbody></table></div>;

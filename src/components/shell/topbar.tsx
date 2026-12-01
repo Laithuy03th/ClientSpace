@@ -8,6 +8,7 @@ import { Avatar, btn, cx } from '../ui/display';
 import { Menu, MenuItem, MenuLabel, MenuSep } from '../ui/overlay';
 import { useLocale, useT } from '../i18n-client';
 import { relative } from '@/lib/time';
+import { setFx, useFx } from '../fx/fx';
 import { toast } from '../ui/toast';
 import { logoutAction, readAction, setPrefCookie } from '@/modules/auth/actions';
 
@@ -53,8 +54,8 @@ export function ThemeToggle() {
   return <button type="button" className={btn('ghost', 'icon')} aria-label={t('Đổi sáng/tối')} title={t('Đổi sáng/tối')} onClick={async () => { const d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark'; d.dataset.theme = n; await setPrefCookie('theme', n); router.refresh(); }}><Sun size={18} className="dark:hidden" /><Moon size={18} className="hidden dark:block" /></button>;
 }
 export function ProfileMenu({ name, email, avatar, admin }: { name: string; email: string; avatar: string | null; admin: boolean }) { const tr = useT();
-  const t = useT(), router = useRouter(), { locale } = useLocale();
-  return <Menu trigger={<button type="button" aria-label={t('Tài khoản')} className="press grid size-10 place-items-center rounded-full"><Avatar name={name} src={avatar} size={32} /></button>}><MenuLabel>{name}<br />{email}</MenuLabel><MenuSep /><MenuItem asChild><Link href="/account"><User size={15} />{t('Tài khoản')}</Link></MenuItem><MenuItem asChild><Link href="/app">{t('Chuyển không gian')}</Link></MenuItem>{admin && <MenuItem asChild><Link href="/admin">Platform admin</Link></MenuItem>}<MenuItem onSelect={async () => { await setPrefCookie('locale', locale === 'vi' ? 'en' : 'vi'); router.refresh(); }}>{locale === 'vi' ? 'English' : tr('Tiếng Việt')}</MenuItem><MenuItem asChild><Link href="/support">{t('Hỗ trợ')}</Link></MenuItem><MenuSep /><MenuItem tone="bad" onSelect={() => void logoutAction()}><LogOut size={15} />{t('Đăng xuất')}</MenuItem></Menu>;
+  const t = useT(), router = useRouter(), { locale } = useLocale(), fx = useFx();
+  return <Menu trigger={<button type="button" aria-label={t('Tài khoản')} className="press grid size-10 place-items-center rounded-full"><Avatar name={name} src={avatar} size={32} /></button>}><MenuLabel>{name}<br />{email}</MenuLabel><MenuSep /><MenuItem asChild><Link href="/account"><User size={15} />{t('Tài khoản')}</Link></MenuItem><MenuItem asChild><Link href="/app">{t('Chuyển không gian')}</Link></MenuItem>{admin && <MenuItem asChild><Link href="/admin">Platform admin</Link></MenuItem>}<MenuItem onSelect={async () => { await setPrefCookie('locale', locale === 'vi' ? 'en' : 'vi'); router.refresh(); }}>{locale === 'vi' ? 'English' : tr('Tiếng Việt')}</MenuItem><MenuItem onSelect={() => setFx(!fx)}>{fx ? t('Tắt hiệu ứng') : t('Bật hiệu ứng')}</MenuItem><MenuItem asChild><Link href="/support">{t('Hỗ trợ')}</Link></MenuItem><MenuSep /><MenuItem tone="bad" onSelect={() => void logoutAction()}><LogOut size={15} />{t('Đăng xuất')}</MenuItem></Menu>;
 }
 export function QuickCreate({ items }: { items: { label: string; href: string }[] }) {
   const t = useT();
@@ -63,5 +64,5 @@ export function QuickCreate({ items }: { items: { label: string; href: string }[
 export function DemoBar({ role, action }: { role: 'studio' | 'client'; action: (p: unknown, f: any) => Promise<any> }) { const tr = useT();
   const router = useRouter(), [busy, set] = useState(false);
   const go = async (as: string) => { set(true); const r = await action(null, { as }); set(false); if (r.ok) { router.push(r.redirectTo); router.refresh(); } else toast.bad(r.message); };
-  return <div className="no-print flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2 text-sm text-on-ink"><span><b>{tr('Bản demo riêng của bạn.')}</b>{' '}{tr('Dữ liệu tổng hợp, tự xoá sau 4 giờ.')}</span><button type="button" disabled={busy} className="font-semibold underline underline-offset-4" onClick={() => go(role === 'studio' ? 'client' : 'studio')}>{busy ? tr('Đang chuyển…') : role === 'studio' ? tr('Xem với vai khách hàng') : tr('Xem với vai studio')}</button><a className="underline underline-offset-4" href="/demo">{tr('Làm lại từ đầu')}</a><a className="underline underline-offset-4" href="/signup">{tr('Tạo tài khoản thật')}</a></div>;
+  return <div className="no-print flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-leaf px-4 py-2 text-sm text-on-leaf"><span><b>{tr('Bản demo riêng của bạn.')}</b>{' '}{tr('Dữ liệu tổng hợp, tự xoá sau 4 giờ.')}</span><button type="button" disabled={busy} className="font-semibold underline underline-offset-4" onClick={() => go(role === 'studio' ? 'client' : 'studio')}>{busy ? tr('Đang chuyển…') : role === 'studio' ? tr('Xem với vai khách hàng') : tr('Xem với vai studio')}</button><a className="underline underline-offset-4" href="/demo">{tr('Làm lại từ đầu')}</a><a className="underline underline-offset-4" href="/signup">{tr('Tạo tài khoản thật')}</a></div>;
 }

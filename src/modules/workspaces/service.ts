@@ -30,7 +30,7 @@ export async function createWorkspace(user: User, i: z.output<typeof createWorks
     await rateLimit('ws_create', String(user._id), 5, 86_400_000);
     if ((await (await col('workspaces')).countDocuments({ ownerId: user._id, status: { $ne: 'closed' } })) >= 10) fail('QUOTA_EXCEEDED', 'Mỗi tài khoản sở hữu tối đa 10 workspace.');
   }
-  const ws: Workspace = { _id: new ObjectId(), slug: i.slug, name: i.name, industry: i.industry, timezone: i.timezone, currency: i.currency, ownerId: user._id, status: 'active', branding: { portalName: i.name, logoAssetId: null, accent: '#17181a', hideBranding: false, welcome: '' }, policies: defaultPolicies(), onboarding: { step: 'client', done: { workspace: true } }, bank: null, seq: {}, isDemo: !!o.isDemo, demoExpiresAt: o.demoExpiresAt ?? null, ownerTransfer: null, ...stamp() };
+  const ws: Workspace = { _id: new ObjectId(), slug: i.slug, name: i.name, industry: i.industry, timezone: i.timezone, currency: i.currency, ownerId: user._id, status: 'active', branding: { portalName: i.name, logoAssetId: null, accent: '#0b7a45', hideBranding: false, welcome: '' }, policies: defaultPolicies(), onboarding: { step: 'client', done: { workspace: true } }, bank: null, seq: {}, isDemo: !!o.isDemo, demoExpiresAt: o.demoExpiresAt ?? null, ownerTransfer: null, ...stamp() };
   try {
     await tx(async (s) => {
       await (await col('workspaces')).insertOne(ws, { session: s });

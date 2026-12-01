@@ -4,6 +4,7 @@ import { preload } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lamp, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Pipette, Plus, RectangleHorizontal, Sun } from 'lucide-react';
+import { leafBurst } from '../fx/fx';
 import { Badge, btn, cx, Empty, Status } from '../ui/display';
 import { Dialog, Menu, MenuItem, Tip } from '../ui/overlay';
 import { toast } from '../ui/toast';
@@ -123,7 +124,7 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
         {room.deliverable.kind === 'image' && v?.assetId && <button type="button" className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('Xem trong bối cảnh')} title={t('Xem trong bối cảnh')} onClick={() => setScene(true)}><Lamp size={18} /></button>}
         <button type="button" className={btn('ghost', 'icon', 'hidden flex-none lg:grid')} aria-label={t('Phím tắt')} title={t('Phím tắt')} onClick={() => setHelp(true)}><Keyboard size={18} /></button>
         {tools}
-        <div className="hidden items-center gap-2 lg:flex">{room.kind === 'client' && <DecisionButtons room={room} slug={slug} onDone={(d) => { if (d?.status === 'approved') { setStamp(true); setTimeout(() => setStamp(false), 2600); } setTab('review'); void refresh(); router.refresh(); }} />}</div>
+        <div className="hidden items-center gap-2 lg:flex">{room.kind === 'client' && <DecisionButtons room={room} slug={slug} onDone={(d) => { if (d?.status === 'approved') { leafBurst(); setStamp(true); setTimeout(() => setStamp(false), 2600); } setTab('review'); void refresh(); router.refresh(); }} />}</div>
       </header>
       {old && <div role="status" className="flex flex-none flex-wrap items-center gap-x-3 gap-y-1 bg-warn-soft px-4 py-2 text-sm text-warn"><AlertTriangle size={16} /><span className="flex-1 text-ink">{t('Bạn đang xem v{a}. Bản mới nhất là v{b}; chỉ bản mới nhất duyệt được.', { a: v!.number, b: room.deliverable.publishedNumber })}</span><button type="button" className={btn('soft', 'sm')} onClick={() => goV(room.deliverable.publishedNumber)}>{t('Xem v{n}', { n: room.deliverable.publishedNumber })}</button></div>}
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -154,7 +155,7 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
         <div className={cx('flex flex-col overflow-hidden transition-[height] duration-200 ease-out', sheet ? 'h-[52dvh]' : 'h-0')}>{sheet && !wide && panel}</div>
         <div className="flex items-center gap-2 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <button type="button" aria-expanded={sheet} className={btn('ghost', 'lg', 'flex-none gap-1.5 px-2')} onClick={() => setSheet((s) => !s)}>{sheet ? <ChevronDown size={18} /> : <ChevronUp size={18} />}{t('Góp ý')}{openN ? <span className="pin grid min-w-5 place-items-center bg-mark px-1.5 text-xs text-on-mark">{openN}</span> : null}</button>
-          {room.kind === 'client' && canDecide && !draft ? <DecisionButtons room={room} slug={slug} big onDone={(d) => { if (d?.status === 'approved') { setStamp(true); setTimeout(() => setStamp(false), 2600); } setSheet(true); setTab('review'); void refresh(); router.refresh(); }} />
+          {room.kind === 'client' && canDecide && !draft ? <DecisionButtons room={room} slug={slug} big onDone={(d) => { if (d?.status === 'approved') { leafBurst(); setStamp(true); setTimeout(() => setStamp(false), 2600); } setSheet(true); setTab('review'); void refresh(); router.refresh(); }} />
             : room.canComment && v && !draft && <button type="button" className={btn('mark', 'lg', 'flex-1')} onClick={() => { if (isVideo) start({ type: 'time', tMs: vid.current?.now() ?? 0 }); else { setTool('pin'); setSheet(false); } }}><MessageSquarePlus size={18} />{isVideo ? t('Góp ý tại đây') : t('Thêm góp ý')}</button>}
         </div>
       </div>

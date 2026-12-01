@@ -143,6 +143,12 @@ export function decodeCursor(c?: string | null) {
   return /^\d{1,15}$/.test(t ?? '') && isOid(i) ? { at: new Date(Number(t)), id: oid(i) } : null;
 }
 /** Progress and counts derived from the source rows, never stored. */
+/** The newest picture of each project the viewer may see: any version for the team, published versions for clients. */
+export async function projectCovers(ctx: Ctx, ids: ObjectId[]) {
+  const ds = await (await col('deliverables')).find({ workspaceId: ctx.ws._id, projectId: { $in: ids }, deletedAt: null, kind: { $in: ['image', 'video'] } }, { projection: { _id: 1 } }).toArray();
+  const vs = await (await col('assetVersions')).aggregate<{ _id: ObjectId; assetId: ObjectId }>([{ $match: { workspaceId: ctx.ws._id, deliverableId: { $in: ds.map((x) => x._id) }, status: 'ready', ...(ctx.kind === 'member' ? {} : { publishedAt: { $ne: null } }) } }, { $sort: { createdAt: -1 } }, { $group: { _id: '$projectId', assetId: { $first: '$assetId' } } }]).toArray();
+  return new Map(vs.map((v) => [String(v._id), String(v.assetId)]));
+}
 export async function projectStats(ctx: Ctx, ids: ObjectId[]) {
   const w = { workspaceId: ctx.ws._id, projectId: { $in: ids } };
   const [m, t, d] = await Promise.all([

@@ -9,18 +9,20 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
-  --canvas: #f1f2f3; --surface: #ffffff; --sunken: #e7e9ea; --raised: #ffffff;
-  --line: #dcdfe1; --line-strong: #8a9096; --ink: #17181a; --ink-2: #3b3f43; --muted: #5d6267; --on-ink: #ffffff;
+  --canvas: #f1f8f2; --surface: #ffffff; --sunken: #e1efe4; --raised: #ffffff;
+  --line: #d2e4d7; --line-strong: #7b9485; --ink: #0f2419; --ink-2: #294434; --muted: #506558; --on-ink: #ffffff;
+  --leaf: #0b7a45; --leaf-2: #0a6238; --leaf-soft: #dcf3e2; --on-leaf: #ffffff; --glow-hi: #a3e635; --glow-a: #86e3a680; --glow-b: #cdf38a80; --glow-c: #7ddbc980; --sheen-1: #0b6b3d; --sheen-2: #17a05c; --sheen-3: #7ccf3a;
   --mark: #c8380f; --mark-soft: #fdeae4; --mark-ink: #b4330d; --on-mark: #ffffff;
   --ok: #0f7048; --ok-soft: #e2f3ea; --inner: #6a3fc4; --inner-soft: #efe9fb; --warn: #855300; --warn-soft: #fdf0d5; --bad: #b01e4a; --bad-soft: #fce6ec; --info: #1c5fb8; --info-soft: #e6effa;
-  --brand: #17181a; --on-brand: #ffffff;
+  --brand: #0b7a45; --on-brand: #ffffff;
   --t-press: 90ms; --t-fast: 140ms; --t-base: 200ms; --t-slow: 320ms; --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-in: cubic-bezier(0.4, 0, 1, 1); --shift: 6px;
   --pop: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -8px rgb(0 0 0 / 0.18);
   color-scheme: light;
 }
 [data-theme='dark'] {
-  --canvas: #131415; --surface: #1b1d1f; --sunken: #0d0e0f; --raised: #242729;
-  --line: #313538; --line-strong: #767d84; --ink: #f1f2f3; --ink-2: #cfd3d6; --muted: #a2a8ae; --on-ink: #17181a;
+  --canvas: #0a1711; --surface: #10211a; --sunken: #07110c; --raised: #183026;
+  --line: #254434; --line-strong: #6f8d7d; --ink: #ecf7ef; --ink-2: #c8ddd0; --muted: #9bb5a6; --on-ink: #0b1a12;
+  --leaf: #3fd889; --leaf-2: #6ee7a8; --leaf-soft: #123524; --on-leaf: #04170d; --glow-a: #1aa35c5c; --glow-b: #8bd13a3d; --glow-c: #16a3934d; --sheen-1: #86efac; --sheen-2: #d9f99d; --sheen-3: #ffffff;
   --mark: #ff7a52; --mark-soft: #3a2019; --mark-ink: #ff9470; --on-mark: #1b0c06;
   --ok: #56c792; --ok-soft: #16302a; --inner: #b49bf5; --inner-soft: #2a2440; --warn: #f0b75a; --warn-soft: #35290f; --bad: #ff7d9f; --bad-soft: #3b1a25; --info: #7fb2f5; --info-soft: #16283f;
   --pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.6);
@@ -34,6 +36,7 @@
   --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-muted: var(--muted); --color-on-ink: var(--on-ink);
   --color-mark: var(--mark); --color-mark-soft: var(--mark-soft); --color-mark-ink: var(--mark-ink); --color-on-mark: var(--on-mark);
   --color-ok: var(--ok); --color-ok-soft: var(--ok-soft); --color-inner: var(--inner); --color-inner-soft: var(--inner-soft); --color-warn: var(--warn); --color-warn-soft: var(--warn-soft); --color-bad: var(--bad); --color-bad-soft: var(--bad-soft); --color-info: var(--info); --color-info-soft: var(--info-soft);
+  --color-leaf: var(--leaf); --color-leaf-2: var(--leaf-2); --color-leaf-soft: var(--leaf-soft); --color-on-leaf: var(--on-leaf);
   --color-brand: var(--brand); --color-on-brand: var(--on-brand);
   --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', sans-serif;
@@ -60,8 +63,8 @@
   p { text-wrap: pretty; }
   button, [role='button'], summary, label[for] { cursor: pointer; }
   :disabled { cursor: not-allowed; }
-  :focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: 4px; }
-  ::selection { background: var(--mark); color: var(--on-mark); }
+  :focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--leaf); color: var(--on-leaf); }
   ::placeholder { color: var(--muted); opacity: 1; }
   input, textarea, select { font-size: max(16px, 0.875rem); }
   @media (min-width: 768px) { input, textarea, select { font-size: 0.875rem; } }
@@ -74,7 +77,7 @@
   .press:active:not(:disabled) { transform: translateY(1px); }
   .field { width: 100%; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; padding: 0.5rem 0.75rem; min-height: 2.5rem; color: var(--ink); transition: border-color var(--t-fast), box-shadow var(--t-fast); }
   .field:hover:not(:disabled) { border-color: var(--ink-2); }
-  .field:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--info) 30%, transparent); }
+  .field:focus { outline: none; border-color: var(--leaf); box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 28%, transparent); }
   .field:disabled { background: var(--sunken); color: var(--muted); border-color: var(--line); }
   .field[aria-invalid='true'] { border-color: var(--bad); }
   .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
@@ -97,8 +100,56 @@
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .reveal { animation: none; }
+  .reveal, .scroll-line, .sheen, .marquee > * { animation: none !important; } .twinkle, .shine::after { display: none; } .marquee { overflow-x: auto; }
 }
+
+/* ── Motion and light ─────────────────────────────────────────────────────────
+   Decoration only: nothing here carries meaning, all of it stops with `prefers-reduced-motion`
+   or with the visitor's own switch (html[data-fx='off']). The review stage never uses it,
+   so artwork is always judged on a still, neutral ground. */
+@property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes drift-a { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 33% { transform: translate3d(9%, 7%, 0) scale(1.14); } 66% { transform: translate3d(-7%, 10%, 0) scale(0.94); } }
+@keyframes drift-b { 0%, 100% { transform: translate3d(0, 0, 0) scale(1.06); } 40% { transform: translate3d(-10%, -6%, 0) scale(0.92); } 75% { transform: translate3d(8%, -9%, 0) scale(1.16); } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-12px) rotate(calc(var(--r, 0deg) + 1.6deg)); } }
+@keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes sheen { to { background-position: -200% 0; } }
+@keyframes sweep { 0%, 55% { transform: translateX(-130%) skewX(-18deg); } 85%, 100% { transform: translateX(260%) skewX(-18deg); } }
+@keyframes ring { to { --spin: 360deg; } }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes wave { to { transform: translate3d(-50%, 0, 0); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } }
+@keyframes sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes halo { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--leaf) 45%, transparent), 0 10px 30px -10px color-mix(in srgb, var(--leaf) 60%, transparent); } 50% { box-shadow: 0 0 0 8px transparent, 0 14px 40px -8px color-mix(in srgb, var(--leaf) 75%, transparent); } }
+@layer components {
+  .aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .aurora::before, .aurora::after, .aurora > i { content: ''; position: absolute; border-radius: 50%; filter: blur(56px); will-change: transform; }
+  .aurora::before { width: 46%; aspect-ratio: 1; left: -8%; top: -30%; background: var(--glow-a); animation: drift-a 17s ease-in-out infinite; }
+  .aurora::after { width: 52%; aspect-ratio: 1; right: -10%; top: -20%; background: var(--glow-b); animation: drift-b 21s ease-in-out infinite; }
+  .aurora > i { width: 40%; aspect-ratio: 1; left: 32%; bottom: -46%; background: var(--glow-c); animation: drift-a 25s ease-in-out -8s infinite; }
+  .fade-b { -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+  .float { animation: float 7s ease-in-out infinite; } .float-2 { animation: float 9s ease-in-out -3s infinite; } .sway { transform-origin: 50% 100%; animation: sway 6s ease-in-out infinite; }
+  .sheen { background: linear-gradient(100deg, var(--sheen-1) 20%, var(--sheen-2) 38%, var(--sheen-3) 50%, var(--sheen-2) 62%, var(--sheen-1) 80%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 6s linear infinite; }
+  .shine { position: relative; overflow: hidden; isolation: isolate; }
+  .shine::after { content: ''; position: absolute; inset: -20% auto -20% 0; width: 36%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.34), transparent); animation: sweep 4.2s ease-in-out infinite; pointer-events: none; }
+  .halo { animation: halo 2.8s ease-in-out infinite; }
+  .ring-glow { position: relative; isolation: isolate; }
+  .ring-glow::before { content: ''; position: absolute; inset: -2px; z-index: -1; border-radius: inherit; background: conic-gradient(from var(--spin), transparent 0 20%, var(--glow-hi) 32%, transparent 46% 62%, var(--leaf) 78%, transparent 92%); animation: ring 6s linear infinite; }
+  .marquee { display: flex; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8% 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8% 92%, transparent); }
+  .marquee > * { display: flex; flex: none; min-width: max-content; animation: marquee var(--dur, 42s) linear infinite; } .marquee[data-rev] > * { animation-direction: reverse; } .marquee:hover > *, .marquee:focus-within > * { animation-play-state: paused; }
+  .lift { transition: transform 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out), border-color 0.2s; } .lift:hover { transform: translateY(-5px); border-color: color-mix(in srgb, var(--leaf) 60%, var(--line)); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--leaf) 55%, transparent); }
+  .twinkle { animation: twinkle var(--tw, 3s) ease-in-out var(--td, 0s) infinite; }
+  .rise { animation: rise 0.8s var(--ease-out) both; animation-delay: var(--d, 0s); }
+  .scroll-line { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; transform-origin: 0 50%; background: linear-gradient(90deg, var(--leaf), var(--glow-hi)); animation: grow linear both; animation-timeline: scroll(); }
+  .runline { position: relative; } .runline::after { content: ''; position: absolute; inset: auto 0 -1px 0; height: 2px; background: linear-gradient(90deg, transparent, var(--leaf) 30%, var(--glow-hi) 50%, var(--leaf) 70%, transparent) 0 0 / 200% 100%; animation: sheen 5s linear infinite; }
+  .forest { background: linear-gradient(165deg, #0f5136 0%, #0a3525 46%, #06231a 100%); color: #effbf1; --glow-a: #2fbf7155; --glow-b: #b7f06a3d; --glow-c: #19a08f52; --sheen-1: #d9ffc4; --sheen-2: #7fe7a0; --sheen-3: #ffffff; }
+  .glass { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px) saturate(1.3); }
+  .wave { position: absolute; left: 0; width: 200%; animation: wave 16s linear infinite; } .wave-2 { animation-duration: 24s; animation-direction: reverse; }
+  .barfill { background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%); background-size: 200% 100%; animation: sheen 3.2s linear infinite; }
+}
+html[data-fx='off'] :is(.aurora::before, .aurora::after, .aurora > i, .float, .float-2, .sway, .sheen, .shine::after, .halo, .ring-glow::before, .twinkle, .rise, .runline::after, .wave, .barfill, .marquee > *, .scroll-line, .reveal), html[data-fx='off'] .aurora::before, html[data-fx='off'] .aurora::after, html[data-fx='off'] .shine::after, html[data-fx='off'] .ring-glow::before, html[data-fx='off'] .runline::after { animation: none; }
+html[data-fx='off'] .shine::after, html[data-fx='off'] .twinkle, html[data-fx='off'] .scroll-line { display: none; }
+html[data-fx='off'] .marquee { overflow-x: auto; }
 @media print {
   body { background: #fff; color: #000; } .no-print { display: none !important; } a { text-decoration: none; }
   [data-print] { box-shadow: none !important; border: 0 !important; }

@@ -1,3 +1,4 @@
+import { CountUp, Leaves, Twinkles } from '@/components/fx/fx';
 import { sayEvent } from '@/lib/say';
 import { getT } from '@/lib/locale';
 import Link from 'next/link';
@@ -30,14 +31,14 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
   ];
   return (
     <>
-      <PageHead title={tr('Hôm nay ở ') + ctx.ws.name} sub={queue.length ? queue.filter((q) => q.hot).length + tr(' việc cần phản hồi, ') + d.waitingClient.length + tr(' việc đang chờ khách.') : tr('Không có việc gấp.')} />
+      <section data-theme="dark" className="forest relative mb-6 overflow-hidden rounded-2xl px-5 py-7 [&_header_p]:text-[#d9f2de] [&>header]:relative [&>header]:mb-0 sm:px-8 sm:py-9"><div className="aurora"><i /></div><Leaves n={12} fireflies={16} /><Twinkles n={10} className="text-[#e8ffb0]" /><PageHead title={tr('Hôm nay ở ') + ctx.ws.name} sub={queue.length ? queue.filter((q) => q.hot).length + tr(' việc cần phản hồi, ') + d.waitingClient.length + tr(' việc đang chờ khách.') : tr('Không có việc gấp.')} /></section>
       {showSteps && (
         <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3"><span className="mr-1 font-semibold">{tr('Bắt đầu')}{' '}<span className="font-normal text-muted">{nDone}/{STEPS.length}</span></span>{STEPS.filter(([k]) => !done[k]).slice(0, 4).map(([k, l, h], i) => <LinkButton key={k} size="sm" variant={i ? 'ghost' : 'primary'} href={b + h}>{tr(l)}</LinkButton>)}<span className="flex-1" /><ActionButton action={dismissOnboardingAction.bind(null, slug)} variant="ghost">{tr('Ẩn')}</ActionButton></div>
       )}
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={tr('Cần bạn phản hồi')} value={queue.filter((q) => q.hot).length} tone={queue.some((q) => q.hot) ? 'mark' : undefined} />
-        <Stat label={tr('Đang chờ khách')} value={d.waitingClient.length} sub={d.waitingClient.filter((x) => x.overdue).length ? d.waitingClient.filter((x) => x.overdue).length + tr(' quá hạn duyệt') : undefined} />
-        <Stat label={tr('Dự án đang chạy')} value={d.activeProjects} href={b + '/projects'} />
+        <Stat label={tr('Cần bạn phản hồi')} value={<CountUp value={queue.filter((q) => q.hot).length} />} tone={queue.some((q) => q.hot) ? 'mark' : undefined} />
+        <Stat label={tr('Đang chờ khách')} value={<CountUp value={d.waitingClient.length} />} sub={d.waitingClient.filter((x) => x.overdue).length ? d.waitingClient.filter((x) => x.overdue).length + tr(' quá hạn duyệt') : undefined} />
+        <Stat label={tr('Dự án đang chạy')} value={<CountUp value={d.activeProjects} />} href={b + '/projects'} />
         {d.money ? <Stat label={tr('Còn phải thu')} value={Object.keys(d.money).length ? Object.entries(d.money).map(([c, m]) => <span key={c} className="block text-2xl">{formatMoney(m.due, c)}</span>) : <span className="text-2xl">{formatMoney(0, ctx.ws.currency)}</span>} sub={Object.entries(d.money).filter(([, m]) => m.overdue).map(([c, m]) => formatMoney(m.overdue, c) + tr(' quá hạn')).join(', ') || undefined} tone={Object.values(d.money).some((m) => m.overdue) ? 'bad' : undefined} href={b + '/invoices'} /> : <Stat label={tr('Việc của tôi')} value={d.tasks.length} />}
       </div>
       {d.activeProjects === 0 && ctx.role !== 'member' && has(ctx, 'project.create') && <section className="mb-6 grid items-center gap-6 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-[1.2fr_1fr]"><div className="p-6 sm:p-8"><h2 className="text-2xl">{tr('Xem phòng duyệt hoạt động trong một phút')}</h2><p className="mt-2 max-w-[52ch] text-ink-2">{tr('Tạo một dự án mẫu ngay trong studio của bạn: poster hai phiên bản, góp ý ghim sẵn, video có dòng thời gian. Không tốn dung lượng, không gửi thư cho ai, lưu trữ lúc nào cũng được.')}</p><div className="mt-5"><ActionButton action={sampleAction.bind(null, slug)} variant="mark" size="lg">{tr('Tạo dự án mẫu')}</ActionButton></div></div><div className="relative hidden h-full min-h-56 bg-[#2b2d2f] sm:block"><img src="/art/moctra-poster-v2.jpg" alt="" className="absolute inset-x-8 top-6 rounded-t-md shadow-pop" /><span className="pin absolute top-[42%] left-[40%] grid size-9 place-items-center border-2 border-white bg-[#c8380f] font-bold text-white">1</span></div></section>}

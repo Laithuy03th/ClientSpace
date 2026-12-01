@@ -1498,4 +1498,9 @@ export const EN_STUDIO: Record<string, string> = {
   'Video ngắn mạng xã hội': 'Short social video',
   'Từ kịch bản tới bản dựng cuối, 3 mốc.': 'From script to final cut, 3 milestones.',
   'Wireframe, giao diện, bàn giao.': 'Wireframe, interface, handover.',
+  'Chào ': 'Hello ',
+  'Chọn nơi bạn muốn làm việc.': 'Choose where you want to work.',
+  'Studio của bạn': 'Your studios',
+  'Bạn có lời mời đang chờ': 'You have a pending invitation',
+  'Mở link trong thư mời, hoặc nhờ người mời gửi lại link.': 'Open the link in the invitation, or ask for it again.',
 };

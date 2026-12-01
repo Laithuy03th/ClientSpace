@@ -14,7 +14,7 @@ export interface MailBrand { name: string; accent: string; hideBranding: boolean
 /** What the studio may put on its mail today. A downgrade takes effect here too, not only on the portal. */
 export async function brandFor(ws: { _id: ObjectId; branding: Workspace['branding'] }): Promise<MailBrand> {
   const f = (await computeEntitlements(ws._id)).features;
-  return { name: ws.branding.portalName, accent: f.has('branding') ? ws.branding.accent : '#17181a', hideBranding: ws.branding.hideBranding && f.has('white_label') };
+  return { name: ws.branding.portalName, accent: f.has('branding') ? ws.branding.accent : '#0b7a45', hideBranding: ws.branding.hideBranding && f.has('white_label') };
 }
 export interface Mail { subject: string; heading: string; body: string[]; cta?: { label: string; url: string }; footer?: string }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -53,7 +53,7 @@ export const TEMPLATES = Object.keys(T.vi);
 export function render(template: string, locale: string, data: Record<string, string>, brand?: MailBrand | null) {
   const set = locale === 'en' ? T.en : T.vi;
   const m = (set[template] ?? T.vi[template])(data);
-  const accent = brand && /^#[0-9a-f]{6}$/i.test(brand.accent) ? brand.accent : '#17181a';
+  const accent = brand && /^#[0-9a-f]{6}$/i.test(brand.accent) ? brand.accent : '#0b7a45';
   const name = brand?.name || 'ClientSpace';
   const foot = brand?.hideBranding ? '' : '<p style="margin:24px 0 0;color:#6b7075;font-size:12px">' + (locale === 'en' ? 'Sent with ClientSpace' : 'Gửi bằng ClientSpace') + '</p>';
   const html = '<!doctype html><html lang="' + (locale === 'en' ? 'en' : 'vi') + '"><meta charset="utf-8"><body style="margin:0;background:#eeeff0;font-family:Arial,sans-serif;color:#17181a"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-weight:700;margin:0 0 16px">' + esc(name) + '</p><div style="background:#fff;border-radius:12px;padding:28px;border-top:4px solid ' + accent + '"><h1 style="font-size:20px;margin:0 0 12px">' + esc(m.heading) + '</h1>' + m.body.map((p) => '<p style="line-height:1.6;margin:0 0 12px">' + esc(p) + '</p>').join('') + (m.cta ? '<p style="margin:20px 0 0"><a href="' + esc(m.cta.url) + '" style="display:inline-block;background:' + accent + ';color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">' + esc(m.cta.label) + '</a></p>' : '') + '</div>' + foot + '</div></body></html>';
