@@ -27,6 +27,8 @@ services:
       - { key: GOOGLE_CLIENT_ID, sync: false }
       - { key: GOOGLE_CLIENT_SECRET, sync: false }
       - { key: MEDIA_PROVIDER, value: cloudinary }
+      - { key: CLOUDINARY_FOLDER, value: clientspace/prod }
+      - { key: CLOUDINARY_FOLDER_MODE, value: dynamic }
       - { key: CLOUDINARY_CLOUD_NAME, sync: false }
       - { key: CLOUDINARY_API_KEY, sync: false }
       - { key: CLOUDINARY_API_SECRET, sync: false }

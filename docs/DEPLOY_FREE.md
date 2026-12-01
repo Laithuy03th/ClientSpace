@@ -18,7 +18,7 @@
 ## 2. Cloudinary
 
 1. Tạo tài khoản, ghi cloud name, API key, API secret.
-2. Điền vào `.env` trên máy mình, chạy `npm run spike:cloudinary`.
+2. Điền vào `.env` trên máy mình cùng `CLOUDINARY_FOLDER` (dev: `clientspace/dev`) và `CLOUDINARY_FOLDER_MODE` (khớp Settings → Upload → Folder mode), chạy `npm run spike:cloudinary`. Spike so folder mode với tài khoản và xác nhận tệp nằm đúng thư mục. Đạt hết thì đặt `MEDIA_PROVIDER=cloudinary`.
 3. Có dòng FAIL thì **dừng**: chưa bật tải tệp của khách.
 4. Ghi ngày và kết quả vào COST_AND_LIMITS.md.
 

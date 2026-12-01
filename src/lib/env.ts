@@ -25,7 +25,9 @@ const schema = z.object({
   AUTH_PASSWORD_ENABLED: bool,
   MEDIA_PROVIDER: z.enum(['cloudinary', 'local']).default('cloudinary'),
   CLOUDINARY_CLOUD_NAME: opt, CLOUDINARY_API_KEY: opt, CLOUDINARY_API_SECRET: opt,
-  CLOUDINARY_FOLDER: z.string().default('clientspace'),
+  CLOUDINARY_FOLDER: z.string().default('clientspace').transform((v) => v.trim().split('/').map((s) => s.trim()).filter(Boolean).join('/')).refine((v) => v && !/[?&#%<>]/.test(v) && !v.includes('..'), 'must be a folder path like clientspace/dev'),
+  // dynamic = folder is the asset_folder parameter; fixed = folder is the public_id path. Must match the account (spike:cloudinary checks it).
+  CLOUDINARY_FOLDER_MODE: z.enum(['dynamic', 'fixed']).default('dynamic'),
   MEDIA_GRANT_TTL_SECONDS: num(600),
   MEDIA_MAX_IMAGE_BYTES: num(10 * 1024 * 1024),
   MEDIA_MAX_VIDEO_BYTES: num(50 * 1024 * 1024),

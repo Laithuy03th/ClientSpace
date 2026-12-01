@@ -164,13 +164,15 @@ export const cloud: MediaProvider = {
   id: 'cloudinary', get cloud() { return env().CLOUDINARY_CLOUD_NAME ?? ''; },
   uploadTarget(publicId, kind, _max, folder) {
     const c = cld(), e = env();
-    const params: Record<string, string | number> = { timestamp: Math.floor(Date.now() / 1000), public_id: publicId, asset_folder: folder, type: 'authenticated', overwrite: 'false', allowed_formats: FORMATS[kind].join(',') };
+    // publicId already starts with `folder`, which is what places it in fixed mode. In dynamic mode that path means nothing to the Media Library: asset_folder decides.
+    const place: Record<string, string> = e.CLOUDINARY_FOLDER_MODE === 'dynamic' ? { asset_folder: folder } : {};
+    const params: Record<string, string | number> = { timestamp: Math.floor(Date.now() / 1000), public_id: publicId, ...place, type: 'authenticated', overwrite: 'false', allowed_formats: FORMATS[kind].join(',') };
     const signature = c.utils.api_sign_request(params, e.CLOUDINARY_API_SECRET!);
     return { url: 'https://api.cloudinary.com/v1_1/' + e.CLOUDINARY_CLOUD_NAME + '/' + kind + '/upload', chunkSize: 6 * 1024 * 1024, fields: { ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])), api_key: e.CLOUDINARY_API_KEY!, signature } };
   },
   async inspect(publicId, kind) {
     try {
-      const r: any = await cld().api.resource(publicId, { resource_type: kind, type: 'authenticated', media_metadata: false });
+      const r: any = await cld().api.resource(publicId, { resource_type: kind, type: 'authenticated', media_metadata: true }); // without it the API omits duration and etag
       const format = String(r.format ?? path.extname(publicId).slice(1)).toLowerCase();
       return { bytes: r.bytes, format, mime: MIME[format] ?? 'application/octet-stream', width: r.width, height: r.height, durationMs: r.duration ? Math.round(r.duration * 1000) : undefined, providerAssetId: r.asset_id, version: String(r.version), checksum: r.etag };
     } catch (e: any) {

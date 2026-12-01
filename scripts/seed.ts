@@ -16,6 +16,9 @@ import { addDays } from '../src/lib/time';
 (env() as { EMAIL_PROVIDER: string }).EMAIL_PROVIDER = 'none';
 
 if (env().APP_ENV === 'production') { console.error('Seed is refused when APP_ENV=production.'); process.exit(1); }
+// --reset drops the whole database: only ever on this machine, whatever .env points at.
+const local = env().MONGODB_URI.startsWith('mongodb://') && env().MONGODB_URI.slice(10).split(/[/?]/)[0].split('@').pop()!.split(',').every((h) => ['127.0.0.1', 'localhost'].includes(h.split(':')[0]));
+if (process.argv.includes('--reset') && !local) { console.error('Seed --reset is refused: MONGODB_URI is not a local database.'); process.exit(1); }
 const d = await db();
 if (process.argv.includes('--reset')) { await d.dropDatabase(); console.log('dropped ' + d.databaseName); }
 await migrate(d, { log: console.log });

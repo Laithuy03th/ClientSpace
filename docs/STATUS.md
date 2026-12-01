@@ -1,6 +1,6 @@
 # STATUS
 
-Cập nhật: 01/12/2026. Chưa deploy, chưa push, chưa dùng tài khoản thật nào.
+Cập nhật: 01/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary chờ cloud name.
 
 ## Tổng quan 266 yêu cầu
 
@@ -33,7 +33,8 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 | SMTP với máy chủ local thật (đăng nhập, thư, trả về, TLS) | pass |
 | SMTP với nhà cung cấp thật | **not run** |
 | Cloudinary spike | **not run** |
-| MongoDB Atlas, Render, pipeline GitLab | **not run** |
+| MongoDB Atlas 8.0 (dev, `clientspace_dev`): kết nối, migration, index | pass |
+| Sao lưu/khôi phục trên Atlas, Render, pipeline GitLab | **not run** |
 | Safari iOS, Android thật, trình đọc màn hình | **not run** |
 
 ## Bổ sung theo yêu cầu ngày 01/12/2026
@@ -44,7 +45,8 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 
 ## Cần chủ dự án
 
-1. Điền `.env`: `GOOGLE_*`, `SMTP_*` + `EMAIL_FROM`, `CLOUDINARY_*`, `MONGODB_URI` của Atlas. Không gửi vào chat, không commit.
+1. Điền `.env`: `CLOUDINARY_CLOUD_NAME` (key, secret, thư mục đã có), `GOOGLE_*`, `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit. Spike đạt rồi mới đổi `MEDIA_PROVIDER=cloudinary`.
+   Repo GitHub `origin` đang public: đổi private trước khi push. `.env` trỏ Atlas, nhưng `e2e-up.sh` luôn dùng DB local và `seed --reset` từ chối DB không phải local.
 2. Sau khi điền: `npm run mail:test -- <địa chỉ của bạn>`, `npm run spike:cloudinary`, thử nút Google.
 3. Quyết định: giá, điều khoản, thời hạn lưu dữ liệu (SEC-10), và khi nào được deploy.
 
