@@ -24,7 +24,9 @@ import { addClient, boot, cctx, code, col, key, mctx, mkProject, mkReview, mkStu
 import * as AI from '@/modules/ai/service';
 import { addCredits } from '@/modules/time/service';
 import { saveDraft, saveService, submitRequest, transition } from '@/modules/requests/service';
-import { createThread } from '@/modules/proofing/review';
+import { createThread, decide, requestReview } from '@/modules/proofing/review';
+import { personalExport } from '@/modules/auth/service';
+import { eraseContact, revokeContact } from '@/modules/clients/service';
 import { dropPush, pushHostOk, PUSH_TEXT, savePush, sendPush } from '@/modules/notifications/push';
 import { notify } from '@/modules/ops/events';
 import { HANDLERS } from '@/modules/ops/handlers';
@@ -82,6 +84,27 @@ describe('COM-10 web push', () => {
     await savePush(await userOf(other._id), sub); expect((await userOf(c.user._id)).push).toEqual([]);
     expect(await sendPush(await userOf(other._id), async () => { throw Object.assign(new Error('gone'), { statusCode: 410 }); })).toEqual({ sent: 0, failed: 0 }); expect((await userOf(other._id)).push).toEqual([]);
     await savePush(await userOf(other._id), sub); await dropPush(other._id, sub.endpoint); expect((await userOf(other._id)).push).toEqual([]);
+  });
+});
+
+describe('SEC-11 data by scope', () => {
+  it('personal export holds only this person and no credential; erasing a contact keeps the signed decision', async () => {
+    const A = await mkStudio('Ex'), r = await mkReview(A.ctx);
+    await requestReview(r.ctx, { deliverableId: r.did, versionNumber: 1, reviewers: [String(r.client.contact._id)], policy: 'any', namedId: null, dueAt: null, message: '' } as any);
+    const cyc = (await (await col('reviewCycles')).findOne({ deliverableId: oid(r.did), active: true }))!;
+    await decide(r.client.ctx, { cycleId: String(cyc._id), versionNumber: 1, decision: 'approve', note: 'ok', accept: true, opKey: key() });
+    await createThread(A.ctx, { deliverableId: r.did, versionNumber: 1, anchor: { type: 'general' }, body: 'CỦA STUDIO', visibility: 'internal', opKey: key() }).catch(() => null);
+    const u = await userOf(r.client.user._id), d = JSON.stringify(await personalExport(u));
+    expect(d).toContain(u.email); expect(d).toContain('approve'); expect(d).not.toContain('CỦA STUDIO'); expect(d).not.toMatch(/passwordHash|secretEnc|argon2|tokenHash/); expect(d).not.toContain(A.owner.email);
+    const id = String(r.client.contact._id);
+    expect(await code(eraseContact(r.ctx, { id }))).toBe('CONFLICT');
+    const B = await mkStudio('Ex2'); expect(await code(eraseContact(B.ctx, { id }))).toBe('NOT_FOUND');
+    await revokeContact(r.ctx, { id }); await eraseContact(r.ctx, { id });
+    const c = (await (await col('clientContacts')).findOne({ _id: r.client.contact._id }))!;
+    expect([c.name, c.phone, c.userId]).toEqual(['Liên hệ đã xoá', '', null]); expect(c.email).not.toContain(u.email);
+    expect((await (await col('invitations')).find({ contactId: c._id }).toArray()).some((i) => i.email === u.email)).toBe(false);
+    expect(JSON.stringify((await (await col('reviewDecisions')).findOne({ cycleId: cyc._id }))!.snapshot)).toContain(u.name);
+    expect((await userOf(u._id)).email).toBe(u.email); // the person's own account is theirs, not the studio's to delete
   });
 });
 

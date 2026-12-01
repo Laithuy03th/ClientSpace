@@ -36,13 +36,13 @@ export function Thread({ t: th, who, on, onSelect, after, room, studio }: { t: R
       <button type="button" onClick={() => onSelect(th.id)} className="flex w-full items-start gap-3 px-3 pt-3 text-left" aria-expanded={on}>
         <span className={cx('pin grid size-7 flex-none place-items-center text-sm font-bold text-white', inner ? 'bg-[#6a3fc4]' : th.status === 'resolved' ? 'bg-[#0f7048]' : 'bg-[#c8380f]')}>{th.status === 'resolved' ? <Check size={14} strokeWidth={3} /> : th.number}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{th.author}</span><time className="text-sm text-muted" dateTime={th.at} title={fmtDateTime(th.at, tz, locale)}>{relative(th.at, locale)}</time>{label && <span className="num rounded bg-sunken px-1.5 text-xs">{label}</span>}{inner && <Badge tone="inner" icon={<Lock size={11} />}>{t('Nội bộ')}</Badge>}{th.important && <Badge tone="warn" icon={<Flag size={11} />}>{t('Quan trọng')}</Badge>}{th.status === 'resolved' && <Badge tone="ok" icon={<Check size={11} />}>{t('Đã xử lý')}</Badge>}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{th.author}</span><time suppressHydrationWarning className="text-sm text-muted" dateTime={th.at} title={fmtDateTime(th.at, tz, locale)}>{relative(th.at, locale)}</time>{label && <span className="num rounded bg-sunken px-1.5 text-xs">{label}</span>}{inner && <Badge tone="inner" icon={<Lock size={11} />}>{t('Nội bộ')}</Badge>}{th.important && <Badge tone="warn" icon={<Flag size={11} />}>{t('Quan trọng')}</Badge>}{th.status === 'resolved' && <Badge tone="ok" icon={<Check size={11} />}>{t('Đã xử lý')}</Badge>}</span>
         </span>
       </button>
       <div className="px-3 pb-3 pl-[3.25rem]">
         {th.comments.map((c, i) => (
           <div key={c.id} className={cx(i > 0 && 'mt-3 border-t border-line pt-2')}>
-            {i > 0 && <p className="text-sm"><span className="font-semibold">{c.author}</span> <time className="text-muted" dateTime={c.at}>{relative(c.at, locale)}</time></p>}
+            {i > 0 && <p className="text-sm"><span className="font-semibold">{c.author}</span> <time suppressHydrationWarning className="text-muted" dateTime={c.at}>{relative(c.at, locale)}</time></p>}
             {c.deleted ? <p className="text-sm text-muted italic">{t('Bình luận đã xoá')}</p> : edit === c.id ? (
               <div className="mt-1"><textarea aria-label={t('Sửa bình luận')} className="field" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} /><div className="mt-1.5 flex gap-2"><button type="button" className={btn('primary', 'sm')} disabled={pending || !draft.trim()} onClick={() => run(editCommentAction, { commentId: c.id, body: draft }, () => setEdit(null))}>{t('Lưu')}</button><button type="button" className={btn('ghost', 'sm')} onClick={() => setEdit(null)}>{t('Huỷ')}</button></div></div>
             ) : (

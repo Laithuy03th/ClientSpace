@@ -1,19 +1,6 @@
 {
- "at": "2026-11-30T14:23:28.659Z",
- "views": 366,
- "bad": [
-  "admin@clientspace.test 390 /admin → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/billing → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/billing?tab=ledger → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/workspaces → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/users → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/plans → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/jobs → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/providers → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/support → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/growth → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/system → OVERFLOW 31",
-  "admin@clientspace.test 390 /admin/audit → OVERFLOW 31"
- ],
+ "at": "2026-12-01T00:11:50.601Z",
+ "views": 36,
+ "bad": [],
  "axe": []
 }

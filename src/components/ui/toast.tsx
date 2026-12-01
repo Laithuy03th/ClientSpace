@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { cx } from './display';
+import { useT } from '../i18n-client';
 
 type T = { id: number; tone: 'ok' | 'bad' | 'info'; text: string; sub?: string; action?: { label: string; run: () => void } };
 let push: ((t: Omit<T, 'id'>) => void) | null = null;
@@ -12,18 +13,18 @@ export const toast = {
 };
 let seq = 0;
 export function Toaster() {
-  const [list, set] = useState<T[]>([]);
+  const t = useT(), [list, set] = useState<T[]>([]);
   useEffect(() => {
     push = (t) => { const id = ++seq; set((l) => [...l.slice(-2), { ...t, id }]); setTimeout(() => set((l) => l.filter((x) => x.id !== id)), t.tone === 'bad' ? 9000 : t.action ? 8000 : 4500); };
     return () => { push = null; };
   }, []);
   return (
-    <div role="region" aria-label="Thông báo" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[90] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end sm:px-6">
-      {list.map((t) => (
-        <div key={t.id} role={t.tone === 'bad' ? 'alert' : 'status'} className="animate-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg bg-ink px-4 py-3 text-on-ink shadow-pop">
-          {t.tone === 'bad' ? <AlertTriangle size={18} className="mt-0.5 flex-none text-[#ff9bb4] dark:text-bad" /> : <Check size={18} className={cx('mt-0.5 flex-none', t.tone === 'ok' ? 'text-[#6fdba8] dark:text-ok' : '')} />}
-          <div className="min-w-0 flex-1"><p className="font-medium">{t.text}</p>{t.sub && <p className="text-sm opacity-75">{t.sub}</p>}{t.action && <button className="mt-1 font-semibold underline underline-offset-4" onClick={() => { t.action!.run(); set((l) => l.filter((x) => x.id !== t.id)); }}>{t.action.label}</button>}</div>
-          <button aria-label="Đóng thông báo" className="-m-1 p-1 opacity-70 hover:opacity-100" onClick={() => set((l) => l.filter((x) => x.id !== t.id))}><X size={16} /></button>
+    <div role="region" aria-label={t('Thông báo')} aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[90] flex flex-col items-center gap-2 px-4 sm:bottom-6 sm:items-end sm:px-6">
+      {list.map((x) => (
+        <div key={x.id} role={x.tone === 'bad' ? 'alert' : 'status'} className="animate-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg bg-ink px-4 py-3 text-on-ink shadow-pop">
+          {x.tone === 'bad' ? <AlertTriangle size={18} className="mt-0.5 flex-none text-[#ff9bb4] dark:text-bad" /> : <Check size={18} className={cx('mt-0.5 flex-none', x.tone === 'ok' ? 'text-[#6fdba8] dark:text-ok' : '')} />}
+          <div className="min-w-0 flex-1"><p className="font-medium">{x.text}</p>{x.sub && <p className="text-sm opacity-75">{x.sub}</p>}{x.action && <button className="mt-1 font-semibold underline underline-offset-4" onClick={() => { x.action!.run(); set((l) => l.filter((y) => y.id !== x.id)); }}>{x.action.label}</button>}</div>
+          <button aria-label={t('Đóng thông báo')} className="-m-1 p-1 opacity-70 hover:opacity-100" onClick={() => set((l) => l.filter((y) => y.id !== x.id))}><X size={16} /></button>
         </div>
       ))}
     </div>

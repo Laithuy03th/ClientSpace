@@ -47,6 +47,7 @@ export const updateOrgAction = memberAction(C.orgInput.extend({ id: V.id }), asy
 export const archiveOrgAction = memberAction(z.object({ id: V.id, restore: V.bool }), async function archiveOrg(ctx, i) { await C.archiveOrg(ctx, i); return { message: i.restore ? 'Đã khôi phục' : 'Đã lưu trữ khách hàng' }; });
 export const addContactAction = memberAction(C.contactInput, async function addContact(ctx, i) { await C.addContact(ctx, i); return { message: 'Đã thêm liên hệ' }; });
 export const updateContactAction = memberAction(C.contactUpdate, async function updateContact(ctx, i) { await C.updateContact(ctx, i); return { message: 'Đã lưu liên hệ' }; });
+export const eraseContactAction = memberAction(one, async function eraseContact(ctx, i) { await C.eraseContact(ctx, i); return { message: 'Đã xoá thông tin liên hệ' }; }, { fresh: true });
 export const revokeContactAction = memberAction(one, async function revokeContact(ctx, i) { await C.revokeContact(ctx, i); return { message: 'Đã thu hồi quyền truy cập' }; });
 export const inviteContactAction = memberAction(C.clientInviteInput, async function inviteContact(ctx, i) { const r = await C.inviteContact(ctx, i); return { message: mailNote(r.mail), data: { url: r.url } }; });
 export const accessAction = memberAction(C.accessInput, async function access(ctx, i) { await C.setAccess(ctx, i); return { message: i.remove ? 'Đã gỡ quyền' : 'Đã cập nhật quyền' }; });

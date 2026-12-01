@@ -96,6 +96,19 @@ export async function revokeContact(ctx: MemberCtx, i: { id: string }) {
     await auditCtx(ctx, 'contact.revoked', i.id, {}, s);
   });
 }
+/** Erases the person from the studio's address book. Signed-off decisions keep their own snapshot: they are business records. */
+export async function eraseContact(ctx: MemberCtx, i: { id: string }) {
+  need(ctx, 'client.manage');
+  const C = await col('clientContacts'), c = (await C.findOne({ _id: oid(i.id), workspaceId: ctx.ws._id })) ?? fail('NOT_FOUND');
+  if (!['revoked', 'none'].includes(c.status)) fail('CONFLICT', 'Hãy thu hồi quyền của liên hệ này trước.');
+  await tx(async (s) => {
+    await C.updateOne({ _id: c._id, status: c.status }, { $set: { name: 'Liên hệ đã xoá', email: 'erased+' + String(c._id) + '@invalid', phone: '', title: '', userId: null, status: 'revoked', billing: false, canInvite: false, updatedAt: new Date() } }, { session: s });
+    await (await col('clientAccess')).deleteMany({ workspaceId: ctx.ws._id, contactId: c._id }, { session: s });
+    await (await col('invitations')).updateMany({ workspaceId: ctx.ws._id, contactId: c._id }, { $set: { email: 'erased@invalid' } }, { session: s });
+    await (await col('invitations')).updateMany({ workspaceId: ctx.ws._id, contactId: c._id, status: 'pending' }, { $set: { status: 'revoked' } }, { session: s });
+    await auditCtx(ctx, 'contact.erased', i.id, {}, s);
+  });
+}
 async function createClientInvite(ws: Workspace, by: User, contact: ClientContact, projectIds: ObjectId[], roles: AccessRole[]) {
   await rateLimit('invite', String(ws._id), 40, 3_600_000);
   const token = randomToken(32), expiresAt = new Date(Date.now() + ws.policies.linkTtlDays * 86_400_000);

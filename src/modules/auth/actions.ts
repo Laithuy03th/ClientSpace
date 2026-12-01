@@ -99,6 +99,7 @@ export const deletionAction = userAction(z.object({ cancel: V.bool }), async fun
   await A.requestDeletion(a.user);
   return { message: 'Đã ghi nhận. Tài khoản bị xoá sau 14 ngày nếu bạn không huỷ.' };
 });
+export const exportMeAction = userAction(z.object({}), async function exportMe(a) { return { data: await A.personalExport(a.user) }; }, { fresh: true, limit: [5, 3_600_000], noRevalidate: true });
 export const calendarTokenAction = userAction(z.object({}), async function calendarToken(a) { await (await col('users')).updateOne({ _id: a.user._id }, { $set: { calToken: randomToken(24) } }); return { message: 'Đã tạo link lịch mới. Link cũ ngừng hoạt động.' }; });
 export const readAction = userAction(z.object({ id: V.optId }), async function read(a, i) { await (await col('notifications')).updateMany({ userId: a.user._id, readAt: null, ...(i.id ? { _id: oid(i.id) } : {}) }, { $set: { readAt: new Date() } }); }, { noRevalidate: true });
 export const pushOnAction = userAction(pushInput, async function pushOn(a, i) { await savePush(a.user, i); }, { noRevalidate: true });

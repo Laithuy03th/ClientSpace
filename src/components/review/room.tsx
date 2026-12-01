@@ -136,7 +136,7 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
       <div className="flex-none border-t border-line bg-surface lg:hidden">
         <div className={cx('flex flex-col overflow-hidden transition-[height] duration-200 ease-out', sheet ? 'h-[52dvh]' : 'h-0')}>{sheet && !wide && panel}</div>
         <div className="flex items-center gap-2 border-t border-line p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <button type="button" aria-expanded={sheet} className={btn('ghost', 'lg', 'flex-none px-3')} onClick={() => setSheet((s) => !s)}>{sheet ? <ChevronDown size={18} /> : <ChevronUp size={18} />}{t('Góp ý')}{openN ? <span className="pin grid min-w-5 place-items-center bg-mark px-1.5 text-xs text-on-mark">{openN}</span> : null}</button>
+          <button type="button" aria-expanded={sheet} className={btn('ghost', 'lg', 'flex-none gap-1.5 px-2')} onClick={() => setSheet((s) => !s)}>{sheet ? <ChevronDown size={18} /> : <ChevronUp size={18} />}{t('Góp ý')}{openN ? <span className="pin grid min-w-5 place-items-center bg-mark px-1.5 text-xs text-on-mark">{openN}</span> : null}</button>
           {room.kind === 'client' && canDecide && !draft ? <DecisionButtons room={room} slug={slug} big onDone={(d) => { if (d?.status === 'approved') { setStamp(true); setTimeout(() => setStamp(false), 2600); } setSheet(true); setTab('review'); void refresh(); router.refresh(); }} />
             : room.canComment && v && !draft && <button type="button" className={btn('mark', 'lg', 'flex-1')} onClick={() => { if (isVideo) start({ type: 'time', tMs: vid.current?.now() ?? 0 }); else { setTool('pin'); setSheet(false); } }}><MessageSquarePlus size={18} />{isVideo ? t('Góp ý tại đây') : t('Thêm góp ý')}</button>}
         </div>

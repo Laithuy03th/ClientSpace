@@ -233,6 +233,21 @@ export async function requestDeletion(u: User) {
   await audit({ scope: 'user', actorId: u._id, actorName: u.name, action: 'user.deletion_requested', target: String(u._id) });
   return at;
 }
+/** Everything keyed to this person across workspaces, without other people's data and without any credential. */
+export async function personalExport(u: User) {
+  const w = { userId: u._id }, ws = async (ids: ObjectId[]) => new Map((await (await col('workspaces')).find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray()).map((x) => [String(x._id), x.name]));
+  const members = await (await col('memberships')).find(w).toArray(), contacts = await (await col('clientContacts')).find(w).toArray(), names = await ws([...members, ...contacts].map((m) => m.workspaceId));
+  const comments = await (await col('comments')).find({ 'author.userId': u._id }, { projection: { body: 1, createdAt: 1, workspaceId: 1 } }).sort({ createdAt: -1 }).limit(5000).toArray();
+  const decisions = await (await col('reviewDecisions')).find(w, { projection: { decision: 1, note: 1, createdAt: 1 } }).limit(5000).toArray();
+  const times = await (await col('timeEntries')).find(w, { projection: { startedAt: 1, endedAt: 1, note: 1 } }).limit(5000).toArray();
+  await audit({ scope: 'user', actorId: u._id, actorName: u.name, action: 'user.data_exported', target: String(u._id) });
+  return {
+    schema: 1, at: new Date().toISOString(), profile: { name: u.name, email: u.email, locale: u.locale, timezone: u.timezone, createdAt: u.createdAt, consents: u.consents ?? [], preferences: u.prefs ?? null },
+    signIn: (await (await col('authAccounts')).find(w).toArray()).map((a) => ({ provider: a.provider, email: a.email })), sessions: (await (await col('sessions')).find(w).toArray()).map((x) => ({ device: x.ua, createdAt: x.createdAt, lastSeenAt: x.lastSeenAt })),
+    memberships: members.map((m) => ({ workspace: names.get(String(m.workspaceId)) ?? '', role: m.role, status: m.status })), clientOf: contacts.map((c) => ({ studio: names.get(String(c.workspaceId)) ?? '', name: c.name, email: c.email, phone: c.phone ?? '', status: c.status })),
+    comments: comments.map((c) => ({ at: c.createdAt, text: c.body })), decisions: decisions.map((d) => ({ at: d.createdAt, decision: d.decision, note: d.note })), time: times.map((x: any) => ({ from: x.startedAt, to: x.endedAt, note: x.note })),
+  };
+}
 export async function cancelDeletion(u: User) {
   await (await col('users')).updateOne({ _id: u._id, status: 'deletion_requested' }, { $set: { status: 'active', deletionAt: null } });
 }
@@ -244,7 +259,7 @@ export async function anonymize(userId: ObjectId) {
   if (await (await col('workspaces')).countDocuments({ ownerId: userId, status: { $ne: 'closed' } })) return false;
   await tx(async (s) => {
     const o = { session: s };
-    await users.updateOne({ _id: userId }, { $set: { email: 'deleted+' + String(userId) + '@invalid', name: 'Người dùng đã xoá', emailVerifiedAt: null, passwordHash: null, mfa: null, avatarAssetId: null, status: 'anonymized', consents: [], updatedAt: new Date() }, $unset: { utm: '', calToken: '', prefs: '' } }, o);
+    await users.updateOne({ _id: userId }, { $set: { email: 'deleted+' + String(userId) + '@invalid', name: 'Người dùng đã xoá', emailVerifiedAt: null, passwordHash: null, mfa: null, avatarAssetId: null, status: 'anonymized', consents: [], updatedAt: new Date() }, $unset: { push: '', utm: '', calToken: '', prefs: '' } }, o);
     await (await col('authAccounts')).deleteMany({ userId }, o);
     await (await col('sessions')).deleteMany({ userId }, o);
     await (await col('recoveryCodes')).deleteMany({ userId }, o);

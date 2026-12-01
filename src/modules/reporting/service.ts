@@ -1,4 +1,6 @@
 import 'server-only';
+import { formatMoney } from '@/lib/money';
+import { translator } from '@/lib/i18n';
 import { z } from 'zod';
 import { col, eq, ObjectId, oid } from '@/lib/db';
 import { fail } from '@/lib/errors';
@@ -42,10 +44,10 @@ export async function studioDashboard(ctx: MemberCtx) {
     money: has(ctx, 'finance.read') ? byCur : null, pendingPayments: pend, activeProjects: ps.filter((p) => ['active', 'waiting_client'].includes(p.status)).length,
   };
 }
-export interface Todo { kind: 'review' | 'quote' | 'change' | 'invoice' | 'info' | 'onboarding' | 'feedback'; title: string; sub: string; href: string; at: Date; dueAt: Date | null; overdue: boolean; assetId?: string | null }
+export interface Todo { kind: 'review' | 'quote' | 'change' | 'invoice' | 'info' | 'onboarding' | 'feedback'; title: string; sub: string; href: string; at: Date; dueAt: Date | null; overdue: boolean; assetId?: string | null; amount?: string }
 /** "What do I need to do next?" for a client, ordered by urgency. */
 export async function clientTodos(ctx: ClientCtx): Promise<Todo[]> {
-  const base = '/p/' + ctx.ws.slug, now = new Date(), ids = await scopedProjectIds(ctx), w = { workspaceId: ctx.ws._id };
+  const t = translator(ctx.user.locale), money = (n: number, c: string) => formatMoney(n, c, ctx.user.locale), base = '/p/' + ctx.ws.slug, now = new Date(), ids = await scopedProjectIds(ctx), w = { workspaceId: ctx.ws._id };
   const [cyc, quotes, crs, inv, reqs, projects] = await Promise.all([
     (await col('reviewCycles')).find({ ...w, projectId: { $in: ids }, active: true, 'reviewers.userId': ctx.user._id }).limit(30).toArray(),
     (await col('quotes')).find({ ...w, orgId: { $in: ctx.billingOrgIds }, status: 'sent' }).limit(20).toArray(),
@@ -59,12 +61,12 @@ export async function clientTodos(ctx: ClientCtx): Promise<Todo[]> {
   const ds = await (await col('deliverables')).find({ _id: { $in: open.map((c) => c.deliverableId) } }).toArray(), vs = await (await col('assetVersions')).find({ _id: { $in: open.map((c) => c.versionId) } }).toArray();
   const P = (id: ObjectId) => projects.find((p) => eq(p._id, id))?.name ?? '';
   const out: Todo[] = [
-    ...open.map((c) => ({ kind: 'review' as const, title: (ds.find((d) => eq(d._id, c.deliverableId))?.title ?? '') + ' · bản v' + c.versionNumber, sub: P(c.projectId), href: base + '/projects/' + c.projectId + '/d/' + c.deliverableId + '?v=' + c.versionNumber, at: c.createdAt, dueAt: c.dueAt ?? null, overdue: !!c.dueAt && c.dueAt < now, assetId: String(vs.find((v) => eq(v._id, c.versionId))?.assetId ?? '') || null })),
-    ...quotes.filter((q) => !q.validUntil || q.validUntil > now).map((q) => ({ kind: 'quote' as const, title: q.title, sub: 'Báo giá #' + q.number, href: base + '/quotes/' + q._id, at: q.sentAt ?? q.createdAt, dueAt: q.validUntil ?? null, overdue: false })),
-    ...crs.filter((c) => (c.amountMinor > 0 ? ctx.billingOrgIds.some((o) => eq(o, c.orgId)) : ctx.access.get(String(c.projectId))?.roles.has('approve'))).map((c) => ({ kind: 'change' as const, title: c.title, sub: P(c.projectId), href: base + '/projects/' + c.projectId + '/changes', at: c.updatedAt, dueAt: null, overdue: false })),
-    ...inv.filter((v) => balance(v) > 0).map((v) => ({ kind: 'invoice' as const, title: v.title, sub: v.number, href: base + '/invoices/' + v._id, at: v.issuedAt ?? v.createdAt, dueAt: v.dueAt ?? null, overdue: invState(v) === 'overdue' })),
+    ...open.map((c) => ({ kind: 'review' as const, title: (ds.find((d) => eq(d._id, c.deliverableId))?.title ?? '') + ' · v' + c.versionNumber, sub: P(c.projectId), href: base + '/projects/' + c.projectId + '/d/' + c.deliverableId + '?v=' + c.versionNumber, at: c.createdAt, dueAt: c.dueAt ?? null, overdue: !!c.dueAt && c.dueAt < now, assetId: String(vs.find((v) => eq(v._id, c.versionId))?.assetId ?? '') || null })),
+    ...quotes.filter((q) => !q.validUntil || q.validUntil > now).map((q) => ({ kind: 'quote' as const, title: q.title, sub: t('Báo giá') + ' #' + q.number, amount: money(q.totals.totalMinor, q.currency), href: base + '/quotes/' + q._id, at: q.sentAt ?? q.createdAt, dueAt: q.validUntil ?? null, overdue: false })),
+    ...crs.filter((c) => (c.amountMinor > 0 ? ctx.billingOrgIds.some((o) => eq(o, c.orgId)) : ctx.access.get(String(c.projectId))?.roles.has('approve'))).map((c) => ({ kind: 'change' as const, title: c.title, sub: P(c.projectId), amount: c.amountMinor > 0 ? money(c.amountMinor, c.currency) : undefined, href: base + '/projects/' + c.projectId + '/changes', at: c.updatedAt, dueAt: null, overdue: false })),
+    ...inv.filter((v) => balance(v) > 0).map((v) => ({ kind: 'invoice' as const, title: v.title, sub: v.number, amount: money(balance(v), v.currency), href: base + '/invoices/' + v._id, at: v.issuedAt ?? v.createdAt, dueAt: v.dueAt ?? null, overdue: invState(v) === 'overdue' })),
     ...reqs.map((r) => ({ kind: 'info' as const, title: r.title, sub: r.decisionReason ?? '', href: base + '/requests/' + r._id, at: r.updatedAt, dueAt: null, overdue: false })),
-    ...projects.filter((p) => p.status === 'planned' && p.checklist.some((c) => c.client && !c.done)).map((p) => ({ kind: 'onboarding' as const, title: p.name, sub: 'Còn ' + p.checklist.filter((c) => c.client && !c.done).length + ' mục chuẩn bị', href: base + '/projects/' + p._id, at: new Date(0), dueAt: null, overdue: false })),
+    ...projects.filter((p) => p.status === 'planned' && p.checklist.some((c) => c.client && !c.done)).map((p) => ({ kind: 'onboarding' as const, title: p.name, sub: t('Còn {n} mục chuẩn bị', { n: p.checklist.filter((c) => c.client && !c.done).length }), href: base + '/projects/' + p._id, at: new Date(0), dueAt: null, overdue: false })),
   ];
   return out.sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.dueAt ? +a.dueAt : 9e15) - (b.dueAt ? +b.dueAt : 9e15) || +b.at - +a.at);
 }

@@ -287,7 +287,7 @@ describe('T29 time, retainers, credits', () => {
   });
   it('retainer spends atomically, never negative, rolls once; credits expire what is left', async () => {
     const A = await mkStudio('Re'), p = await mkProject(A.ctx), o = p.o;
-    await createRetainer(o, { orgId: String(p.orgId), projectId: null, name: 'R', unit: 'credit', quota: '10', rolloverCap: '3', allowNegative: false, start: '2026-11-01', opKey: key() });
+    await createRetainer(o, { orgId: String(p.orgId), projectId: null, name: 'R', unit: 'credit', quota: '10', rolloverCap: '3', allowNegative: false, start: new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), opKey: key() });
     const r = (await (await col('retainers')).findOne({ workspaceId: A.ws._id }))!, sp = (n: number, k = key()) => code(spendRetainer(o, { retainerId: String(r._id), amount: n, note: 'x', opKey: k }));
     expect((await Promise.all([sp(6), sp(6)])).sort()).toEqual(['OK', 'QUOTA_EXCEEDED']);
     const k = key(); await Promise.all([sp(1, k), sp(1, k)]);
@@ -295,9 +295,9 @@ describe('T29 time, retainers, credits', () => {
     const later = new Date(+r.periodEnd + 1000); await Promise.all([rollRetainers(later), rollRetainers(later)]).catch(() => {}); await rollRetainers(later);
     expect((await (await col('retainers')).findOne({ _id: r._id }))!.balance).toBe(13);
     const L = await (await col('studioRetainerLedger')).find({ retainerId: r._id }).toArray(); expect(L.reduce((a, x) => a + x.amount, 0)).toBe(13);
-    await addCredits(o, { orgId: String(p.orgId), type: 'purchase', amount: 5, note: 'mua', expiresAt: '2026-12-31', opKey: key() });
+    await addCredits(o, { orgId: String(p.orgId), type: 'purchase', amount: 5, note: 'mua', expiresAt: new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10), opKey: key() });
     const use = (k2: string) => code(moveCredits(A.ws._id, p.orgId, -3, 'use', 'yc', k2, null)); expect((await Promise.all([use('u1'), use('u2')])).sort()).toEqual(['OK', 'QUOTA_EXCEEDED']);
-    const { expireCredits } = await import('@/modules/time/service'); await expireCredits(new Date('2027-01-02')); await expireCredits(new Date('2027-01-02'));
+    const { expireCredits } = await import('@/modules/time/service'); await expireCredits(new Date(Date.now() + 25 * 864e5)); await expireCredits(new Date(Date.now() + 25 * 864e5));
     expect((await (await col('clientOrgs')).findOne({ _id: p.orgId }))!.creditBalance).toBe(0);
   });
   it('balance helper', () => { expect(balance({ totals: { totalMinor: 10 } as any, paidMinor: 3, creditedMinor: 2 })).toBe(5); });

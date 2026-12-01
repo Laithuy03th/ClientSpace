@@ -16,8 +16,8 @@ export function DecisionButtons({ room, slug, onDone, big }: { room: RoomData; s
   const n = room.version.number, openCount = room.threads.filter((x) => x.status === 'open').length;
   return (
     <>
-      <button type="button" className={btn('soft', big ? 'lg' : 'md', big ? 'flex-1' : '')} onClick={() => setOpen('request_changes')}><PencilLine size={16} />{t('Cần sửa')}</button>
-      <button type="button" className={btn('ok', big ? 'lg' : 'md', big ? 'flex-1' : '')} onClick={() => setOpen('approve')}><Check size={18} strokeWidth={3} />{t('Duyệt bản v{n}', { n })}</button>
+      <button type="button" className={btn('soft', big ? 'lg' : 'md', big ? 'min-w-0 flex-1 px-2' : '')} onClick={() => setOpen('request_changes')}><PencilLine size={16} className={big ? 'hidden sm:block' : ''} />{t('Cần sửa')}</button>
+      <button type="button" aria-label={t('Duyệt bản v{n}', { n })} className={btn('ok', big ? 'lg' : 'md', big ? 'min-w-0 flex-1 px-2' : '')} onClick={() => setOpen('approve')}><Check size={18} strokeWidth={3} className="flex-none" />{big ? t('Duyệt v{n}', { n }) : t('Duyệt bản v{n}', { n })}</button>
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)} title={open === 'approve' ? t('Duyệt bản v{n}', { n }) : t('Yêu cầu sửa bản v{n}', { n })} sub={room.deliverable.title + ' · ' + room.project.name}>
         <ActionForm action={decideAction.bind(null, slug)} opKey className="space-y-4" onOk={(d) => { setOpen(null); onDone(d); }}>
           <input type="hidden" name="cycleId" value={c.id} /><input type="hidden" name="versionNumber" value={n} /><input type="hidden" name="decision" value={open ?? ''} />

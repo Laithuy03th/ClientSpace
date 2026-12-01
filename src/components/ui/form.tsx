@@ -1,4 +1,5 @@
 'use client';
+import { useT } from '../i18n-client';
 import { createContext, useActionState, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
@@ -14,17 +15,17 @@ export const newOp = () => 'op_' + (typeof crypto !== 'undefined' && crypto.rand
 
 /** Shared result handling: toast, field errors, redirect, re-authentication, dialog close. */
 export function useResult(o: { onOk?: (r: any) => void; closeDialog?: boolean; quiet?: boolean } = {}) {
-  const router = useRouter(), close = useContext(DialogCloseContext), reauth = useReauth();
+  const t = useT(), router = useRouter(), close = useContext(DialogCloseContext), reauth = useReauth();
   return (r: ActionResult | null | undefined, retry?: () => void) => {
     if (!r) return;
     if (r.ok) {
-      if (r.message && !o.quiet) toast.ok(r.message);
+      if (r.message && !o.quiet) toast.ok(t(r.message));
       o.onOk?.(r.data);
       if (o.closeDialog !== false) close?.();
       if (r.redirectTo) router.push(r.redirectTo); else router.refresh();
     } else if (r.code === 'REAUTH_REQUIRED') reauth(retry);
     else if (r.code === 'UNAUTHENTICATED') router.push('/login?next=' + encodeURIComponent(location.pathname + location.search));
-    else toast.bad(r.message, r.code === 'INTERNAL' ? 'Mã yêu cầu: ' + r.requestId : undefined);
+    else toast.bad(t(r.message), r.code === 'INTERNAL' ? t('Mã yêu cầu') + ': ' + r.requestId : undefined);
   };
 }
 export function ActionForm({ action, children, className, reset, onOk, closeDialog, opKey, id }: { action: FormAction; children: ReactNode; className?: string; reset?: boolean; onOk?: (d: any) => void; closeDialog?: boolean; opKey?: boolean; id?: string }) {
@@ -46,7 +47,7 @@ export function ActionForm({ action, children, className, reset, onOk, closeDial
   }, [state]);
   return (
     // onSubmit + startTransition keeps what the person typed: a server error must not clear the form.
-    <form id={id} ref={ref} className={className} noValidate onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); start(() => run(f)); }}>
+    <form id={id} ref={ref} method="post" className={className} noValidate onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter); start(() => run(f)); }}>
       {opKey && <input type="hidden" name="opKey" value={op} />}
       <Ctx.Provider value={{ errors: state && !state.ok ? state.fields ?? {} : {}, pending }}>{children}</Ctx.Provider>
     </form>

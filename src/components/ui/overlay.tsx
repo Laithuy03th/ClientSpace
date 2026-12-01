@@ -2,19 +2,20 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { Dialog as D, DropdownMenu as M, Tooltip as T } from 'radix-ui';
 import { X } from 'lucide-react';
+import { useT } from '../i18n-client';
 import { btn, cx, type Size, type Variant } from './display';
 
 export const DialogCloseContext = createContext<(() => void) | null>(null);
 /** Accessible dialog (focus trap, Esc, scroll lock from Radix). Bottom sheet on phones. */
 export function Dialog({ trigger, title, sub, children, open, onOpenChange, wide }: { trigger?: ReactNode; title: string; sub?: ReactNode; children: ReactNode; open?: boolean; onOpenChange?: (o: boolean) => void; wide?: boolean }) {
-  const [inner, setInner] = useState(false), isOpen = open ?? inner, set = onOpenChange ?? setInner;
+  const t = useT(), [inner, setInner] = useState(false), isOpen = open ?? inner, set = onOpenChange ?? setInner;
   return (
     <D.Root open={isOpen} onOpenChange={set}>
       {trigger && <D.Trigger asChild>{trigger}</D.Trigger>}
       <D.Portal>
         <D.Overlay className="animate-fade fixed inset-0 z-50 bg-black/55" />
         <D.Content aria-describedby={undefined} className={cx('animate-sheet sm:animate-in fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-xl bg-surface shadow-pop outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[calc(100vw-3rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl', wide ? 'sm:max-w-3xl' : 'sm:max-w-lg')}>
-          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4"><div><D.Title className="text-xl font-semibold">{title}</D.Title>{sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}</div><D.Close className={btn('ghost', 'icon', '-mr-2 -mt-1')} aria-label="Đóng"><X size={18} /></D.Close></div>
+          <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4"><div><D.Title className="text-xl font-semibold">{title}</D.Title>{sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}</div><D.Close className={btn('ghost', 'icon', '-mr-2 -mt-1')} aria-label={t('Đóng')}><X size={18} /></D.Close></div>
           <div className="overflow-y-auto px-5 py-5"><DialogCloseContext.Provider value={() => set(false)}>{children}</DialogCloseContext.Provider></div>
         </D.Content>
       </D.Portal>
@@ -40,8 +41,8 @@ export function Tip({ label, children }: { label: string; children: ReactNode })
 const Re = createContext<(retry?: () => void) => void>(() => {});
 export const useReauth = () => useContext(Re);
 export function ReauthProvider({ children, form }: { children: ReactNode; form: (done: () => void) => ReactNode }) {
-  const [ask, setAsk] = useState<{ retry?: () => void } | null>(null);
+  const t = useT(), [ask, setAsk] = useState<{ retry?: () => void } | null>(null);
   const open = useCallback((retry?: () => void) => setAsk({ retry }), []);
   const done = () => { const r = ask?.retry; setAsk(null); r?.(); };
-  return <Re.Provider value={open}>{children}<Dialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title="Xác minh lại" sub="Thao tác này nhạy cảm nên cần chắc chắn đúng là bạn.">{ask && form(done)}</Dialog></Re.Provider>;
+  return <Re.Provider value={open}>{children}<Dialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title={t('Xác minh lại')} sub={t('Thao tác này nhạy cảm nên cần chắc chắn đúng là bạn.')}>{ask && form(done)}</Dialog></Re.Provider>;
 }

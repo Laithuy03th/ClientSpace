@@ -83,7 +83,7 @@ test('upload v3 → publish → request review (studio); stale v2 cycle is withd
 test('T28 client on a phone: home → pin → approve v3 → evidence; T19 original locked until paid', async ({ browser }) => {
   const { page, ctx } = await as(browser, 'phuong@khach.test', PHONE);
   await page.goto('/p/ban-duyet');
-  await page.getByRole('link', { name: /Poster ra mắt · bản v3/ }).first().click();
+  await page.getByRole('link', { name: /Poster ra mắt · v3/ }).first().click();
   await expect(page.locator('[data-room] img.checker')).toBeVisible();
   // Comment by tapping the artwork.
   await page.getByRole('button', { name: 'Ghim góp ý' }).tap();

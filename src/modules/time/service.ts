@@ -189,6 +189,8 @@ export async function spendRetainer(ctx: MemberCtx, i: { retainerId: string; amo
   const r0 = (await R.findOne({ _id: oid(i.retainerId), workspaceId: ctx.ws._id })) ?? fail('NOT_FOUND');
   if (!Number.isInteger(i.amount) || i.amount <= 0) fail('VALIDATION_ERROR', undefined, { amount: 'Số lượng chưa đúng.' });
   if (await L.findOne({ retainerId: r0._id, opKey: 'use:' + i.opKey })) return;
+  // The hourly sweep may be late on a sleeping host; a due period is rolled before it is spent from.
+  for (let n = 0; n < 24 && r0.status === 'active' && (await R.findOne({ _id: r0._id, periodEnd: { $lte: new Date() } })); n++) await rollRetainers();
   try {
     await tx(async (s) => {
       const now = new Date();
