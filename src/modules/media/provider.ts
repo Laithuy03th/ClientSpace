@@ -54,8 +54,8 @@ async function resized(src: string, key: string, width: number) {
 }
 
 // ── Local (dev/test only; env.ts refuses it when APP_ENV=production) ────────
-const ROOT = () => path.resolve(process.env.LOCAL_MEDIA_DIR || '.data/media');
-const safePath = (root: string, id: string) => { const p = path.resolve(root, id); if (!p.startsWith(root + path.sep)) fail('NOT_FOUND'); return p; };
+const ROOT = () => path.resolve(/*turbopackIgnore: true*/ process.env.LOCAL_MEDIA_DIR || '.data/media');
+const safePath = (root: string, id: string) => { const p = path.resolve(/*turbopackIgnore: true*/ root, id); if (!p.startsWith(root + path.sep)) fail('NOT_FOUND'); return p; };
 export const signLocal = (s: string) => hmac('local-media', s);
 export const checkLocal = (s: string, sig: string) => safeEqual(signLocal(s), sig);
 export const localPath = (publicId: string) => safePath(ROOT(), publicId);
@@ -129,7 +129,7 @@ export const local: MediaProvider = {
 };
 
 // ── Bundled demo art shipped with the repo (synthetic, read-only) ───────────
-const BUNDLE = () => path.resolve('seed-assets');
+const BUNDLE = () => path.join(process.cwd(), 'seed-assets');
 export const bundled: MediaProvider = {
   id: 'bundled', cloud: 'bundled',
   uploadTarget: () => fail('FEATURE_UNAVAILABLE'),

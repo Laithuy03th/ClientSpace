@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { preload } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Plus, RectangleHorizontal, Sun } from 'lucide-react';
@@ -30,6 +31,8 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
   const t = useT(), wide = useWide(), { locale, tz } = useLocale(), router = useRouter(), path = usePathname(), sp = useSearchParams();
   const [room, setRoom] = useState(initial), [sel, setSel] = useState<string | null>(sp.get('thread')), [tool, setTool] = useState<Tool>('pan'), [draft, setDraftState] = useState<Draft | null>(null), [bg, setBg] = useState<keyof typeof BGS>('dark'), [tab, setTab] = useState<Tab>('feedback'), [sheet, setSheet] = useState(false), [f, setF] = useState<Filter>({ status: sp.get('thread') ? 'all' : 'open', author: '', vis: 'all' }), [help, setHelp] = useState(false), [cmp, setCmp] = useState(false), [stamp, setStamp] = useState(false), [scale, setScale] = useState(0), [broken, setBroken] = useState(false), [gone, setGone] = useState(false), [bust, setBust] = useState(0);
   const img = useRef<StageHandle>(null), vid = useRef<VideoHandle>(null), v = room.version, isVideo = room.deliverable.kind === 'video', slug = who.split(':')[1] ?? '';
+  // Sent with the HTML, so the artwork starts loading before the scripts do.
+  if (v?.assetId && v.status === 'ready' && room.deliverable.kind === 'image') preload(mediaUrl(v.assetId, 'preview', room.kind), { as: 'image', fetchPriority: 'high' });
   useEffect(() => { setRoom(initial); setBroken(false); }, [initial]);
   const key = 'cs-draft:' + room.deliverable.id + ':' + (v?.number ?? 0);
   // An unsent comment survives reloads, expired links and dropped connections.
