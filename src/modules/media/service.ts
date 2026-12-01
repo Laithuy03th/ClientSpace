@@ -104,7 +104,7 @@ export async function finalize(ctx: MemberCtx | ClientCtx, i: z.output<typeof fi
   let f;
   try { f = await provider.inspect(it.publicId, it.kind); } catch (e) { await I.updateOne({ _id: it._id }, { $set: { status: 'uploading' } }); throw e; }
   if (!f) { await I.updateOne({ _id: it._id }, { $set: { status: 'uploading' } }); fail('CONFLICT', 'Chưa nhận được tệp. Kiểm tra mạng rồi tải lại.'); }
-  const bad = !FORMATS[it.kind].includes(f!.format) ? 'Nội dung tệp không đúng định dạng đã khai báo.' : f!.bytes > it.maxBytes ? 'Tệp thật vượt giới hạn cho phép.' : it.kind === 'image' && (!f!.width || !f!.height) ? 'Không đọc được kích thước ảnh.' : it.kind === 'image' && f!.width! * f!.height! > 80_000_000 ? 'Ảnh quá lớn (trên 80 megapixel).' : '';
+  const bad = !FORMATS[it.kind].includes(f!.format) ? 'Nội dung tệp không đúng định dạng đã khai báo.' : f!.audio && it.purpose !== 'voice' ? 'Tệp này chỉ có âm thanh.' : f!.bytes > it.maxBytes ? 'Tệp thật vượt giới hạn cho phép.' : it.kind === 'image' && (!f!.width || !f!.height) ? 'Không đọc được kích thước ảnh.' : it.kind === 'image' && f!.width! * f!.height! > 80_000_000 ? 'Ảnh quá lớn (trên 80 megapixel).' : '';
   if (bad) { await abort(it, bad); fail('VALIDATION_ERROR', bad); }
   try {
     const ent = await computeEntitlements(ctx.ws._id);

@@ -12,7 +12,7 @@ import { hmac, safeEqual } from '@/lib/crypto';
 import type { MediaAsset, MediaKind } from '@/lib/schema';
 
 export type Rendition = 'thumb' | 'preview' | 'stream' | 'original';
-export interface Inspected { bytes: number; format: string; mime: string; width?: number; height?: number; durationMs?: number; providerAssetId: string; version?: string; checksum?: string }
+export interface Inspected { bytes: number; format: string; mime: string; width?: number; height?: number; durationMs?: number; providerAssetId: string; version?: string; checksum?: string; audio?: boolean }
 export interface UploadTarget { url: string; fields: Record<string, string>; chunkSize: number }
 type Ref = Pick<MediaAsset, 'publicId' | 'kind' | 'format' | 'providerVersion' | 'deliveryType' | 'mime' | 'bytes'>;
 export interface MediaProvider {
@@ -146,6 +146,7 @@ export const bundled: MediaProvider = {
 };
 
 // ── Cloudinary (authenticated delivery type: originals and derivatives both need a signature) ──
+const AUDIO: Record<string, string> = { mka: 'webm', weba: 'webm', m4a: 'mp4' };
 let configured = false;
 function cld() {
   const e = env();
@@ -173,8 +174,10 @@ export const cloud: MediaProvider = {
   async inspect(publicId, kind) {
     try {
       const r: any = await cld().api.resource(publicId, { resource_type: kind, type: 'authenticated', media_metadata: true }); // without it the API omits duration and etag
-      const format = String(r.format ?? path.extname(publicId).slice(1)).toLowerCase();
-      return { bytes: r.bytes, format, mime: MIME[format] ?? 'application/octet-stream', width: r.width, height: r.height, durationMs: r.duration ? Math.round(r.duration * 1000) : undefined, providerAssetId: r.asset_id, version: String(r.version), checksum: r.etag };
+      const raw = String(r.format ?? path.extname(publicId).slice(1)).toLowerCase();
+      // Audio in a video container is reported by its audio name; the stored file keeps the container it was uploaded in.
+      const audio = AUDIO[raw], format = audio ?? raw;
+      return { bytes: r.bytes, format, mime: MIME[format] ?? 'application/octet-stream', width: r.width, height: r.height, durationMs: r.duration ? Math.round(r.duration * 1000) : undefined, audio: !!audio, providerAssetId: r.asset_id, version: String(r.version), checksum: r.etag };
     } catch (e: any) {
       if ((e?.error?.http_code ?? e?.http_code) === 404) return null;
       throw new AppError('PROVIDER_UNAVAILABLE');
