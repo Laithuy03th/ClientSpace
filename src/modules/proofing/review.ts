@@ -11,6 +11,7 @@ import { requireFeature } from '@/modules/billing/entitlements';
 import { enqueue } from '@/modules/ops/jobs';
 import { newTask } from '@/modules/projects/service';
 import { markOnboarding } from '@/modules/workspaces/service';
+import type { Present } from './presence';
 import { handoverGate, loadDeliverable, loadVersion, paymentGate } from './versions';
 
 export const TERMS = { version: 'approval-2026-11', text: 'Tôi xác nhận đã xem phiên bản này và đồng ý với nội dung hiển thị tại thời điểm duyệt. Đây là xác nhận nghiệp vụ trên ClientSpace, không phải chữ ký số.' };
@@ -26,7 +27,7 @@ export const anchorSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('time'), tMs: ms }).strict(),
   z.object({ type: z.literal('range'), tMs: ms, endMs: ms }).strict(),
   z.object({ type: z.literal('frame'), tMs: ms, shape: z.enum(['point', 'rect', 'path']), x: n01.optional(), y: n01.optional(), w: n01.optional(), h: n01.optional(), points: z.array(n01).max(600).optional() }).strict(),
-  z.object({ type: z.literal('page'), page: z.number().int().min(1).max(500), x: n01, y: n01 }).strict(),
+  z.object({ type: z.literal('page'), page: z.number().int().min(1).max(500), shape: z.enum(['point', 'rect', 'path']).optional(), x: n01.optional(), y: n01.optional(), w: n01.optional(), h: n01.optional(), points: z.array(n01).max(600).refine((a) => a.length % 2 === 0).optional() }).strict(),
 ]);
 export function checkAnchor(a: Anchor, kind: Deliverable['kind'], durationMs?: number) {
   const bad = (m: string) => fail('VALIDATION_ERROR', m);
@@ -35,8 +36,9 @@ export function checkAnchor(a: Anchor, kind: Deliverable['kind'], durationMs?: n
   if (kind === 'video' && (spatial.includes(a.type) || a.type === 'page')) bad('Vị trí góp ý không hợp với video.');
   if (kind === 'raw' && !['general', 'page'].includes(a.type)) bad('Vị trí góp ý không hợp với tài liệu.');
   if ((a.type === 'rect' || a.shape === 'rect') && ((a.x ?? 0) + (a.w ?? 0) > 1.0001 || (a.y ?? 0) + (a.h ?? 0) > 1.0001 || !a.w || !a.h)) bad('Vùng đánh dấu nằm ngoài khung.');
-  if (a.type === 'frame' && a.shape === 'path' && (a.points?.length ?? 0) < 4) bad('Nét vẽ quá ngắn.');
-  if (a.type === 'frame' && a.shape !== 'path' && (a.x == null || a.y == null)) bad('Thiếu vị trí trên khung hình.');
+  const drawn = a.type === 'frame' || a.type === 'page';
+  if (drawn && a.shape === 'path' && (a.points?.length ?? 0) < 4) bad('Nét vẽ quá ngắn.');
+  if (drawn && a.shape !== 'path' && (a.x == null || a.y == null)) bad('Thiếu vị trí trên khung hình.');
   if (temporal.includes(a.type)) {
     // A little slack covers players that report the last frame slightly past the container duration.
     if (durationMs && (a.tMs! > durationMs + 250 || (a.endMs ?? 0) > durationMs + 250)) bad('Thời điểm vượt quá độ dài video.');
@@ -47,8 +49,18 @@ const canComment = (ctx: Ctx, projectId: ObjectId) => ctx.kind === 'member' || c
 const visFilter = (ctx: Ctx) => (isInternal(ctx) ? {} : { visibility: 'client' as const });
 const body = z.string().trim().min(1, 'Viết nội dung góp ý.').max(4000);
 
+const voiceInput = z.object({ id: V.id, ms: z.number().int().min(0).max(180_000) }).nullish();
+/** Only the recorder's own, ready, still unused recording from this project can be attached. */
+async function ownVoice(ctx: Ctx, projectId: ObjectId, v: z.output<typeof voiceInput>, opKey: string) {
+  if (!v) return null;
+  if (ctx.kind === 'guest') fail('FORBIDDEN');
+  const a = (await (await col('mediaAssets')).findOne({ _id: oid(v.id), workspaceId: ctx.ws._id, purpose: 'voice', ownerId: ctx.user._id, projectId, status: 'ready' })) ?? fail('VALIDATION_ERROR', 'Bản ghi âm không còn dùng được.');
+  if (a.durationMs && a.durationMs > 180_000) fail('VALIDATION_ERROR', 'Ghi âm tối đa 2 phút.');
+  if (await (await col('comments')).findOne({ workspaceId: ctx.ws._id, 'voice.assetId': a._id, opKey: { $ne: opKey } })) fail('CONFLICT');
+  return { assetId: a._id, ms: a.durationMs ?? v.ms };
+}
 // ── Threads & comments ─────────────────────────────────────────────────────
-export const threadInput = z.object({ deliverableId: V.id, versionNumber: V.int(1), anchor: anchorSchema, body, visibility: z.enum(['internal', 'client']), opKey: V.opKey, mentions: V.ids.optional(), important: z.boolean().optional() });
+export const threadInput = z.object({ deliverableId: V.id, versionNumber: V.int(1), anchor: anchorSchema, body, visibility: z.enum(['internal', 'client']), opKey: V.opKey, mentions: V.ids.optional(), important: z.boolean().optional(), voice: voiceInput });
 export async function createThread(ctx: Ctx, i: z.output<typeof threadInput>) {
   const { d, p } = await loadDeliverable(ctx, i.deliverableId);
   if (!canComment(ctx, p._id)) fail('FORBIDDEN', 'Bạn được xem nhưng chưa được cấp quyền góp ý.');
@@ -61,14 +73,14 @@ export async function createThread(ctx: Ctx, i: z.output<typeof threadInput>) {
   const T = await col('threads');
   const prev = await T.findOne({ workspaceId: ctx.ws._id, opKey: i.opKey });
   if (prev) return { threadId: String(prev._id) };
-  const author = authorOf(ctx), mentions = await mentionable(ctx, p._id, visibility, i.mentions ?? []);
+  const author = authorOf(ctx), mentions = await mentionable(ctx, p._id, visibility, i.mentions ?? []), voice = await ownVoice(ctx, p._id, i.voice, i.opKey);
   const id = new ObjectId();
   try {
     await tx(async (s) => {
       const x = { session: s };
       const n = (await (await col('deliverables')).findOneAndUpdate({ _id: d._id }, { $inc: { threadSeq: 1 } }, { ...x, returnDocument: 'after' }))!.threadSeq;
       await T.insertOne({ _id: id, workspaceId: ctx.ws._id, scope: 'version', projectId: p._id, deliverableId: d._id, versionId: v._id, versionNumber: v.number, number: n, visibility, anchor: i.anchor as Anchor, status: 'open', important: !!i.important, author, taskId: null, commentCount: 1, lastAt: new Date(), watchers: ctx.kind === 'guest' ? [] : [ctx.user._id], opKey: i.opKey, deletedAt: null, ...stamp() }, x);
-      await (await col('comments')).insertOne({ _id: new ObjectId(), workspaceId: ctx.ws._id, threadId: id, projectId: p._id, deliverableId: d._id, versionId: v._id, visibility, body: i.body, author, history: [], reactions: [], mentions, opKey: i.opKey, ...stamp() }, x);
+      await (await col('comments')).insertOne({ _id: new ObjectId(), workspaceId: ctx.ws._id, threadId: id, projectId: p._id, deliverableId: d._id, versionId: v._id, visibility, body: i.body, author, history: [], reactions: [], mentions, opKey: i.opKey, ...(voice ? { voice } : {}), ...stamp() }, x);
       await announce(ctx, { projectId: p._id, deliverableId: d._id, title: d.title, threadId: id, versionNumber: v.number, visibility, body: i.body, mentions, watchers: [], key: 'c:' + i.opKey, project: p.name, fresh: true }, s);
       if (ctx.kind !== 'member') await markOnboarding(ctx.ws._id, 'feedback', s);
     });
@@ -110,17 +122,17 @@ export async function loadThread(ctx: Ctx, id: string): Promise<Thread> {
   } else { if (ctx.kind === 'guest') fail('NOT_FOUND'); await loadProject(ctx, t.projectId); }
   return t;
 }
-export const replyInput = z.object({ threadId: V.id, body, opKey: V.opKey, mentions: V.ids.optional() });
+export const replyInput = z.object({ threadId: V.id, body, opKey: V.opKey, mentions: V.ids.optional(), voice: voiceInput });
 export async function reply(ctx: Ctx, i: z.output<typeof replyInput>) {
   const t = await loadThread(ctx, i.threadId);
   if (!canComment(ctx, t.projectId)) fail('FORBIDDEN', 'Bạn được xem nhưng chưa được cấp quyền góp ý.');
   const C = await col('comments');
   if (await C.findOne({ workspaceId: ctx.ws._id, opKey: i.opKey })) return;
-  const p = await loadProject(ctx, t.projectId), mentions = await mentionable(ctx, t.projectId, t.visibility, i.mentions ?? []);
+  const p = await loadProject(ctx, t.projectId), mentions = await mentionable(ctx, t.projectId, t.visibility, i.mentions ?? []), voice = await ownVoice(ctx, t.projectId, i.voice, i.opKey);
   const d = t.deliverableId ? await (await col('deliverables')).findOne({ _id: t.deliverableId }) : null;
   await tx(async (s) => {
     // Thread, version and visibility are copied from the thread itself: a reply cannot cross versions or projects.
-    await C.insertOne({ _id: new ObjectId(), workspaceId: ctx.ws._id, threadId: t._id, projectId: t.projectId, deliverableId: t.deliverableId, versionId: t.versionId, visibility: t.visibility, body: i.body, author: authorOf(ctx), history: [], reactions: [], mentions, opKey: i.opKey, ...stamp() }, { session: s });
+    await C.insertOne({ _id: new ObjectId(), workspaceId: ctx.ws._id, threadId: t._id, projectId: t.projectId, deliverableId: t.deliverableId, versionId: t.versionId, visibility: t.visibility, body: i.body, author: authorOf(ctx), history: [], reactions: [], mentions, opKey: i.opKey, ...(voice ? { voice } : {}), ...stamp() }, { session: s });
     await (await col('threads')).updateOne({ _id: t._id }, { $inc: { commentCount: 1 }, $set: { lastAt: new Date(), updatedAt: new Date() }, ...(ctx.kind === 'guest' ? {} : { $addToSet: { watchers: ctx.user._id } }) }, { session: s });
     if (d) await announce(ctx, { projectId: t.projectId, deliverableId: d._id, title: d.title, threadId: t._id, versionNumber: t.versionNumber ?? 1, visibility: t.visibility, body: i.body, mentions, watchers: t.watchers, key: 'c:' + i.opKey, project: p.name, fresh: false }, s);
     else await discussionNotify(ctx, t, i.body, mentions, p.name, 'c:' + i.opKey, s);
@@ -352,7 +364,7 @@ async function cycleNotice(c: ReviewCycle, label: string, staff = false) {
 }
 
 // ── Read models ─────────────────────────────────────────────────────────────
-export interface FeedThread { id: string; number: number; visibility: 'internal' | 'client'; anchor: Anchor; status: 'open' | 'resolved'; important: boolean; author: string; authorKind: string; mine: boolean; at: string; taskId: string | null; resolvedBy: string | null; comments: { id: string; body: string; author: string; kind: string; at: string; mine: boolean; edited: boolean; deleted: boolean; reactions: { emoji: string; n: number; me: boolean }[]; versions: number }[] }
+export interface FeedThread { id: string; number: number; visibility: 'internal' | 'client'; anchor: Anchor; status: 'open' | 'resolved'; important: boolean; author: string; authorKind: string; mine: boolean; at: string; taskId: string | null; resolvedBy: string | null; comments: { id: string; body: string; author: string; kind: string; at: string; mine: boolean; edited: boolean; deleted: boolean; reactions: { emoji: string; n: number; me: boolean }[]; versions: number; voice: { id: string; ms: number } | null }[] }
 /** DTO allow-list. Internal threads are filtered in the query, so clients get neither their payload nor their count. */
 export async function versionThreads(ctx: Ctx, d: Deliverable, versionId: ObjectId): Promise<FeedThread[]> {
   const ts = await (await col('threads')).find({ workspaceId: ctx.ws._id, deliverableId: d._id, versionId, deletedAt: null, ...visFilter(ctx) }).sort({ number: 1 }).limit(400).toArray();
@@ -363,7 +375,7 @@ export async function hydrate(ctx: Ctx, ts: Thread[]): Promise<FeedThread[]> {
   const me = ctx.kind === 'guest' ? 'g' + ctx.guest._id.slice(0, 16) : String(ctx.user._id);
   return ts.map((t) => ({
     id: String(t._id), number: t.number, visibility: t.visibility, anchor: t.anchor, status: t.status, important: t.important, author: t.author.name, authorKind: t.author.kind, mine: isAuthor(ctx, t.author), at: t.createdAt.toISOString(), taskId: ctx.kind === 'member' && t.taskId ? String(t.taskId) : null, resolvedBy: t.resolvedBy ?? null,
-    comments: cs.filter((c) => eq(c.threadId, t._id)).map((c) => ({ id: String(c._id), body: c.deletedAt ? '' : c.body, author: c.author.name, kind: c.author.kind, at: c.createdAt.toISOString(), mine: isAuthor(ctx, c.author), edited: !!c.editedAt, deleted: !!c.deletedAt, versions: c.history.length, reactions: EMOJI.map((e) => ({ emoji: e, n: c.reactions.filter((r) => r.emoji === e).length, me: c.reactions.some((r) => r.emoji === e && r.by === me) })).filter((r) => r.n) })),
+    comments: cs.filter((c) => eq(c.threadId, t._id)).map((c) => ({ id: String(c._id), body: c.deletedAt ? '' : c.body, author: c.author.name, kind: c.author.kind, at: c.createdAt.toISOString(), mine: isAuthor(ctx, c.author), edited: !!c.editedAt, deleted: !!c.deletedAt, versions: c.history.length, voice: c.voice && !c.deletedAt ? { id: String(c.voice.assetId), ms: c.voice.ms } : null, reactions: EMOJI.map((e) => ({ emoji: e, n: c.reactions.filter((r) => r.emoji === e).length, me: c.reactions.some((r) => r.emoji === e && r.by === me) })).filter((r) => r.n) })),
   }));
 }
 export interface CycleView { id: string; versionNumber: number; status: string; policy: string; dueAt: string | null; overdue: boolean; message: string; terms: string; requestedBy: string; at: string; decidedAt: string | null; canceledReason: string | null; canDecide: boolean; myDecision: string | null; reviewers: { name: string; named: boolean; decision: string | null; at: string | null; note: string }[] }
@@ -389,7 +401,7 @@ export async function roomData(ctx: Ctx, deliverableId: string, number?: number 
     version: cur ? { id: String(cur._id), number: cur.number, status: cur.status, published: !!cur.publishedAt, changelog: cur.changelog, at: cur.createdAt.toISOString(), by: cur.createdByName, restoredFrom: cur.restoredFrom ?? null, width: cur.snapshot.width ?? null, height: cur.snapshot.height ?? null, durationMs: cur.snapshot.durationMs ?? null, format: cur.snapshot.format, bytes: cur.snapshot.bytes, assetId: asset ? String(asset._id) : null, subtitles: cur.subtitles ?? null, resolved: cur.resolvedThreadIds.map(String) } : null,
     versions: vs.map((v) => ({ number: v.number, published: !!v.publishedAt, status: v.status, at: v.createdAt.toISOString(), changelog: v.changelog, by: v.createdByName, assetId: String(v.assetId), width: v.snapshot.width ?? null, height: v.snapshot.height ?? null, open: counts.find((c) => eq(c._id, v._id))?.open ?? 0, total: counts.find((c) => eq(c._id, v._id))?.n ?? 0, approved: eq(v._id, d.approvedVersionId) })),
     threads, cycles: cyc, gate: { locked: gate.locked, dueMinor: ctx.kind === 'guest' ? 0 : gate.dueMinor, currency: gate.currency }, canDownload: ctx.kind === 'member' || (ctx.kind === 'client' && !hand.locked),
-    canComment: canComment(ctx, p._id), kind: ctx.kind,
+    canComment: canComment(ctx, p._id), kind: ctx.kind, present: [] as Present[], studio: ctx.ws.branding.portalName,
   };
 }
 export type RoomData = Awaited<ReturnType<typeof roomData>>;

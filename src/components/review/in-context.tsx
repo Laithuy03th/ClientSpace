@@ -1,0 +1,26 @@
+'use client';
+import { useState } from 'react';
+import { Battery, Heart, MessageCircle, Send, Signal, Wifi, X } from 'lucide-react';
+import { btn, cx } from '../ui/display';
+import { useT } from '../i18n-client';
+
+type Scene = 'wall' | 'post' | 'story' | 'web' | 'card';
+/** Shows the same authorised preview inside everyday surroundings. Nothing is generated or uploaded. */
+export function InContext({ src, title, by, w, h, onClose }: { src: string; title: string; by: string; w: number; h: number; onClose: () => void }) {
+  const t = useT(), tall = h / w > 1.1, [scene, set] = useState<Scene>(tall ? 'wall' : 'post');
+  const list: [Scene, string][] = [['wall', t('Treo tường')], ['post', t('Bài đăng')], ['story', t('Story')], ['web', t('Trang web')], ['card', t('Trên bàn')]];
+  const img = (fit = 'object-cover') => <img src={src} alt="" draggable={false} className={cx('size-full', fit)} />;
+  const phone = (children: React.ReactNode) => <div className="relative h-[min(78dvh,720px)] overflow-hidden rounded-[2.6rem] border-[10px] border-[#0b0c0d] bg-white text-[#17181a] shadow-[0_40px_90px_-20px_rgb(0_0_0/.6)]" style={{ aspectRatio: '9/19' }}><div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-6 py-2 text-xs font-semibold mix-blend-difference text-white"><span>9:41</span><span className="flex gap-1"><Signal size={12} /><Wifi size={12} /><Battery size={14} /></span></div>{children}</div>;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t('Xem trong bối cảnh')} className="animate-fade fixed inset-0 z-40 flex flex-col bg-[#d9d6cf]" onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <div className="flex flex-wrap items-center gap-3 bg-surface px-3 py-2"><p className="font-display text-lg font-semibold">{t('Xem trong bối cảnh')}</p><div role="radiogroup" aria-label={t('Bối cảnh')} className="flex flex-wrap rounded-md bg-sunken p-0.5">{list.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={scene === k} onClick={() => set(k)} className={cx('min-h-8 rounded px-2.5 text-sm', scene === k && 'bg-surface shadow-sm')}>{l}</button>)}</div><span className="flex-1" /><button type="button" autoFocus className={btn('ghost', 'icon')} aria-label={t('Đóng')} onClick={onClose}><X size={18} /></button></div>
+      <div className="relative grid min-h-0 flex-1 place-items-center overflow-hidden p-4" data-scene={scene}>
+        {scene === 'wall' && <div className="absolute inset-0" style={{ background: 'linear-gradient(#e7e3db 0 72%, #b9a58c 72% 73%, #a98f70 73%)' }}><div className="absolute top-[9%] left-1/2 -translate-x-1/2 bg-[#1c1b19] p-[1.2vmin] shadow-[0_3vmin_5vmin_-1vmin_rgb(0_0_0/.45)]" style={{ height: '56%', aspectRatio: w + '/' + h, maxWidth: '86%' }}><div className="size-full bg-white p-[1.6vmin]">{img('object-contain')}</div></div><div aria-hidden className="absolute bottom-[14%] left-1/2 h-[14%] w-[58%] -translate-x-1/2 rounded-t-[2vmin] bg-[#5f6f65]" /><div aria-hidden className="absolute bottom-[10%] left-1/2 h-[9%] w-[64%] -translate-x-1/2 rounded-[1.6vmin] bg-[#6d7f74]" /></div>}
+        {scene === 'post' && phone(<div className="flex h-full flex-col pt-9 text-sm"><div className="flex items-center gap-2 border-b border-black/10 px-3 py-2"><span className="grid size-8 place-items-center rounded-full bg-[#17181a] text-xs font-bold text-white">{by[0]}</span><b className="truncate">{by}</b></div><div className="aspect-[4/5] w-full overflow-hidden bg-[#eee]">{img()}</div><div className="flex gap-4 px-3 py-2.5"><Heart size={22} /><MessageCircle size={22} /><Send size={22} /></div><p className="line-clamp-2 px-3"><b>{by}</b> {title}</p></div>)}
+        {scene === 'story' && phone(<div className="relative h-full bg-black">{img('object-contain')}<div className="absolute inset-x-3 top-9 flex gap-1">{[1, 0, 0].map((on, i) => <span key={i} className={cx('h-0.5 flex-1 rounded', on ? 'bg-white' : 'bg-white/40')} />)}</div><div className="absolute top-12 left-3 flex items-center gap-2 text-sm font-semibold text-white"><span className="grid size-8 place-items-center rounded-full bg-white text-black">{by[0]}</span>{by}</div></div>)}
+        {scene === 'web' && <div className="w-[min(96%,1100px)] overflow-hidden rounded-xl bg-white text-[#17181a] shadow-[0_40px_90px_-30px_rgb(0_0_0/.5)]"><div className="flex items-center gap-2 bg-[#ececec] px-4 py-2.5">{['#ff5f57', '#febc2e', '#28c840'].map((c) => <span key={c} className="size-3 rounded-full" style={{ background: c }} />)}<span className="ml-3 flex-1 truncate rounded-md bg-white px-3 py-1 text-xs text-[#6b7075]">{by.toLowerCase().replace(/\s+/g, '')}.example</span></div><div className="relative h-[min(64dvh,560px)] overflow-hidden bg-[#111]">{img()}</div></div>}
+        {scene === 'card' && <div className="absolute inset-0 grid place-items-center" style={{ background: 'repeating-linear-gradient(92deg,#8a6a4b 0 46px,#83633f 46px 47px,#8f704f 47px 96px)' }}><div className="rotate-[-7deg] overflow-hidden rounded-md bg-white shadow-[0_24px_40px_-8px_rgb(0_0_0/.55)]" style={{ height: tall ? '62%' : '46%', aspectRatio: w + '/' + h, maxWidth: '84%' }}>{img('object-contain')}</div></div>}
+      </div>
+    </div>
+  );
+}

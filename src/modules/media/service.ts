@@ -12,17 +12,19 @@ import type { MediaAsset, MediaKind, Purpose, UploadIntent } from '@/lib/schema'
 import { activity, auditCtx, stamp, track } from '@/modules/ops/events';
 import { bump, computeEntitlements, release, requireFeature } from '@/modules/billing/entitlements';
 import { enqueue } from '@/modules/ops/jobs';
+import { loadThread } from '@/modules/proofing/review';
 import { createVersion, handoverGate, paymentGate, type Gate } from '@/modules/proofing/versions';
 import { activeProvider, FORMATS, MIME, providerOf, type Rendition } from './provider';
 
 const INTENT_TTL = 45 * 60_000, POLICY = 1;
+export const VOICE_MAX = 4 * 1024 * 1024;
 const maxFor = (k: MediaKind) => ({ image: env().MEDIA_MAX_IMAGE_BYTES, video: env().MEDIA_MAX_VIDEO_BYTES, raw: env().MEDIA_MAX_RAW_BYTES })[k];
 export const kindOf = (name: string, mime: string): MediaKind | null => {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   for (const k of ['image', 'video', 'raw'] as const) if (FORMATS[k].includes(ext) && (!mime || mime.split('/')[0] === (MIME[ext] ?? '').split('/')[0])) return k;
   return null;
 };
-export const intentInput = z.object({ purpose: z.enum(['deliverable', 'attachment', 'brand', 'logo', 'avatar', 'receipt', 'library', 'subtitle']), name: V.str(200), bytes: V.int(1, 5e9), mime: V.optStr(100), projectId: V.optId, deliverableId: V.optId, orgId: V.optId, folder: V.optStr(80) });
+export const intentInput = z.object({ purpose: z.enum(['deliverable', 'voice', 'attachment', 'brand', 'logo', 'avatar', 'receipt', 'library', 'subtitle']), name: V.str(200), bytes: V.int(1, 5e9), mime: V.optStr(100), projectId: V.optId, deliverableId: V.optId, orgId: V.optId, folder: V.optStr(80) });
 type IntentIn = z.output<typeof intentInput>;
 
 async function authorizeUpload(ctx: MemberCtx | ClientCtx, i: IntentIn, kind: MediaKind) {
@@ -34,6 +36,11 @@ async function authorizeUpload(ctx: MemberCtx | ClientCtx, i: IntentIn, kind: Me
     if (d.kind !== kind) fail('VALIDATION_ERROR', 'Sản phẩm này nhận tệp ' + ({ image: 'ảnh', video: 'video', raw: 'PDF/ZIP' })[d.kind] + '.');
     if (kind === 'video') requireFeature(ctx, 'video_review');
     projectId = d.projectId; deliverableId = d._id;
+  } else if (i.purpose === 'voice') {
+    // A spoken comment: short, audio in a video container, owned by whoever recorded it and invisible until a comment carries it.
+    if (kind !== 'video' || i.bytes > VOICE_MAX) fail('VALIDATION_ERROR', 'Ghi âm tối đa 2 phút.');
+    if (ctx.kind === 'member') projectId = (await loadProject(ctx, i.projectId))._id;
+    else { if (!i.projectId || !clientRole(ctx, i.projectId, 'comment')) fail('NOT_FOUND'); projectId = oid(i.projectId); orgId = ctx.access.get(i.projectId)!.orgId; }
   } else if (i.purpose === 'receipt') {
     if (ctx.kind !== 'client' || !ctx.billingOrgIds.length || kind !== 'image') fail('FORBIDDEN');
     orgId = (ctx as ClientCtx).billingOrgIds[0];
@@ -56,7 +63,7 @@ export async function createIntent(ctx: MemberCtx | ClientCtx, i: IntentIn) {
   await rateLimit('upload', String(ctx.user._id), 60, 600_000);
   const kind = kindOf(i.name, i.mime) ?? fail('VALIDATION_ERROR', 'Định dạng chưa hỗ trợ. Nhận ảnh JPG, PNG, WebP, GIF, AVIF và video MP4, MOV, WebM' + (capabilities().raw ? ', cùng PDF, ZIP.' : '.'));
   if (kind === 'raw' && !capabilities().raw) fail('FEATURE_UNAVAILABLE', 'Tệp PDF/ZIP đang tắt trên hệ thống này.');
-  const max = i.purpose === 'avatar' || i.purpose === 'logo' ? Math.min(2 * 1024 * 1024, maxFor(kind)) : maxFor(kind);
+  const max = i.purpose === 'avatar' || i.purpose === 'logo' ? Math.min(2 * 1024 * 1024, maxFor(kind)) : i.purpose === 'voice' ? VOICE_MAX : maxFor(kind);
   if (i.bytes > max) fail('VALIDATION_ERROR', 'Tệp nặng ' + Math.ceil(i.bytes / 1048576) + ' MB, giới hạn là ' + Math.floor(max / 1048576) + ' MB.');
   const scope = await authorizeUpload(ctx, i, kind);
   const ent = await computeEntitlements(ctx.ws._id), provider = activeProvider();
@@ -114,7 +121,7 @@ export async function finalize(ctx: MemberCtx | ClientCtx, i: z.output<typeof fi
       const u = await I.updateOne({ _id: it._id, status: 'validating' }, { $set: { status: 'finalized', assetId: asset._id, updatedAt: new Date() } }, x);
       if (!u.modifiedCount) fail('CONFLICT');
       if (it.purpose === 'deliverable' && ctx.kind === 'member') await createVersion(ctx, it.deliverableId!, asset, { changelog: i.changelog, resolvedThreadIds: i.resolved.map((r) => oid(r)) }, s);
-      else if (it.projectId && it.purpose !== 'receipt') await activity(ctx, { projectId: it.projectId, type: 'media.uploaded', audience: it.clientVisible ? 'client' : 'internal', text: 'Tải lên ' + it.declared.name }, s);
+      else if (it.projectId && !['receipt', 'voice'].includes(it.purpose)) await activity(ctx, { projectId: it.projectId, type: 'media.uploaded', audience: it.clientVisible ? 'client' : 'internal', text: 'Tải lên ' + it.declared.name }, s);
     });
   } catch (e) {
     if (e instanceof AppError && e.code === 'QUOTA_EXCEEDED') { await abort(it, e.message); throw e; }
@@ -163,11 +170,20 @@ export async function destroyOrphan(p: { provider: 'local' | 'cloudinary'; publi
 export async function loadAsset(id: string): Promise<MediaAsset> {
   return (isOid(id) ? await (await col('mediaAssets')).findOne({ _id: oid(id), status: { $in: ['ready', 'deletion_pending'] } }) : null) ?? fail('NOT_FOUND');
 }
+/** A recording is exactly as visible as the comment that carries it. */
+async function voiceAccess(ctx: Ctx, a: MediaAsset, r: Rendition, download: boolean, open: Access): Promise<Access> {
+  if (a.status !== 'ready' || r !== 'stream' || download) fail('NOT_FOUND');
+  const c = await (await col('comments')).findOne({ workspaceId: ctx.ws._id, 'voice.assetId': a._id, deletedAt: null });
+  if (!c) { if (ctx.kind !== 'guest' && eq(a.ownerId, ctx.user._id)) return open; fail('NOT_FOUND'); }
+  await loadThread(ctx, String(c!.threadId));
+  return open;
+}
 export interface Access { watermark: boolean; degraded: boolean; gate: Gate | null }
 /** Decides who may fetch which rendition. Denials are NOT_FOUND so another tenant's ids reveal nothing. */
 export async function authorizeAsset(ctx: Ctx, a: MediaAsset, r: Rendition, download: boolean): Promise<Access> {
   if (!eq(a.workspaceId, ctx.ws._id)) fail('NOT_FOUND');
   const open: Access = { watermark: false, degraded: false, gate: null };
+  if (a.purpose === 'voice') return voiceAccess(ctx, a, r, download, open);
   if (ctx.kind === 'member') {
     if (a.status !== 'ready' && !has(ctx, 'project.manageAll')) fail('NOT_FOUND');
     if (a.purpose === 'receipt') { if (!has(ctx, 'finance.read')) fail('NOT_FOUND'); return open; }
@@ -188,6 +204,8 @@ export async function authorizeAsset(ctx: Ctx, a: MediaAsset, r: Rendition, down
       return { ...open, gate };
     }
     const locked = (await paymentGate(d)).locked;
+    // A document preview is the file itself, so there is nothing weaker to show while money is outstanding.
+    if (locked && a.kind === 'raw') fail('PAYMENT_PENDING', 'Tài liệu mở khi khoản còn lại được xác nhận.');
     return { watermark: locked && a.kind === 'image', degraded: locked && a.kind === 'video', gate: null };
   }
   if (ctx.kind === 'guest') fail('NOT_FOUND');
@@ -203,7 +221,7 @@ export async function authorizeAsset(ctx: Ctx, a: MediaAsset, r: Rendition, down
 export interface MediaQuery { q?: string; project?: string; kind?: string; folder?: string; tag?: string; sort?: string; trash?: string; cursor?: string }
 export async function listAssets(ctx: Ctx, q: MediaQuery = {}) {
   const ids = await scopedProjectIds(ctx);
-  const f: any = { workspaceId: ctx.ws._id, status: q.trash && ctx.kind === 'member' ? 'deletion_pending' : 'ready', purpose: { $nin: ['receipt', 'avatar', 'logo'] } };
+  const f: any = { workspaceId: ctx.ws._id, status: q.trash && ctx.kind === 'member' ? 'deletion_pending' : 'ready', purpose: { $nin: ['receipt', 'avatar', 'logo', 'voice'] } };
   const scope = ctx.kind === 'member' ? [{ projectId: { $in: ids } }, { projectId: null, purpose: { $in: ['library', 'attachment'] }, ...(has(ctx, 'request.manage') ? {} : { ownerId: ctx.user._id }) }, ...(has(ctx, 'client.manage') ? [{ purpose: 'brand' }] : [])] : [{ projectId: { $in: ids }, clientVisible: true, purpose: { $ne: 'deliverable' } }];
   f.$or = scope;
   if (isOid(q.project)) f.projectId = ids.find((x) => eq(x, q.project!)) ?? fail('NOT_FOUND');

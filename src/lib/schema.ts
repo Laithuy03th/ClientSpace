@@ -90,7 +90,7 @@ export interface SavedView extends Tenant { userId: Id; scope: string; name: str
 
 // ── Media ───────────────────────────────────────────────────────────────────
 export type MediaKind = 'image' | 'video' | 'raw';
-export type Purpose = 'deliverable' | 'attachment' | 'brand' | 'logo' | 'avatar' | 'receipt' | 'library' | 'subtitle';
+export type Purpose = 'deliverable' | 'voice' | 'attachment' | 'brand' | 'logo' | 'avatar' | 'receipt' | 'library' | 'subtitle';
 export interface MediaAsset extends Tenant {
   provider: 'cloudinary' | 'local' | 'bundled'; cloud: string; publicId: string; providerAssetId: string; providerVersion?: string; resourceType: MediaKind; deliveryType: 'authenticated' | 'upload'; format: string; mime: string;
   bytes: number; width?: number; height?: number; durationMs?: number; checksum?: string; ownerId: Id; ownerKind: 'member' | 'client'; projectId?: Id | null; orgId?: Id | null; deliverableId?: Id | null; kind: MediaKind; purpose: Purpose;
@@ -120,7 +120,8 @@ export interface Thread extends Tenant {
   title?: string; author: Author; taskId?: Id | null; commentCount: number; lastAt: Date; watchers: Id[]; resolvedBy?: string; resolvedAt?: Date | null; opKey?: string; deletedAt?: Date | null;
 }
 export interface Author { kind: 'member' | 'client' | 'guest' | 'system'; userId?: Id | null; contactId?: Id | null; guestId?: string | null; name: string }
-export interface Comment extends Tenant { threadId: Id; projectId: Id; deliverableId?: Id | null; versionId?: Id | null; visibility: 'internal' | 'client'; body: string; author: Author; editedAt?: Date | null; deletedAt?: Date | null; history: { body: string; at: Date }[]; reactions: { emoji: string; by: string }[]; mentions: Id[]; opKey?: string }
+export interface Comment extends Tenant { threadId: Id; projectId: Id; deliverableId?: Id | null; versionId?: Id | null; visibility: 'internal' | 'client'; body: string; author: Author; editedAt?: Date | null; deletedAt?: Date | null; history: { body: string; at: Date }[]; reactions: { emoji: string; by: string }[]; mentions: Id[]; opKey?: string; voice?: { assetId: Id; ms: number } | null }
+export interface Presence { _id: string; workspaceId: Id; deliverableId: Id; actor: string; kind: 'member' | 'client' | 'guest'; name: string; orgIds: string[]; version: number; at: Date; expiresAt: Date }
 export interface ChangeRequest extends Tenant { number: number; projectId: Id; orgId: Id | null; deliverableId?: Id | null; title: string; description: string; amountMinor: number; currency: string; deadlineDays: number; extraRevisions: number; status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'canceled'; decision?: { by: Author; at: Date; note: string; snapshot: Record<string, unknown> } | null; invoiceId?: Id | null; milestoneId?: Id | null; createdBy: Id; revision: number; startPolicy: 'on_accept' | 'on_payment'; unlockedAt?: Date | null }
 
 // ── Studio finance ──────────────────────────────────────────────────────────
@@ -196,7 +197,7 @@ export interface Schema {
   requests: ServiceRequest; services: Service; formTemplates: FormTemplate; formVersions: FormVersion;
   projects: Project; projectMembers: ProjectMember; milestones: Milestone; tasks: Task; projectTemplates: ProjectTemplate; customFields: CustomField; savedViews: SavedView;
   mediaAssets: MediaAsset; uploadIntents: UploadIntent; quotaReservations: QuotaReservation; usageCounters: UsageCounter;
-  deliverables: Deliverable; assetVersions: AssetVersion; reviewCycles: ReviewCycle; reviewDecisions: ReviewDecision; threads: Thread; comments: Comment; changeRequests: ChangeRequest;
+  deliverables: Deliverable; assetVersions: AssetVersion; reviewCycles: ReviewCycle; reviewDecisions: ReviewDecision; threads: Thread; comments: Comment; presence: Presence; changeRequests: ChangeRequest;
   quotes: Quote; quoteTemplates: QuoteTemplate; studioInvoices: StudioInvoice; studioPayments: StudioPayment; studioPaymentAllocations: StudioAllocation; studioAdjustments: StudioAdjustment; retainers: Retainer; studioRetainerLedger: RetainerEntry; recurringInvoices: RecurringInvoice;
   planCatalogVersions: PlanVersion; saasSubscriptions: SaasSubscription; saasOrders: SaasOrder; saasPayments: SaasPayment; saasLedger: SaasLedger; entitlementOverrides: EntitlementOverride; coupons: Coupon; couponRedemptions: CouponRedemption;
   runningTimers: RunningTimer; timeEntries: TimeEntry; timesheets: Timesheet; rateCards: RateCard;
@@ -208,7 +209,7 @@ export type CollectionName = keyof Schema;
 /** Collections scoped by workspaceId, used by export, purge, backup and the tenant-isolation tests. */
 export const TENANT_COLLECTIONS = [
   'memberships', 'customRoles', 'groups', 'invitations', 'guestLinks', 'guestSessions', 'clientOrgs', 'clientContacts', 'clientAccess', 'clientNotes', 'brandKits', 'leads', 'requests', 'services', 'formTemplates', 'formVersions',
-  'projects', 'projectMembers', 'milestones', 'tasks', 'projectTemplates', 'customFields', 'savedViews', 'mediaAssets', 'uploadIntents', 'quotaReservations', 'deliverables', 'assetVersions', 'reviewCycles', 'reviewDecisions', 'threads', 'comments', 'changeRequests',
+  'projects', 'projectMembers', 'milestones', 'tasks', 'projectTemplates', 'customFields', 'savedViews', 'mediaAssets', 'uploadIntents', 'quotaReservations', 'deliverables', 'assetVersions', 'reviewCycles', 'reviewDecisions', 'threads', 'comments', 'presence', 'changeRequests',
   'quotes', 'quoteTemplates', 'studioInvoices', 'studioPayments', 'studioPaymentAllocations', 'studioAdjustments', 'retainers', 'studioRetainerLedger', 'recurringInvoices', 'saasSubscriptions', 'saasOrders', 'saasLedger', 'entitlementOverrides', 'couponRedemptions',
   'runningTimers', 'timeEntries', 'timesheets', 'rateCards', 'notifications', 'activityEvents', 'webhookEndpoints', 'webhookDeliveries', 'apiKeys', 'automationRules', 'scheduledReports', 'supportGrants', 'surveys', 'serviceCreditLedger', 'aiUsage', 'aiDrafts',
 ] as const satisfies readonly CollectionName[];

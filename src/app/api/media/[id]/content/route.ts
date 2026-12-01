@@ -32,7 +32,7 @@ export const GET = route<{ id: string }>(async (req, { params }) => {
     return res;
   }
   // Locked payment gate: stream the degraded rendition through us where the provider can make one.
-  const proxy = env().MEDIA_DELIVERY === 'proxy' || (acc.degraded && a.provider === 'cloudinary');
+  const proxy = env().MEDIA_DELIVERY === 'proxy' || (acc.degraded && a.provider === 'cloudinary') || (a.kind === 'raw' && !dl) || a.purpose === 'voice';
   const url = proxy ? null : p.expiringUrl(a, want, Date.now() + env().MEDIA_GRANT_TTL_SECONDS * 1000, dl ? a.name : undefined);
   if (url) return new Response(null, { status: 302, headers: { Location: url, 'Cache-Control': 'private, no-store' } });
   const res = await p.stream(a, acc.degraded ? 'stream' : want, range);

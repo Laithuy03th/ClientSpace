@@ -9,7 +9,7 @@ import { localPath } from '@/modules/media/provider';
 
 const { EJSON } = BSON;
 /** Live credentials and transient work that must not come back to life from a copy. */
-export const SKIP = ['sessions', 'authTokens', 'guestSessions', 'rateLimits'];
+export const SKIP = ['sessions', 'authTokens', 'guestSessions', 'rateLimits', 'presence'];
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 export interface BackupManifest { format: 1; createdAt: string; db: string; migrations: string[]; encrypted: boolean; salt?: string; snapshot: boolean; collections: Record<string, { count: number; sha256: string; file: string }>; media: { count: number; bytes: number; sha256: string; file: string }; note: string }
 

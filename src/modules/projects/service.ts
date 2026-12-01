@@ -1,4 +1,5 @@
 import 'server-only';
+import { capabilities } from '@/lib/env';
 import { z } from 'zod';
 import { col, eq, isOid, ObjectId, oid, tx } from '@/lib/db';
 import { fail, isDup } from '@/lib/errors';
@@ -387,6 +388,8 @@ export const deliverableInput = z.object({ id: V.optId, projectId: V.id, title: 
 export async function saveDeliverable(ctx: MemberCtx, i: z.output<typeof deliverableInput>): Promise<string> {
   const p = await loadProject(ctx, i.projectId, 'contribute');
   if (i.kind === 'video') requireFeature(ctx, 'video_review');
+  if (i.kind === 'raw' && !capabilities().raw) fail('FEATURE_UNAVAILABLE', 'Tài liệu PDF đang tắt trên hệ thống này.');
+  if (i.kind === 'raw' && i.gate) fail('VALIDATION_ERROR', undefined, { gate: 'Bản xem trước của PDF chính là tệp gốc nên không khoá theo thanh toán được.' });
   const c = await col('deliverables');
   const milestoneId = i.milestoneId ? (await (await col('milestones')).findOne({ _id: oid(i.milestoneId), projectId: p._id }))?._id ?? null : null;
   const base = { title: i.title, milestoneId, dueAt: V.deadline(i.dueAt, ctx.ws.timezone), gate: i.gate, ownerId: i.ownerId ? await assertMember(ctx, i.ownerId, 'ownerId') : null };

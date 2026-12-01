@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { preload } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Plus, RectangleHorizontal, Sun } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lamp, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Pipette, Plus, RectangleHorizontal, Sun } from 'lucide-react';
 import { Badge, btn, cx, Empty, Status } from '../ui/display';
 import { Dialog, Menu, MenuItem, Tip } from '../ui/overlay';
 import { toast } from '../ui/toast';
@@ -16,6 +16,8 @@ import { VideoStage, type VideoHandle } from './stage-video';
 import { Composer, FilterBar, NoThreads, Thread, useAct, type Filter } from './panel';
 import { CyclePanel, DecisionButtons, Stamp, decidable } from './decision';
 import { Compare } from './compare';
+import { InContext } from './in-context';
+import { PdfStage } from './stage-pdf';
 import { mediaUrl, type Anchor, type Draft, type RoomData, type Tool } from './types';
 
 const BGS = { dark: '#2b2d2f', mid: '#8b8f93', light: '#eceded' } as const;
@@ -29,14 +31,14 @@ function ToolBtn({ on, set, icon, label }: { on: boolean; set: () => void; icon:
 }
 export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExtra, canCompare, taskBase }: { initial: RoomData; who: string; back: { href: string; label: string }; evidenceHref?: string; tools?: ReactNode; versionExtra?: ReactNode; canCompare: boolean; taskBase?: string }) {
   const t = useT(), wide = useWide(), { locale, tz } = useLocale(), router = useRouter(), path = usePathname(), sp = useSearchParams();
-  const [room, setRoom] = useState(initial), [sel, setSel] = useState<string | null>(sp.get('thread')), [tool, setTool] = useState<Tool>('pan'), [draft, setDraftState] = useState<Draft | null>(null), [bg, setBg] = useState<keyof typeof BGS>('dark'), [tab, setTab] = useState<Tab>('feedback'), [sheet, setSheet] = useState(false), [f, setF] = useState<Filter>({ status: sp.get('thread') ? 'all' : 'open', author: '', vis: 'all' }), [help, setHelp] = useState(false), [cmp, setCmp] = useState(false), [stamp, setStamp] = useState(false), [scale, setScale] = useState(0), [broken, setBroken] = useState(false), [gone, setGone] = useState(false), [bust, setBust] = useState(0);
-  const img = useRef<StageHandle>(null), vid = useRef<VideoHandle>(null), v = room.version, isVideo = room.deliverable.kind === 'video', slug = who.split(':')[1] ?? '';
+  const [room, setRoom] = useState(initial), [sel, setSel] = useState<string | null>(sp.get('thread')), [tool, setTool] = useState<Tool>('pan'), [draft, setDraftState] = useState<Draft | null>(null), [bg, setBg] = useState<keyof typeof BGS>('dark'), [tab, setTab] = useState<Tab>('feedback'), [sheet, setSheet] = useState(false), [f, setF] = useState<Filter>({ status: sp.get('thread') ? 'all' : 'open', author: '', vis: 'all' }), [help, setHelp] = useState(false), [cmp, setCmp] = useState(false), [scene, setScene] = useState(false), [stamp, setStamp] = useState(false), [scale, setScale] = useState(0), [broken, setBroken] = useState(false), [gone, setGone] = useState(false), [bust, setBust] = useState(0);
+  const img = useRef<StageHandle>(null), vid = useRef<VideoHandle>(null), v = room.version, isVideo = room.deliverable.kind === 'video', isPdf = room.deliverable.kind === 'raw' && v?.format === 'pdf', slug = who.split(':')[1] ?? '';
   // Sent with the HTML, so the artwork starts loading before the scripts do.
   if (v?.assetId && v.status === 'ready' && room.deliverable.kind === 'image') preload(mediaUrl(v.assetId, 'preview', room.kind), { as: 'image', fetchPriority: 'high' });
   useEffect(() => { setRoom(initial); setBroken(false); }, [initial]);
   const key = 'cs-draft:' + room.deliverable.id + ':' + (v?.number ?? 0);
   // An unsent comment survives reloads, expired links and dropped connections.
-  const setDraft = useCallback((d: Draft | null) => { setDraftState(d); try { if (d) sessionStorage.setItem(key, JSON.stringify(d)); else sessionStorage.removeItem(key); } catch { /* private mode */ } }, [key]);
+  const setDraft = useCallback((d: Draft | null) => { setDraftState(d); try { if (d) sessionStorage.setItem(key, JSON.stringify({ ...d, voice: null })); else sessionStorage.removeItem(key); } catch { /* private mode */ } }, [key]);
   useEffect(() => { try { const s = sessionStorage.getItem(key); const d = s ? (JSON.parse(s) as Draft) : null; setDraftState(d?.body ? d : null); if (d?.body) { setTab('feedback'); setSheet(true); } } catch { /* ignore */ } }, [key]);
   useEffect(() => { if (matchMedia('(pointer: fine)').matches && initial.canComment && initial.deliverable.kind === 'image') setTool('pin'); }, [initial.canComment, initial.deliverable.kind]);
   const refresh = useCallback(async () => {
@@ -49,16 +51,25 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
     } catch { /* offline: keep what is on screen */ }
   }, [initial.deliverable.id, initial.version?.number, who, t, router, path]);
   useEffect(() => { if (gone) return; const id = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 8000); return () => clearInterval(id); }, [refresh, gone]);
+  // Pings make changes by others appear at once; the 8 s poll above still covers missed pings and revoked access.
+  useEffect(() => {
+    if (gone || typeof EventSource === 'undefined') return;
+    let es: EventSource | null = null, wait: ReturnType<typeof setTimeout> | null = null;
+    const open = () => { if (es || document.visibilityState !== 'visible') return; es = new EventSource('/api/review/' + initial.deliverable.id + '/live?who=' + encodeURIComponent(who)); es.onmessage = () => { wait ??= setTimeout(() => { wait = null; void refresh(); }, 120); }; };
+    const vis = () => { if (document.visibilityState === 'visible') { open(); void refresh(); } else { es?.close(); es = null; } };
+    open(); void refresh(); document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); es?.close(); if (wait) clearTimeout(wait); };
+  }, [gone, initial.deliverable.id, who, refresh]);
   const [pending, run] = useAct(who, () => void refresh());
   const member = room.kind === 'member';
   const shown = useMemo(() => room.threads.filter((x) => (f.status === 'all' || x.status === f.status) && (!f.author || x.author === f.author) && (f.vis === 'all' || x.visibility === f.vis)), [room.threads, f]);
-  const start = useCallback((a: Anchor) => { setDraft({ anchor: a, body: draft?.body ?? '', visibility: draft?.visibility ?? (member && !v?.published ? 'internal' : member ? 'client' : 'client'), important: draft?.important ?? false, op: draft?.op ?? newOp(), mentions: draft?.mentions ?? [] }); setTab('feedback'); setSheet(true); setSel(null); vid.current?.pause(); }, [draft, member, v?.published, setDraft]);
+  const start = useCallback((a: Anchor, add = '') => { setDraft({ anchor: a, voice: draft?.voice ?? null, body: [draft?.body ?? '', add].filter(Boolean).join(' ') + (add ? ' ' : ''), visibility: draft?.visibility ?? (member && !v?.published ? 'internal' : member ? 'client' : 'client'), important: draft?.important ?? false, op: draft?.op ?? newOp(), mentions: draft?.mentions ?? [] }); setTab('feedback'); setSheet(true); setSel(null); vid.current?.pause(); }, [draft, member, v?.published, setDraft]);
   const select = useCallback((id: string) => { const th = room.threads.find((x) => x.id === id); setSel((s) => (s === id ? s : id)); setTab('feedback'); if (th) { img.current?.focus(th.anchor); vid.current?.focus(th.anchor); if (f.status !== 'all' && th.status !== f.status) setF({ ...f, status: 'all' }); } if (window.innerWidth < 1024) setSheet(true); }, [room.threads, f]);
   // Deep link: wait for the artwork, then bring the thread into view once.
   const linked = useRef(false);
   const onReady = useCallback(() => { if (linked.current) return; linked.current = true; const id = sp.get('thread'); if (id) setTimeout(() => select(id), 60); }, [sp, select]);
   useEffect(() => { if (isVideo) onReady(); }, [isVideo, onReady]);
-  const send = () => { if (!draft || !v || pending) return; run(createThreadAction, { deliverableId: room.deliverable.id, versionNumber: v.number, anchor: draft.anchor, body: draft.body, visibility: draft.visibility, important: draft.important, opKey: draft.op, mentions: draft.mentions.map((m) => m.id) }, (d) => { setDraft(null); setSel(d.threadId); if (f.status === 'resolved') setF({ ...f, status: 'open' }); if (!matchMedia('(pointer: fine)').matches) setTool('pan'); }); };
+  const send = () => { if (!draft || !v || pending) return; run(createThreadAction, { deliverableId: room.deliverable.id, versionNumber: v.number, anchor: draft.anchor, body: draft.body.trim() || t('Góp ý bằng giọng nói'), voice: draft.voice ? { id: draft.voice.id, ms: draft.voice.ms } : null, visibility: draft.visibility, important: draft.important, opKey: draft.op, mentions: draft.mentions.map((m) => m.id) }, (d) => { setDraft(null); setSel(d.threadId); if (f.status === 'resolved') setF({ ...f, status: 'open' }); if (!matchMedia('(pointer: fine)').matches) setTool('pan'); }); };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -105,9 +116,11 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
       <header className="flex flex-none items-center gap-2 border-b border-line px-2 py-2 sm:px-3">
         <Link href={back.href} aria-label={t('Quay lại') + ' ' + back.label} className={btn('ghost', 'icon', 'flex-none')}><ChevronLeft size={20} /></Link>
         <div className="min-w-0 flex-1"><h1 className="truncate text-lg font-semibold">{room.deliverable.title}</h1><p className="hidden truncate text-sm text-muted sm:block">{room.project.name}</p></div>
+        {room.present.length > 0 && <ul aria-label={t('Đang xem cùng bạn')} className="flex flex-none -space-x-2">{room.present.slice(0, 4).map((x, i) => <li key={i} title={x.name + (x.version ? ' · v' + x.version : '')} className={cx('animate-in grid size-8 place-items-center rounded-full border-2 border-surface text-xs font-bold text-white', x.kind === 'member' ? 'bg-[#17181a]' : 'bg-[#c8380f]')}><span aria-hidden>{x.name.split(' ').map((y) => y[0]).slice(-2).join('').toUpperCase()}</span><span className="sr-only">{x.name}</span></li>)}{room.present.length > 4 && <li className="grid size-8 place-items-center rounded-full border-2 border-surface bg-sunken text-xs">+{room.present.length - 4}</li>}</ul>}
         {v && <Menu trigger={<button type="button" className={btn('soft', 'sm', 'flex-none')} aria-label={t('Chọn phiên bản, đang xem v{n}', { n: v.number })}>v{v.number}<ChevronDown size={14} /></button>}>{room.versions.filter((x) => x.status === 'ready').map((x) => <MenuItem key={x.number} onSelect={() => goV(x.number)}><span className="font-semibold">v{x.number}</span>{x.approved ? <Badge tone="ok" icon={<Check size={11} />}>{t('Đã duyệt')}</Badge> : x.number === room.deliverable.publishedNumber ? <Badge tone="info">{t('Mới nhất')}</Badge> : !x.published ? <Badge icon={<Lock size={11} />}>{t('Chưa gửi')}</Badge> : null}<span className="ml-auto text-sm text-muted">{x.open ? x.open + ' ' + t('mở') : ''}</span></MenuItem>)}</Menu>}
         <span className="hidden sm:inline-flex"><Status s={room.deliverable.status === 'draft' && !v?.published ? 'unpublished' : room.deliverable.status} t={t} /></span>
         {canCompare && room.versions.filter((x) => x.status === 'ready').length > 1 && room.deliverable.kind !== 'raw' && <button type="button" className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('So sánh phiên bản')} title={t('So sánh phiên bản')} onClick={() => setCmp(true)}><Columns2 size={18} /></button>}
+        {room.deliverable.kind === 'image' && v?.assetId && <button type="button" className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('Xem trong bối cảnh')} title={t('Xem trong bối cảnh')} onClick={() => setScene(true)}><Lamp size={18} /></button>}
         <button type="button" className={btn('ghost', 'icon', 'hidden flex-none lg:grid')} aria-label={t('Phím tắt')} title={t('Phím tắt')} onClick={() => setHelp(true)}><Keyboard size={18} /></button>
         {tools}
         <div className="hidden items-center gap-2 lg:flex">{room.kind === 'client' && <DecisionButtons room={room} slug={slug} onDone={(d) => { if (d?.status === 'approved') { setStamp(true); setTimeout(() => setStamp(false), 2600); } setTab('review'); void refresh(); router.refresh(); }} />}</div>
@@ -118,20 +131,21 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
           {!v ? <div className="grid size-full place-items-center bg-canvas"><Empty title={t('Chưa có phiên bản nào')} body={member ? t('Tải tệp đầu tiên lên để bắt đầu nhận góp ý.') : t('Studio sẽ gửi bản đầu tiên cho bạn ở đây.')} action={versionExtra} /></div>
             : v.status === 'deleted' || !v.assetId ? <div className="grid size-full place-items-center bg-canvas"><Empty title={t('Phiên bản này đã được gỡ')} body={t('Bản ghi được giữ để lịch sử vẫn rõ ràng.')} /></div>
             : broken ? <div className="grid size-full place-items-center bg-canvas"><Empty icon={<AlertTriangle size={20} />} title={t('Không tải được hình')} body={t('Kho media có thể đang gián đoạn. Góp ý của bạn vẫn an toàn.')} action={<button type="button" className={btn('primary')} onClick={() => { setBroken(false); setBust(Date.now()); }}>{t('Thử lại')}</button>} /></div>
+            : isPdf ? <PdfStage key={v.assetId} ref={img} src={mediaUrl(v.assetId, 'stream', room.kind)} title={room.deliverable.title} threads={shown} selected={sel} tool={tool === 'color' ? 'pan' : tool} draft={draft?.anchor ?? null} bg={BGS[bg]} onSelect={select} onAnchor={start} onError={() => setBroken(true)} onScale={setScale} onLoad={onReady} />
             : room.deliverable.kind === 'raw' ? <div className="grid size-full place-items-center bg-canvas"><Empty title={v.format.toUpperCase()} body={t('Tài liệu mở trong thẻ mới. Góp ý ghi theo số trang.')} action={<><a className={btn('primary')} href={mediaUrl(v.assetId, 'stream', room.kind)} target="_blank" rel="noreferrer">{t('Mở tài liệu')}</a>{room.canComment && <button type="button" className={btn('soft')} onClick={() => start({ type: 'page', page: 1, x: 0.5, y: 0.5 })}>{t('Góp ý theo trang')}</button>}</>} /></div>
             : isVideo ? <VideoStage key={v.assetId} ref={vid} poster={mediaUrl(v.assetId, 'thumb', room.kind)} src={mediaUrl(v.assetId, 'stream', room.kind)} accessUrl={'/api/media/' + v.assetId + '/access' + (room.kind === 'member' ? '' : '?as=' + room.kind)} w={v.width ?? 1280} h={v.height ?? 720} durationMs={v.durationMs} threads={shown} selected={sel} tool={tool} draft={draft?.anchor ?? null} bg="#17181a" cues={v.subtitles?.cues} onSelect={select} onAnchor={start} />
-            : <ImageStage key={v.assetId} ref={img} src={mediaUrl(v.assetId, 'preview', room.kind) + (bust ? '&n=' + bust : '')} w={v.width ?? 1600} h={v.height ?? 1200} alt={room.deliverable.title + ', v' + v.number} threads={shown} selected={sel} tool={tool} draft={draft?.anchor ?? null} bg={BGS[bg]} onSelect={select} onAnchor={start} onError={() => setBroken(true)} onScale={setScale} onLoad={onReady} />}
+            : <ImageStage key={v.assetId} ref={img} src={mediaUrl(v.assetId, 'preview', room.kind) + (bust ? '&n=' + bust : '')} w={v.width ?? 1600} h={v.height ?? 1200} alt={room.deliverable.title + ', v' + v.number} threads={shown} selected={sel} tool={tool} draft={draft?.anchor ?? null} bg={BGS[bg]} onSelect={select} onAnchor={start} onColor={(a, hex) => { start(a, hex); setTool('pan'); }} onError={() => setBroken(true)} onScale={setScale} onLoad={onReady} />}
           <Stamp n={v?.number ?? 0} on={stamp} />
-          {v?.assetId && !broken && room.deliverable.kind !== 'raw' && (
+          {v?.assetId && !broken && (room.deliverable.kind !== 'raw' || isPdf) && (
             <div className={cx('pointer-events-none absolute inset-x-0 flex justify-center gap-2 px-2', isVideo ? 'top-3' : 'bottom-3')}>
               <div className="pointer-events-auto flex items-center rounded-lg bg-[#17181a]/90 p-1 shadow-pop">
                 <ToolBtn on={tool === 'pan'} set={() => setTool('pan')} icon={<Hand size={18} />} label={isVideo ? t('Xem') : t('Di chuyển')} />
-                {room.canComment && <><ToolBtn on={tool === 'pin'} set={() => setTool('pin')} icon={<MapPin size={18} />} label={t('Ghim góp ý')} /><ToolBtn on={tool === 'rect'} set={() => setTool('rect')} icon={<RectangleHorizontal size={18} />} label={t('Khoanh vùng')} /><ToolBtn on={tool === 'draw'} set={() => setTool('draw')} icon={<Pencil size={18} />} label={t('Vẽ tay')} /></>}
+                {room.canComment && <><ToolBtn on={tool === 'pin'} set={() => setTool('pin')} icon={<MapPin size={18} />} label={t('Ghim góp ý')} /><ToolBtn on={tool === 'rect'} set={() => setTool('rect')} icon={<RectangleHorizontal size={18} />} label={t('Khoanh vùng')} /><ToolBtn on={tool === 'draw'} set={() => setTool('draw')} icon={<Pencil size={18} />} label={t('Vẽ tay')} />{room.deliverable.kind === 'image' && <ToolBtn on={tool === 'color'} set={() => setTool('color')} icon={<Pipette size={18} />} label={t('Hút mã màu')} />}</>}
               </div>
               {!isVideo && <div className="pointer-events-auto hidden items-center rounded-lg bg-[#17181a]/90 p-1 text-white shadow-pop sm:flex"><button type="button" aria-label={t('Thu nhỏ')} className="grid size-10 place-items-center rounded-md hover:bg-white/15" onClick={() => img.current?.zoom(0.8)}><Minus size={18} /></button><button type="button" aria-label={t('Cỡ thật')} className="num min-w-14 text-sm" onClick={() => img.current?.actual()}>{Math.round(scale * 100)}%</button><button type="button" aria-label={t('Phóng to')} className="grid size-10 place-items-center rounded-md hover:bg-white/15" onClick={() => img.current?.zoom(1.25)}><Plus size={18} /></button><button type="button" aria-label={t('Vừa khung')} className="grid size-10 place-items-center rounded-md hover:bg-white/15" onClick={() => img.current?.fit()}><Maximize2 size={17} /></button><button type="button" aria-label={t('Đổi nền xem')} title={t('Đổi nền xem')} className="grid size-10 place-items-center rounded-md hover:bg-white/15" onClick={() => setBg((b) => (b === 'dark' ? 'mid' : b === 'mid' ? 'light' : 'dark'))}><Sun size={17} /></button></div>}
             </div>
           )}
-          {tool !== 'pan' && !draft && v?.assetId && room.canComment && <p className={cx('pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-mark px-4 py-1.5 text-sm font-medium whitespace-nowrap text-on-mark shadow-pop lg:hidden', isVideo ? 'top-20' : 'top-3')}>{tool === 'pin' ? t('Chạm vào chỗ muốn góp ý') : tool === 'rect' ? t('Kéo để khoanh vùng') : t('Vẽ lên chỗ cần sửa')}</p>}
+          {tool !== 'pan' && !draft && v?.assetId && room.canComment && <p className={cx('pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-mark px-4 py-1.5 text-sm font-medium whitespace-nowrap text-on-mark shadow-pop lg:hidden', isVideo ? 'top-20' : 'top-3')}>{tool === 'color' ? t('Chạm vào màu cần lấy mã') : tool === 'pin' ? t('Chạm vào chỗ muốn góp ý') : tool === 'rect' ? t('Kéo để khoanh vùng') : t('Vẽ lên chỗ cần sửa')}</p>}
         </div>
         <aside aria-label={t('Góp ý và duyệt')} className="hidden w-[25rem] flex-none flex-col border-l border-line lg:flex xl:w-[27rem]">{wide && panel}</aside>
       </div>
@@ -144,6 +158,7 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
             : room.canComment && v && !draft && <button type="button" className={btn('mark', 'lg', 'flex-1')} onClick={() => { if (isVideo) start({ type: 'time', tMs: vid.current?.now() ?? 0 }); else { setTool('pin'); setSheet(false); } }}><MessageSquarePlus size={18} />{isVideo ? t('Góp ý tại đây') : t('Thêm góp ý')}</button>}
         </div>
       </div>
+      {scene && v?.assetId && <InContext src={mediaUrl(v.assetId, 'preview', room.kind)} title={room.deliverable.title} by={room.studio} w={v.width ?? 1600} h={v.height ?? 1200} onClose={() => setScene(false)} />}
       {cmp && <Compare room={room} bg={BGS[bg]} onClose={() => setCmp(false)} />}
       <Dialog open={help} onOpenChange={setHelp} title={t('Phím tắt')} sub={t('Không hoạt động khi bạn đang gõ chữ.')}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">{([['C', t('Góp ý mới')], ['J / K', t('Góp ý kế tiếp / trước')], ['Ctrl + Enter', t('Gửi góp ý')], ['Esc', t('Bỏ chọn')], ...(isVideo ? [['Space', t('Phát / dừng')], ['← / →', t('Tua 5 giây')], [', / .', t('Lùi / tới một khung, ước tính 1/30 giây')]] : [['+ / −', t('Phóng to / thu nhỏ')], ['0 / 1', t('Vừa khung / cỡ thật')], ['← ↑ ↓ →', t('Di chuyển ảnh')]])] as [string, string][]).map(([k, l]) => <div key={k} className="contents"><dt><kbd className="num rounded border border-line-strong bg-canvas px-2 py-0.5 text-sm">{k}</kbd></dt><dd>{l}</dd></div>)}</dl>

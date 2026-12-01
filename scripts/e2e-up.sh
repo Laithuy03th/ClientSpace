@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 # .env may point at Atlas and Cloudinary: tests always use the local database and local media.
-export MONGODB_URI="mongodb://127.0.0.1:${LOCAL_MONGO_PORT:-27027}/?replicaSet=rs0" MONGODB_DB_NAME=clientspace MEDIA_PROVIDER=local APP_ENV=local EMAIL_PROVIDER=dev_outbox
+export MONGODB_URI="mongodb://127.0.0.1:${LOCAL_MONGO_PORT:-27027}/?replicaSet=rs0" MONGODB_DB_NAME=clientspace MEDIA_PROVIDER=local APP_ENV=local EMAIL_PROVIDER=dev_outbox MEDIA_RAW_ENABLED=true
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort 3100 -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force }" 2>/dev/null || true
 [ "$1" = "--no-build" ] || NEXT_DIST_DIR=.next-prod npx next build > .build.log 2>&1 || { tail -30 .build.log; exit 1; }
 rm -rf .data/outbox

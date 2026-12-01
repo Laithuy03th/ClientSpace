@@ -10,6 +10,7 @@ const when = (f: string, t: string) => ({ partialFilterExpression: { [f]: { $typ
 export const INDEXES: Partial<Record<CollectionName, IndexDescription[]>> = {
   users: [u({ email: 1 }), u({ referralCode: 1 }, when('referralCode', 'string')), i({ calToken: 1 }, { sparse: true })],
   authAccounts: [u({ provider: 1, subject: 1 }), i({ userId: 1 })],
+  presence: [i({ deliverableId: 1, at: -1 }), i({ workspaceId: 1 }), ttl('expiresAt')],
   sessions: [i({ userId: 1, lastSeenAt: -1 }), u({ pid: 1 }), ttl('expiresAt')],
   authTokens: [i({ email: 1, type: 1 }), ttl('expiresAt')],
   recoveryCodes: [i({ userId: 1 })],

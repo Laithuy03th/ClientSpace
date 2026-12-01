@@ -6,7 +6,7 @@ import type { Anchor, RThread } from './types';
 
 /** White casing under a coloured stroke keeps marks readable on both light and dark artwork. */
 function Shape({ a, tone, strong, k, w, h }: { a: Anchor; tone: string; strong: boolean; k: number; w: number; h: number }) {
-  const s = a.type === 'frame' ? a.shape : a.type, sw = (strong ? 3 : 2) * k;
+  const s = a.type === 'frame' ? a.shape : a.type === 'page' ? (a.shape ?? 'point') : a.type, sw = (strong ? 3 : 2) * k;
   if (s === 'rect') return <><rect x={a.x! * w} y={a.y! * h} width={a.w! * w} height={a.h! * h} fill={tone} fillOpacity={strong ? 0.14 : 0.05} stroke="#fff" strokeWidth={sw + 2.5 * k} strokeOpacity={0.85} /><rect x={a.x! * w} y={a.y! * h} width={a.w! * w} height={a.h! * h} fill="none" stroke={tone} strokeWidth={sw} /></>;
   if (s === 'path' && a.points) { const p = a.points.reduce((o, n, i) => o + (i % 2 ? (n * h).toFixed(1) + ' ' : (i ? 'L' : 'M') + (n * w).toFixed(1) + ' '), ''); return <><path d={p} fill="none" stroke="#fff" strokeOpacity={0.85} strokeWidth={sw + 2.5 * k} strokeLinecap="round" strokeLinejoin="round" /><path d={p} fill="none" stroke={tone} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" /></>; }
   return null;

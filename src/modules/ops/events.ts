@@ -3,6 +3,7 @@ import { col, ObjectId, oid, type Tx } from '@/lib/db';
 import { isDup } from '@/lib/errors';
 import type { Author, User } from '@/lib/schema';
 import { authorOf, type Ctx } from '@/lib/context';
+import { pingLater } from '@/lib/live';
 import { enqueue } from './jobs';
 import { ESSENTIAL, type NotifyType } from './notify-types';
 
@@ -18,6 +19,7 @@ export type ActivityCtx = Ctx | { ws: { _id: ObjectId }; system: true };
 export async function activity(ctx: ActivityCtx, e: { projectId?: ObjectId | null; orgId?: ObjectId | null; type: string; audience: 'internal' | 'client'; text: string; finance?: boolean; ref?: { type: string; id: string } }, session?: Tx) {
   const actor: Author = 'system' in ctx ? { kind: 'system', name: 'Hệ thống' } : authorOf(ctx);
   await (await col('activityEvents')).insertOne({ workspaceId: ctx.ws._id, projectId: e.projectId ?? null, orgId: e.orgId ?? null, type: e.type, audience: e.audience, actor, text: e.text, finance: !!e.finance, ref: e.ref, ...stamp() } as any, { session });
+  if (e.ref?.type === 'deliverable') pingLater(e.ref.id, e.audience);
   await enqueue('automation.event', { type: e.type, audience: e.audience, projectId: e.projectId ? String(e.projectId) : null, ref: e.ref ?? null, actor: actor.kind, text: e.audience === 'client' ? e.text : e.type }, { workspaceId: ctx.ws._id, session });
 }
 

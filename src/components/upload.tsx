@@ -7,7 +7,7 @@ import { toast } from './ui/toast';
 import { useT } from './i18n-client';
 import { fmtBytes } from '@/lib/time';
 
-export interface UploadTargetInfo { door: 'w' | 'p'; slug: string; purpose: 'deliverable' | 'attachment' | 'brand' | 'logo' | 'avatar' | 'receipt' | 'library'; projectId?: string; deliverableId?: string; orgId?: string; folder?: string }
+export interface UploadTargetInfo { door: 'w' | 'p'; slug: string; purpose: 'deliverable' | 'voice' | 'attachment' | 'brand' | 'logo' | 'avatar' | 'receipt' | 'library'; projectId?: string; deliverableId?: string; orgId?: string; folder?: string }
 export interface Uploaded { assetId: string; name: string; kind: string; versionNumber: number | null }
 type Item = { id: number; file: File; state: 'wait' | 'up' | 'process' | 'done' | 'fail'; pct: number; error?: string; intentId?: string; sent?: boolean };
 
@@ -38,6 +38,12 @@ async function send(up: { url: string; fields: Record<string, string>; chunkSize
     const to = Math.min(file.size, from + up.chunkSize);
     for (let n = 0; ; n++) { try { await part(from, to); break; } catch (e: any) { if (e.fatal || n >= 3) throw e; await sleep(800 * 2 ** n); } }
   }
+}
+/** One file, no interface: same intent → direct upload → verified finalize as the Uploader. */
+export async function uploadFile(target: UploadTargetInfo, file: File): Promise<Uploaded> {
+  const i = await api<any>('/api/media/upload-intents', { ...target, name: file.name, bytes: file.size, mime: file.type });
+  await send(i.upload, file, () => {}, new AbortController().signal);
+  for (let n = 0; ; n++) { try { return await api<Uploaded>('/api/media/finalize', { door: target.door, slug: target.slug, intentId: i.intentId }); } catch (e: any) { if (n >= 4 || !['CONFLICT', 'PROVIDER_UNAVAILABLE'].includes(e.code)) throw e; await sleep(1200 * (n + 1)); } }
 }
 export function Uploader({ target, accept, multiple, onDone, extra, label, hint, compact }: { target: UploadTargetInfo; accept: string; multiple?: boolean; onDone?: (u: Uploaded) => void; extra?: () => Record<string, unknown>; label?: string; hint?: string; compact?: boolean }) {
   const t = useT(), router = useRouter(), [items, set] = useState<Item[]>([]), [over, setOver] = useState(false), input = useRef<HTMLInputElement>(null);
