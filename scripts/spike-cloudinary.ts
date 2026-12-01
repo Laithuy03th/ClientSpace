@@ -55,6 +55,7 @@ try {
     const asUpload = plain.replace('/authenticated/', '/upload/');
     say((await status(plain)).s >= 400, f.kind + ': original without a signature is refused'); say((await status(thumb)).s >= 400, f.kind + ': thumbnail without a signature is refused'); say((await status(asUpload)).s >= 400, f.kind + ': original is not reachable as a public upload');
     const th = await cloud.stream(ref, 'thumb').catch((x) => x as Error); say(th instanceof Response && th.ok, f.kind + ': server can fetch the signed thumbnail', th instanceof Response ? th.headers.get('content-type') ?? '' : String(th));
+    if (f.kind === 'video') { const sv = await cloud.stream(ref, 'stream', 'bytes=0-99').catch((x) => x as Error); say(sv instanceof Response && sv.ok, 'video: server can fetch the signed 720p stream', sv instanceof Response ? sv.status + ' ' + sv.headers.get('content-type') : String(sv)); if (sv instanceof Response) await sv.body?.cancel(); }
     const url = cloud.expiringUrl(ref, f.kind === 'video' ? 'stream' : 'original', Date.now() + 20_000)!;
     const ok = await status(url); say(ok.s === 200, f.kind + ': private_download_url works before expiry', String(ok.s));
     const rg = await status(url, { Range: 'bytes=0-99' }); say(rg.s === 206, f.kind + ': HTTP Range on the expiring URL (seek)', rg.s + ' ' + (rg.h.get('content-range') ?? ''));

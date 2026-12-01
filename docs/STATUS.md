@@ -1,15 +1,15 @@
 # STATUS
 
-Cập nhật: 01/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary chờ cloud name.
+Cập nhật: 01/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary (dev, `clientspace/dev`) đã bật.
 
 ## Tổng quan 266 yêu cầu
 
 | | verified | implemented_unverified | in_progress | blocked_external | not_started | tổng |
 |---|---|---|---|---|---|---|
-| P0 | 88 | 0 | 0 | 6 | 0 | 94 |
-| P1 | 131 | 2 | 2 | 2 | 0 | 137 |
+| P0 | 92 | 0 | 0 | 2 | 0 | 94 |
+| P1 | 132 | 2 | 2 | 1 | 0 | 137 |
 | P2 | 17 | 5 | 0 | 12 | 1 | 35 |
-| Tổng | 236 | 7 | 2 | 20 | 1 | 266 |
+| Tổng | 241 | 7 | 2 | 15 | 1 | 266 |
 
 Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục “Chưa verified”. **Chưa thể gọi là hoàn thành toàn bộ.**
 
@@ -32,7 +32,9 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 | Google: callback với tài khoản thật | **not run** |
 | SMTP với máy chủ local thật (đăng nhập, thư, trả về, TLS) | pass |
 | SMTP với nhà cung cấp thật | **not run** |
-| Cloudinary spike | **not run** |
+| `npm run spike:cloudinary`, tài khoản thật, folder mode dynamic | pass, tất cả |
+| `review.spec.ts` với `MEDIA_PROVIDER=cloudinary`, DB local | pass, 10/10 |
+| Video 10,3 MB tải 2 đoạn qua trình duyệt lên Cloudinary | pass |
 | MongoDB Atlas 8.0 (dev, `clientspace_dev`): kết nối, migration, index | pass |
 | Sao lưu/khôi phục trên Atlas, Render, pipeline GitLab | **not run** |
 | Safari iOS, Android thật, trình đọc màn hình | **not run** |
@@ -45,14 +47,14 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 
 ## Cần chủ dự án
 
-1. Điền `.env`: `CLOUDINARY_CLOUD_NAME` (key, secret, thư mục đã có), `GOOGLE_*`, `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit. Spike đạt rồi mới đổi `MEDIA_PROVIDER=cloudinary`.
+1. Điền `.env`: `GOOGLE_*`, `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit.
    Repo GitHub `origin` đang public: đổi private trước khi push. `.env` trỏ Atlas, nhưng `e2e-up.sh` luôn dùng DB local và `seed --reset` từ chối DB không phải local.
 2. Sau khi điền: `npm run mail:test -- <địa chỉ của bạn>`, `npm run spike:cloudinary`, thử nút Google.
 3. Quyết định: giá, điều khoản, thời hạn lưu dữ liệu (SEC-10), và khi nào được deploy.
 
 ## Việc tiếp theo
 
-1. Khi có tài khoản: MED-01, 02, 05, 09, OPS-06 (Cloudinary); callback Google; SMTP thật; OPS-05 trên Atlas; OPS-03 GitLab.
+1. Khi có tài khoản: callback Google; SMTP thật; OPS-05 trên Atlas; OPS-03 GitLab.
 2. BRD-06: tiếng Anh cho khu studio, quản trị và marketing.
 3. PRJ-14 test kéo chỉnh timeline; IMG-12 ghim ngay trên trang PDF; MED-16.
 4. AIX-06: chọn nhà cung cấp phiên âm.

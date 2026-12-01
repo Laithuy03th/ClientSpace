@@ -34,7 +34,7 @@ Cổng 587 bắt buộc STARTTLS, 465 dùng TLS ngay; ngoài môi trường loca
 ## Media
 
 - Cloudinary dùng `authenticated`. URL delivery có chữ ký **không có hạn**, nên không bao giờ tới trình duyệt: ảnh xem trước được proxy, tệp gốc dùng `private_download_url` có hạn.
-- Chưa kiểm chứng bằng tài khoản thật. `npm run spike:cloudinary` phải qua hết trước khi nhận tệp của khách (MED-05, OPS-06).
+- Đã kiểm chứng trên tài khoản dev thật ngày 01/12/2026 bằng `npm run spike:cloudinary`. Chạy lại khi đổi tài khoản hoặc folder mode; phải qua hết trước khi nhận tệp của khách.
 - Khi còn khoá thanh toán: ảnh có dấu mờ đóng ở server. Video là giới hạn đã biết: người xem được video thì ghi lại được; trên Cloudinary bản phát là 720p.
 - Thu hồi quyền chặn lượt đọc kế tiếp. Phần đã tải hoặc đang trong bộ đệm thì không lấy lại được. Không cam kết DRM.
 - Ảnh logo, avatar là public có chủ đích. Mọi thứ khác là riêng tư.

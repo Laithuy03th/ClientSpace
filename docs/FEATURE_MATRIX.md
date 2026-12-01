@@ -8,11 +8,11 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 
 | Ưu tiên | verified | implemented_unverified | in_progress | blocked_external | not_started | deferred_by_owner | tổng |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P0 | 88 | 0 | 0 | 6 | 0 | 0 | 94 |
-| P1 | 131 | 2 | 2 | 2 | 0 | 0 | 137 |
+| P0 | 92 | 0 | 0 | 2 | 0 | 0 | 94 |
+| P1 | 132 | 2 | 2 | 1 | 0 | 0 | 137 |
 | P2 | 17 | 5 | 0 | 12 | 1 | 0 | 35 |
-| ★ | 53 | 0 | 0 | 6 | 0 | 0 | 59 |
-| Tổng | 236 | 7 | 2 | 20 | 1 | 0 | 266 |
+| ★ | 56 | 0 | 0 | 3 | 0 | 0 | 59 |
+| Tổng | 241 | 7 | 2 | 15 | 1 | 0 | 266 |
 
 ## Ký hiệu bằng chứng
 
@@ -30,6 +30,7 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 - `EX` = tests/e2e/extras.spec.ts
 - `ES` = tests/e2e/site.spec.ts
 - `CR` = scripts/crawl.mjs
+- `SP` = scripts/spike-cloudinary.ts
 - `PE` = scripts/perf.mjs
 - `SE` = scripts/check-secrets.mjs
 - `LI` = scripts/check-licenses.mjs
@@ -42,10 +43,6 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | ID | Ưu tiên | Trạng thái | Lý do |
 | --- | --- | --- | --- |
 | PRJ-14 | P2 | implemented_unverified | Đã crawl và axe; chưa có test riêng cho thao tác kéo chỉnh ngày |
-| MED-01 | P0 | blocked_external | Luồng đã chạy với provider local; chữ ký Cloudinary thật cần tài khoản (npm run spike:cloudinary) |
-| MED-02 | P0 | blocked_external | Tải theo đoạn + thử lại đã viết; video lớn lên Cloudinary thật chưa chạy |
-| MED-05 | P0 | blocked_external | Provider local: đã chặn ẩn danh. Cloudinary authenticated + URL hết hạn phải chạy spike bằng tài khoản thật |
-| MED-09 | P1 | blocked_external | Preset trong danh sách trắng đã chạy local; biến thể Cloudinary cần tài khoản |
 | MED-16 | P2 | implemented_unverified | Mặc định tắt; chưa có quét virus và không quảng cáo là có |
 | IMG-12 | P2 | implemented_unverified | PDF mở thẻ mới, góp ý theo số trang; chưa có ghim toạ độ ngay trên trang PDF |
 | COM-10 | P2 | implemented_unverified | Cần VAPID và trình duyệt thật để thử đẩy qua FCM/Mozilla/Apple |
@@ -68,7 +65,6 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | SEC-16 | P2 | blocked_external | Cần IdP doanh nghiệp để kiểm chứng; không dựng màn hình giả |
 | OPS-03 | P0 | blocked_external | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
-| OPS-06 | P0 | blocked_external | Cần CLOUDINARY_* |
 | OPS-10 | P1 | implemented_unverified | Quy trình viết xong; chưa có lần phát hành thật để thử rollback |
 | OPS-11 | P1 | blocked_external | Chỉ chạy được sau khi deploy |
 
@@ -180,15 +176,15 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 
 | ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| MED-01 | P0 ★ | Signed direct upload ảnh | blocked_external | uploader | src/modules/media/service.ts | uploadIntents | PF:rejects forged | Luồng đã chạy với provider local; chữ ký Cloudinary thật cần tài khoản (npm run spike:cloudinary) |
-| MED-02 | P0 | Upload video có tiến độ | blocked_external | uploader | src/components/upload.tsx | uploadIntents | ER:upload v3 | Tải theo đoạn + thử lại đã viết; video lớn lên Cloudinary thật chưa chạy |
+| MED-01 | P0 ★ | Signed direct upload ảnh | verified | uploader | src/modules/media/service.ts | uploadIntents | PF:rejects forged; SP:signed direct upload | Spike đạt trên tài khoản thật 01/12/2026 |
+| MED-02 | P0 | Upload video có tiến độ | verified | uploader | src/components/upload.tsx | uploadIntents | ER:upload v3; SP:signed direct upload | Video 10,3 MB, 2 đoạn, qua trình duyệt lên Cloudinary thật 01/12/2026; chưa thử ngắt mạng giữa chừng trên Cloudinary |
 | MED-03 | P0 | Finalize upload đã xác minh | verified | — | src/modules/media/service.ts | uploadIntents, mediaAssets | PF:rejects forged; PF:concurrent finalize | Đối chiếu provider thật nằm trong MED-01 |
 | MED-04 | P0 | Metadata file trong MongoDB | verified | — | src/modules/media/service.ts | mediaAssets | PF:concurrent finalize; RS:T26 | — |
-| MED-05 | P0 ★ | Media riêng tư mặc định | blocked_external | /api/media/* | src/modules/media/provider.ts | mediaAssets | ER:T06; PF:see only the shared | Provider local: đã chặn ẩn danh. Cloudinary authenticated + URL hết hạn phải chạy spike bằng tài khoản thật |
+| MED-05 | P0 ★ | Media riêng tư mặc định | verified | /api/media/* | src/modules/media/provider.ts | mediaAssets | ER:T06; PF:see only the shared; SP:the same URL is refused after expiry | Spike và ER chạy với Cloudinary thật 01/12/2026 |
 | MED-06 | P0 | Thư viện và thư mục theo dự án | verified | /w/*/media | src/modules/media/service.ts | mediaAssets | P1:MED-06 | — |
 | MED-07 | P0 | Giới hạn dung lượng và quota reservation | verified | /w/*/settings/usage | src/modules/billing/entitlements.ts | quotaReservations | PF:concurrent reservations | — |
 | MED-08 | P0 | Xóa file có quy trình | verified | /w/*/media | src/modules/media/service.ts | mediaAssets, jobs | PF:restore adds a version | — |
-| MED-09 | P1 ★ | Preview ảnh và video tối ưu | blocked_external | phòng duyệt | src/modules/media/provider.ts | — | ER:T06; ER:T28 | Preset trong danh sách trắng đã chạy local; biến thể Cloudinary cần tài khoản |
+| MED-09 | P1 ★ | Preview ảnh và video tối ưu | verified | phòng duyệt | src/modules/media/provider.ts | — | ER:T06; ER:T28; SP:signed 720p stream | Thumb, poster và 720p chạy trên tài khoản thật 01/12/2026 |
 | MED-10 | P1 | Batch upload và duplicate detection | verified | uploader | src/modules/media/service.ts | mediaAssets.checksum | P1:MED-10 | — |
 | MED-11 | P1 | Thumbnail và trạng thái xử lý | verified | uploader | src/modules/media/service.ts | mediaAssets.status | PF:rejects forged | Trạng thái transcode phía Cloudinary: chờ tài khoản |
 | MED-12 | P1 | Download đơn lẻ và manifest bàn giao | verified | /p/*/files | src/modules/media/service.ts | — | ER:INV: client claim; MN:T19 | Không ZIP: tải từng tệp theo danh sách |
@@ -443,7 +439,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | OPS-03 | P0 | GitLab CI checks | blocked_external | .gitlab-ci.yml | .gitlab-ci.yml | — | — | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | Render deployment full stack | blocked_external | render.yaml | render.yaml | — | — | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
 | OPS-05 | P0 | Atlas index/bootstrap migration | verified | npm run db:migrate | src/lib/migrations.ts | migrations | RS:T26 | MongoDB 8 replica set local; Atlas chưa chạy |
-| OPS-06 | P0 | Cloudinary setup có khả năng kiểm chứng | blocked_external | npm run spike:cloudinary | scripts/spike-cloudinary.ts | — | — | Cần CLOUDINARY_* |
+| OPS-06 | P0 | Cloudinary setup có khả năng kiểm chứng | verified | npm run spike:cloudinary | scripts/spike-cloudinary.ts | — | SP:matches the account | Spike đạt 01/12/2026, folder mode dynamic |
 | OPS-07 | P0 | Trạng thái UI hoàn chỉnh | verified | toàn hệ thống | src/components/ui | — | CR; ER:T07 | — |
 | OPS-08 | P1 | Structured logs và request correlation | verified | — | src/lib/log.ts | — | MN:T30 | — |
 | OPS-09 | P1 | Performance budget và đo thật | verified | docs/UI_CHECKLIST.md | scripts/perf.mjs | — | PE | Đo local, điều kiện ghi kèm; chưa đo trên host thật |

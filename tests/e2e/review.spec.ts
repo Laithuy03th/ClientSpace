@@ -104,7 +104,7 @@ test('T28 client on a phone: home → pin → approve v3 → evidence; T19 origi
   await dlg.getByRole('button', { name: 'Duyệt bản v3' }).tap();
   await toast(page, 'Đã duyệt bản v3');
   const dec = await doc('reviewDecisions', { deliverableId: did, decision: 'approve' });
-  expect(dec!.snapshot.versionNumber).toBe(3); expect(dec!.snapshot.asset.checksum).toMatch(/^[a-f0-9]{64}$/);
+  expect(dec!.snapshot.versionNumber).toBe(3); expect(dec!.snapshot.asset.checksum).toMatch(/^([a-f0-9]{64}|[a-f0-9]{32})$/);
   expect((await page.request.get(dl)).status()).toBe(402); // approved but unpaid
   await page.goto('/p/ban-duyet/evidence/' + did);
   await expect(page.getByRole('heading', { name: 'Biên bản duyệt' })).toBeVisible();
@@ -118,7 +118,7 @@ test('T06 media: anonymous, other tenant and tampered local URLs get nothing', a
   const a3 = (await doc('assetVersions', { deliverableId: did, number: 3 }))!.assetId, anon = await playwright.request.newContext({ baseURL });
   for (const r of ['thumb', 'preview', 'stream', 'original']) expect((await anon.get('/api/media/' + a3 + '/content?r=' + r)).status(), r).toBe(401);
   expect((await anon.get('/api/media/public/' + a3)).status()).toBe(404);
-  expect((await anon.get('/api/media/local/file?k=x&e=9999999999999&n=&s=bad')).status()).toBe(403);
+  expect([403, 404]).toContain((await anon.get('/api/media/local/file?k=x&e=9999999999999&n=&s=bad')).status()); // 404 when the local provider is off
   const o = await as(browser, 'bao@khungtre.test');
   for (const r of ['thumb', 'preview', 'original']) expect((await o.page.request.get('/api/media/' + a3 + '/content?r=' + r)).status(), r).toBe(404);
   for (const p of [room, '/w/ban-duyet/projects/' + pid, '/p/ban-duyet', '/w/ban-duyet/evidence/' + did]) expect((await o.page.goto(p))!.status(), p).toBe(404);
@@ -127,8 +127,8 @@ test('T06 media: anonymous, other tenant and tampered local URLs get nothing', a
   const me = await as(browser, 'an@studio.test'), r = await me.page.request.get('/api/media/' + a3 + '/content?r=stream', { maxRedirects: 0 });
   const r2 = await me.page.request.get('/api/media/' + a3 + '/content?r=original', { maxRedirects: 0 });
   expect(r.status()).toBe(200); expect(r2.status()).toBe(302);
-  const loc = new URL(r2.headers()['location'], baseURL); expect((await anon.get(loc.pathname + loc.search)).status()).toBe(200);
-  loc.searchParams.set('e', '1'); expect((await anon.get(loc.pathname + loc.search)).status()).toBe(403);
+  const loc = new URL(r2.headers()['location'], baseURL); expect((await anon.get(loc.href)).status()).toBe(200);
+  loc.searchParams.set(loc.searchParams.has('e') ? 'e' : 'expires_at', '1'); expect([401, 403]).toContain((await anon.get(loc.href)).status()); // local | Cloudinary
   const range = await me.page.request.get('/api/media/' + a3 + '/content?r=original', { headers: { Range: 'bytes=0-9' } }); expect(range.status()).toBe(206); expect((await range.body()).length).toBe(10);
   await me.ctx.close(); await anon.dispose();
 });

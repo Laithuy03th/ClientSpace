@@ -5,7 +5,7 @@
 export const EV = {
   TN: 'tests/tenancy.test.ts', PF: 'tests/proofing.test.ts', MN: 'tests/money.test.ts', RS: 'tests/restore.test.ts', OP: 'tests/optional.test.ts', P1: 'tests/p1.test.ts', P2: 'tests/p2.test.ts', AU: 'tests/auth.test.ts',
   EA: 'tests/e2e/auth.spec.ts', EB: 'tests/e2e/business.spec.ts', ER: 'tests/e2e/review.spec.ts', EX: 'tests/e2e/extras.spec.ts', ES: 'tests/e2e/site.spec.ts',
-  CR: 'scripts/crawl.mjs', PE: 'scripts/perf.mjs', SE: 'scripts/check-secrets.mjs', LI: 'scripts/check-licenses.mjs', I8: 'scripts/check-i18n.mjs',
+  CR: 'scripts/crawl.mjs', SP: 'scripts/spike-cloudinary.ts', PE: 'scripts/perf.mjs', SE: 'scripts/check-secrets.mjs', LI: 'scripts/check-licenses.mjs', I8: 'scripts/check-i18n.mjs',
 };
 const R = {}, add = (rows) => Object.assign(R, rows);
 const m = 'src/modules/', a = 'src/app/';
@@ -84,15 +84,15 @@ add({
   'PRJ-12': ['V', '/w/*/projects/*/settings', m + 'projects/service.ts', 'customFields, savedViews', 'P1:PRJ-12', ''],
   'PRJ-13': ['V', 'Ctrl K', m + 'projects/service.ts', 'index tenant', 'TN:internal feedback is absent', 'Tìm theo regex có giới hạn, không phải full-text index'],
   'PRJ-14': ['I', '/w/*/projects/*/timeline', a + 'w/[slug]/projects/[id]/timeline', 'tasks, milestones', 'CR', 'Đã crawl và axe; chưa có test riêng cho thao tác kéo chỉnh ngày'],
-  'MED-01': ['B', 'uploader', m + 'media/service.ts', 'uploadIntents', 'PF:rejects forged', 'Luồng đã chạy với provider local; chữ ký Cloudinary thật cần tài khoản (npm run spike:cloudinary)'],
-  'MED-02': ['B', 'uploader', 'src/components/upload.tsx', 'uploadIntents', 'ER:upload v3', 'Tải theo đoạn + thử lại đã viết; video lớn lên Cloudinary thật chưa chạy'],
+  'MED-01': ['V', 'uploader', m + 'media/service.ts', 'uploadIntents', 'PF:rejects forged; SP:signed direct upload', 'Spike đạt trên tài khoản thật 01/12/2026'],
+  'MED-02': ['V', 'uploader', 'src/components/upload.tsx', 'uploadIntents', 'ER:upload v3; SP:signed direct upload', 'Video 10,3 MB, 2 đoạn, qua trình duyệt lên Cloudinary thật 01/12/2026; chưa thử ngắt mạng giữa chừng trên Cloudinary'],
   'MED-03': ['V', '—', m + 'media/service.ts', 'uploadIntents, mediaAssets', 'PF:rejects forged; PF:concurrent finalize', 'Đối chiếu provider thật nằm trong MED-01'],
   'MED-04': ['V', '—', m + 'media/service.ts', 'mediaAssets', 'PF:concurrent finalize; RS:T26', ''],
-  'MED-05': ['B', '/api/media/*', m + 'media/provider.ts', 'mediaAssets', 'ER:T06; PF:see only the shared', 'Provider local: đã chặn ẩn danh. Cloudinary authenticated + URL hết hạn phải chạy spike bằng tài khoản thật'],
+  'MED-05': ['V', '/api/media/*', m + 'media/provider.ts', 'mediaAssets', 'ER:T06; PF:see only the shared; SP:the same URL is refused after expiry', 'Spike và ER chạy với Cloudinary thật 01/12/2026'],
   'MED-06': ['V', '/w/*/media', m + 'media/service.ts', 'mediaAssets', 'P1:MED-06', ''],
   'MED-07': ['V', '/w/*/settings/usage', m + 'billing/entitlements.ts', 'quotaReservations', 'PF:concurrent reservations', ''],
   'MED-08': ['V', '/w/*/media', m + 'media/service.ts', 'mediaAssets, jobs', 'PF:restore adds a version', ''],
-  'MED-09': ['B', 'phòng duyệt', m + 'media/provider.ts', '—', 'ER:T06; ER:T28', 'Preset trong danh sách trắng đã chạy local; biến thể Cloudinary cần tài khoản'],
+  'MED-09': ['V', 'phòng duyệt', m + 'media/provider.ts', '—', 'ER:T06; ER:T28; SP:signed 720p stream', 'Thumb, poster và 720p chạy trên tài khoản thật 01/12/2026'],
   'MED-10': ['V', 'uploader', m + 'media/service.ts', 'mediaAssets.checksum', 'P1:MED-10', ''],
   'MED-11': ['V', 'uploader', m + 'media/service.ts', 'mediaAssets.status', 'PF:rejects forged', 'Trạng thái transcode phía Cloudinary: chờ tài khoản'],
   'MED-12': ['V', '/p/*/files', m + 'media/service.ts', '—', 'ER:INV: client claim; MN:T19', 'Không ZIP: tải từng tệp theo danh sách'],
@@ -267,7 +267,7 @@ add({
   'OPS-03': ['B', '.gitlab-ci.yml', '.gitlab-ci.yml', '—', '', 'Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push'],
   'OPS-04': ['B', 'render.yaml', 'render.yaml', '—', '', 'Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE'],
   'OPS-05': ['V', 'npm run db:migrate', 'src/lib/migrations.ts', 'migrations', 'RS:T26', 'MongoDB 8 replica set local; Atlas chưa chạy'],
-  'OPS-06': ['B', 'npm run spike:cloudinary', 'scripts/spike-cloudinary.ts', '—', '', 'Cần CLOUDINARY_*'],
+  'OPS-06': ['V', 'npm run spike:cloudinary', 'scripts/spike-cloudinary.ts', '—', 'SP:matches the account', 'Spike đạt 01/12/2026, folder mode dynamic'],
   'OPS-07': ['V', 'toàn hệ thống', 'src/components/ui', '—', 'CR; ER:T07', ''],
   'OPS-08': ['V', '—', 'src/lib/log.ts', '—', 'MN:T30', ''],
   'OPS-09': ['V', 'docs/UI_CHECKLIST.md', 'scripts/perf.mjs', '—', 'PE', 'Đo local, điều kiện ghi kèm; chưa đo trên host thật'],
