@@ -6,6 +6,7 @@ import { once } from '@/lib/guard';
 import * as V from '@/lib/validate';
 import { authorOf, clientRole, isInternal, loadProject, needMember, type ClientCtx, type Ctx, type MemberCtx } from '@/lib/context';
 import type { Anchor, Author, Comment, Deliverable, ReviewCycle, Thread } from '@/lib/schema';
+import type { Intent } from '@/lib/schema.v2';
 import { activity, auditCtx, notify, projectClients, projectStaff, stamp, track } from '@/modules/ops/events';
 import { requireFeature } from '@/modules/billing/entitlements';
 import { enqueue } from '@/modules/ops/jobs';
@@ -364,7 +365,7 @@ async function cycleNotice(c: ReviewCycle, label: string, staff = false) {
 }
 
 // ── Read models ─────────────────────────────────────────────────────────────
-export interface FeedThread { id: string; number: number; visibility: 'internal' | 'client'; anchor: Anchor; status: 'open' | 'resolved'; important: boolean; author: string; authorKind: string; mine: boolean; at: string; taskId: string | null; resolvedBy: string | null; comments: { id: string; body: string; author: string; kind: string; at: string; mine: boolean; edited: boolean; deleted: boolean; reactions: { emoji: string; n: number; me: boolean }[]; versions: number; voice: { id: string; ms: number } | null }[] }
+export interface FeedThread { intent: Intent | null; issue: { number: number; status: string } | null; id: string; number: number; visibility: 'internal' | 'client'; anchor: Anchor; status: 'open' | 'resolved'; important: boolean; author: string; authorKind: string; mine: boolean; at: string; taskId: string | null; resolvedBy: string | null; comments: { translations: { id: string; lang: string; text: string; by: string; confirmed: boolean }[]; id: string; body: string; author: string; kind: string; at: string; mine: boolean; edited: boolean; deleted: boolean; reactions: { emoji: string; n: number; me: boolean }[]; versions: number; voice: { id: string; ms: number } | null }[] }
 /** DTO allow-list. Internal threads are filtered in the query, so clients get neither their payload nor their count. */
 export async function versionThreads(ctx: Ctx, d: Deliverable, versionId: ObjectId): Promise<FeedThread[]> {
   const ts = await (await col('threads')).find({ workspaceId: ctx.ws._id, deliverableId: d._id, versionId, deletedAt: null, ...visFilter(ctx) }).sort({ number: 1 }).limit(400).toArray();
@@ -373,9 +374,11 @@ export async function versionThreads(ctx: Ctx, d: Deliverable, versionId: Object
 export async function hydrate(ctx: Ctx, ts: Thread[]): Promise<FeedThread[]> {
   const cs = await (await col('comments')).find({ workspaceId: ctx.ws._id, threadId: { $in: ts.map((t) => t._id) }, ...visFilter(ctx) }).sort({ createdAt: 1 }).limit(3000).toArray();
   const me = ctx.kind === 'guest' ? 'g' + ctx.guest._id.slice(0, 16) : String(ctx.user._id);
+  const iss = ts.some((t) => t.issueId) ? await (await col('feedbackIssues')).find({ workspaceId: ctx.ws._id, _id: { $in: ts.map((t) => t.issueId!).filter(Boolean) }, ...(ctx.kind === 'member' ? {} : { status: { $nin: ['open', 'dropped'] } }) }, { projection: { number: 1, status: 1 } }).toArray() : [], trs = await (await col('commentTranslations')).find({ workspaceId: ctx.ws._id, commentId: { $in: cs.map((c) => c._id) } }).toArray();
   return ts.map((t) => ({
+    intent: t.intent ?? null, issue: (() => { const x = iss.find((y) => eq(y._id, t.issueId)); return x ? { number: x.number, status: x.status as string } : null; })(),
     id: String(t._id), number: t.number, visibility: t.visibility, anchor: t.anchor, status: t.status, important: t.important, author: t.author.name, authorKind: t.author.kind, mine: isAuthor(ctx, t.author), at: t.createdAt.toISOString(), taskId: ctx.kind === 'member' && t.taskId ? String(t.taskId) : null, resolvedBy: t.resolvedBy ?? null,
-    comments: cs.filter((c) => eq(c.threadId, t._id)).map((c) => ({ id: String(c._id), body: c.deletedAt ? '' : c.body, author: c.author.name, kind: c.author.kind, at: c.createdAt.toISOString(), mine: isAuthor(ctx, c.author), edited: !!c.editedAt, deleted: !!c.deletedAt, versions: c.history.length, voice: c.voice && !c.deletedAt ? { id: String(c.voice.assetId), ms: c.voice.ms } : null, reactions: EMOJI.map((e) => ({ emoji: e, n: c.reactions.filter((r) => r.emoji === e).length, me: c.reactions.some((r) => r.emoji === e && r.by === me) })).filter((r) => r.n) })),
+    comments: cs.filter((c) => eq(c.threadId, t._id)).map((c) => ({ translations: c.deletedAt ? [] : trs.filter((x) => eq(x.commentId, c._id)).map((x) => ({ id: String(x._id), lang: x.lang as string, text: x.text, by: x.by.name, confirmed: x.confirmed })), id: String(c._id), body: c.deletedAt ? '' : c.body, author: c.author.name, kind: c.author.kind, at: c.createdAt.toISOString(), mine: isAuthor(ctx, c.author), edited: !!c.editedAt, deleted: !!c.deletedAt, versions: c.history.length, voice: c.voice && !c.deletedAt ? { id: String(c.voice.assetId), ms: c.voice.ms } : null, reactions: EMOJI.map((e) => ({ emoji: e, n: c.reactions.filter((r) => r.emoji === e).length, me: c.reactions.some((r) => r.emoji === e && r.by === me) })).filter((r) => r.n) })),
   }));
 }
 export interface CycleView { id: string; versionNumber: number; status: string; policy: string; dueAt: string | null; overdue: boolean; message: string; terms: string; requestedBy: string; at: string; decidedAt: string | null; canceledReason: string | null; canDecide: boolean; myDecision: string | null; reviewers: { name: string; named: boolean; decision: string | null; at: string | null; note: string }[] }

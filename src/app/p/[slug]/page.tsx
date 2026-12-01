@@ -1,4 +1,5 @@
 import { Leaves, Twinkles } from '@/components/fx/fx';
+import { decisionInbox } from '@/modules/decisions/inbox';
 import { sayEvent } from '@/lib/say';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Eye, FileText, ListChecks, MessageSquareText, Receipt, SquarePen } from 'lucide-react';
@@ -16,11 +17,12 @@ export default async function PortalHome({ params }: { params: Promise<{ slug: s
   const [todos, { rows }, act] = [await clientTodos(ctx), await listProjects(ctx), await feed(ctx, { limit: 6 })], st = await projectStats(ctx, rows.map((r) => r._id));
   const verb: Record<Todo['kind'], string> = { review: t('Xem và duyệt'), quote: t('Xem báo giá'), change: t('Xem đề nghị'), invoice: t('Xem khoản cần trả'), info: t('Bổ sung thông tin'), onboarding: t('Mở checklist'), feedback: t('Mở') };
   const what: Record<Todo['kind'], string> = { review: t('Chờ bạn duyệt'), quote: t('Báo giá chờ bạn'), change: t('Đề nghị phát sinh'), invoice: t('Cần thanh toán'), info: t('Studio cần thêm thông tin'), onboarding: t('Chuẩn bị khởi động'), feedback: '' };
-  const [first, ...rest] = todos;
+  const picks = (await decisionInbox(ctx)).filter((x) => x.can), [first, ...rest] = todos;
   const due = (x: Todo) => x.dueAt && <Badge tone={x.overdue ? 'bad' : 'neutral'} icon={x.overdue ? <AlertTriangle size={11} /> : <Clock size={11} />}>{x.overdue ? t('Quá hạn') : t('Hạn')} {fmtDate(x.dueAt, tz, l)}</Badge>;
   return (
     <>
       <section className="forest relative overflow-hidden rounded-2xl px-5 py-8 sm:px-9 sm:py-11"><div className="aurora"><i /></div><Leaves n={12} fireflies={18} /><Twinkles n={10} className="text-[#e8ffb0]" /><div className="relative"><h1 className="text-3xl sm:text-5xl">{first ? t('{n} việc cần bạn', { n: todos.length }) : t('Bạn đã xong mọi việc')}</h1>{ctx.ws.branding.welcome && <p className="mt-2 max-w-[60ch] text-[#d9f2de]">{ctx.ws.branding.welcome}</p>}</div></section>
+      {picks.length > 0 && <Link href={b + '/decisions'} className="lift press mt-5 flex items-center justify-between gap-4 rounded-2xl border-2 border-leaf bg-surface p-5"><span><span className="text-sm text-muted">{t('Cần bạn chốt')}</span><b className="block text-xl">{picks[0].title}</b>{picks.length > 1 && <span className="text-base text-muted">{t('và {n} việc nữa', { n: picks.length - 1 })}</span>}</span><ArrowRight size={22} /></Link>}
       {first ? (
         <section aria-label={t('Việc quan trọng nhất')} className={cx('mt-6 overflow-hidden rounded-xl border border-line bg-surface', (first.assetId || first.amount) && 'sm:grid sm:grid-cols-[1.15fr_1fr]')}>
           {first.assetId ? <div className="relative h-64 overflow-hidden bg-[#2b2d2f] sm:h-auto sm:min-h-80"><img src={'/api/media/' + first.assetId + '/content?r=preview&as=client'} alt="" className="absolute inset-0 size-full object-contain p-5" /></div>

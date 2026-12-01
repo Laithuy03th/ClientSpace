@@ -1,0 +1,20 @@
+import { pageClient } from '@/lib/page';
+import { tzOf } from '@/lib/context';
+import { getT } from '@/lib/locale';
+import { col, eq } from '@/lib/db';
+import { rules, RULE_STATUS, SCOPE_LABEL } from '@/modules/decisions/rules';
+import { Badge, Card, CardHead, Empty, PageHead } from '@/components/ui/display';
+import { ActionButton, ActionForm, Select, Submit, Textarea } from '@/components/ui/form';
+import { DialogButton } from '@/components/ui/overlay';
+import { ruleDecideAction, ruleForgetAction, rulePropose } from '@/app/p/decision-actions';
+import { fmtDate } from '@/lib/time';
+import { BookMarked } from 'lucide-react';
+
+export default async function PortalRules({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params, ctx = await pageClient(slug), t = await getT(), tz = tzOf(ctx), l = ctx.user.locale, orgs = await (await col('clientOrgs')).find({ workspaceId: ctx.ws._id, _id: { $in: ctx.orgIds } }).toArray(), rs = (await Promise.all(orgs.map((o) => rules(ctx, o._id)))).flat();
+  return (
+    <div className="space-y-6"><PageHead back={{ href: '/p/' + slug + '/decisions', label: t('Cần bạn chốt') }} title={t('Tiêu chuẩn thương hiệu')} sub={t('Những điều studio phải nhớ về thương hiệu của bạn. Bạn xác nhận, sửa hoặc xoá bất cứ lúc nào.')} actions={orgs.length > 0 && <DialogButton label={t('Thêm tiêu chuẩn')} title={t('Tiêu chuẩn mới')}><ActionForm action={rulePropose.bind(null, slug)} className="space-y-4">{orgs.length === 1 ? <input type="hidden" name="orgId" value={String(orgs[0]._id)} /> : <Select label={t('Công ty')} name="orgId" options={orgs.map((o) => ({ value: String(o._id), label: o.name }))} />}<Textarea label={t('Điều studio cần nhớ')} name="text" rows={3} /><Select label={t('Áp dụng cho')} name="scope" options={[{ value: 'brand', label: t('Toàn thương hiệu') }, { value: 'contact', label: t('Sở thích cá nhân') }]} /><input type="hidden" name="contactId" value={String(ctx.contacts[0]._id)} /><Submit>{t('Thêm')}</Submit></ActionForm></DialogButton>} />
+      {orgs.map((o) => { const mine = rs.filter((r) => eq(r.orgId, o._id)); return <Card key={String(o._id)}><CardHead title={o.name} />{mine.length ? <ul className="divide-y divide-line">{mine.map((r) => <li key={String(r._id)} className="px-5 py-4"><div className="flex flex-wrap items-start justify-between gap-2"><b className="min-w-0 flex-1 basis-60 text-lg">{r.text}</b><span className="flex gap-1.5"><Badge>{t(SCOPE_LABEL[r.scope])}</Badge><Badge tone={r.status === 'confirmed' ? 'ok' : r.status === 'draft' ? 'warn' : 'neutral'}>{t(RULE_STATUS[r.status])}</Badge></span></div>{r.source.excerpt && <p className="mt-1 text-muted">{t('Nguồn')}: “{r.source.excerpt}”</p>}<p className="text-sm text-muted">{r.proposedBy.name}{r.expiresAt && ' · ' + t('hết hiệu lực') + ' ' + fmtDate(r.expiresAt, tz, l)}</p><div className="mt-3 flex flex-wrap gap-2">{r.status === 'draft' && <><DialogButton label={t('Xác nhận')} size="sm" title={t('Xác nhận tiêu chuẩn')}><ActionForm action={ruleDecideAction.bind(null, slug)} className="space-y-4"><input type="hidden" name="id" value={String(r._id)} /><input type="hidden" name="decision" value="confirm" /><Textarea label={t('Câu chữ chính xác')} name="text" rows={3} defaultValue={r.text} /><Submit variant="ok">{t('Xác nhận')}</Submit></ActionForm></DialogButton><ActionButton action={ruleDecideAction.bind(null, slug)} data={{ id: String(r._id), decision: 'reject', text: '', reason: '' }} variant="ghost">{t('Không đúng')}</ActionButton></>}{r.status === 'confirmed' && <ActionButton action={ruleDecideAction.bind(null, slug)} data={{ id: String(r._id), decision: 'retire', text: '', reason: '' }} variant="soft">{t('Ngừng áp dụng')}</ActionButton>}<ActionButton action={ruleForgetAction.bind(null, slug)} data={{ id: String(r._id) }} variant="ghost" confirm={t('Xoá nội dung tiêu chuẩn này khỏi studio?')}>{t('Xoá nội dung')}</ActionButton></div></li>)}</ul> : <Empty icon={<BookMarked size={20} />} title={t('Chưa có tiêu chuẩn nào')} />}</Card>; })}
+    </div>
+  );
+}

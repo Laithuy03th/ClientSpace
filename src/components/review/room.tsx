@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { preload } from 'react-dom';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lamp, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Pipette, Plus, RectangleHorizontal, Sun } from 'lucide-react';
+import { ClipboardCheck, AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronUp, Columns2, Hand, Keyboard, Lamp, Lock, MapPin, Maximize2, MessageSquarePlus, Minus, Pencil, Pipette, Plus, RectangleHorizontal, Sun } from 'lucide-react';
 import { leafBurst } from '../fx/fx';
 import { Badge, btn, cx, Empty, Status } from '../ui/display';
 import { Dialog, Menu, MenuItem, Tip } from '../ui/overlay';
@@ -121,6 +121,7 @@ export function ReviewRoom({ initial, who, back, evidenceHref, tools, versionExt
         {v && <Menu trigger={<button type="button" className={btn('soft', 'sm', 'flex-none')} aria-label={t('Chọn phiên bản, đang xem v{n}', { n: v.number })}>v{v.number}<ChevronDown size={14} /></button>}>{room.versions.filter((x) => x.status === 'ready').map((x) => <MenuItem key={x.number} onSelect={() => goV(x.number)}><span className="font-semibold">v{x.number}</span>{x.approved ? <Badge tone="ok" icon={<Check size={11} />}>{t('Đã duyệt')}</Badge> : x.number === room.deliverable.publishedNumber ? <Badge tone="info">{t('Mới nhất')}</Badge> : !x.published ? <Badge icon={<Lock size={11} />}>{t('Chưa gửi')}</Badge> : null}<span className="ml-auto text-sm text-muted">{x.open ? x.open + ' ' + t('mở') : ''}</span></MenuItem>)}</Menu>}
         <span className="hidden sm:inline-flex"><Status s={room.deliverable.status === 'draft' && !v?.published ? 'unpublished' : room.deliverable.status} /></span>
         {canCompare && room.versions.filter((x) => x.status === 'ready').length > 1 && room.deliverable.kind !== 'raw' && <button type="button" className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('So sánh phiên bản')} title={t('So sánh phiên bản')} onClick={() => setCmp(true)}><Columns2 size={18} /></button>}
+        {room.kind !== 'guest' && v && <Link href={(room.kind === 'member' ? '/w/' : '/p/') + slug + '/projects/' + room.project.id + '/verify/' + room.deliverable.id + '?v=' + v.number} className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('Bằng chứng sửa đổi')} title={t('Bằng chứng sửa đổi')}><ClipboardCheck size={18} /></Link>}
         {room.deliverable.kind === 'image' && v?.assetId && <button type="button" className={btn('ghost', 'icon', 'hidden flex-none md:grid')} aria-label={t('Xem trong bối cảnh')} title={t('Xem trong bối cảnh')} onClick={() => setScene(true)}><Lamp size={18} /></button>}
         <button type="button" className={btn('ghost', 'icon', 'hidden flex-none lg:grid')} aria-label={t('Phím tắt')} title={t('Phím tắt')} onClick={() => setHelp(true)}><Keyboard size={18} /></button>
         {tools}

@@ -2,11 +2,13 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { AtSign, Check, ChevronDown, CircleDot, Flag, Loader2, Lock, MessageSquare, MoreHorizontal, Pencil, RotateCcw, Send, SquareCheckBig, Trash2, Users, X } from 'lucide-react';
 import { Badge, btn, cx, Empty } from '../ui/display';
-import { Menu, MenuItem } from '../ui/overlay';
+import { Menu, MenuItem, MenuLabel, MenuSep } from '../ui/overlay';
+import { translateAction } from '@/app/w/decision-actions';
+import { translationOkAction } from '@/app/p/decision-actions';
 import { toast } from '../ui/toast';
 import { useLocale, useT } from '../i18n-client';
 import { fmtClock, fmtDateTime, fmtTimecode, relative } from '@/lib/time';
-import { deleteCommentAction, editCommentAction, importantAction, mentionsAction, reactAction, replyAction, resolveAction, toTaskAction } from '@/modules/proofing/actions';
+import { deleteCommentAction, editCommentAction, importantAction, intentAction, mentionsAction, reactAction, replyAction, resolveAction, toTaskAction } from '@/modules/proofing/actions';
 import { mediaUrl, type Draft, type RoomData, type RThread } from './types';
 import { Rich } from './rich';
 import { VoiceButton, type Voice } from './voice';
@@ -20,6 +22,7 @@ export function anchorLabel(a: RThread['anchor'], t: (s: string) => string) {
   if (a.type === 'page') return t('Trang') + ' ' + a.page;
   return a.type === 'general' ? t('Chung') : '';
 }
+const INTENT = { comment: 'Nhận xét', question: 'Câu hỏi', preference: 'Sở thích', change: 'Đề nghị sửa', approval_note: 'Lưu ý khi duyệt' } as const;
 export function useAct(who: string, after: () => void) {
   const [pending, start] = useTransition();
   const run = (fn: (who: string, i: any) => Promise<ActionResult>, i: Record<string, unknown>, ok?: (d: any) => void) => start(async () => {
@@ -39,7 +42,7 @@ export function Thread({ t: th, who, on, onSelect, after, room, studio }: { t: R
       <button type="button" onClick={() => onSelect(th.id)} className="flex w-full items-start gap-3 px-3 pt-3 text-left" aria-expanded={on}>
         <span className={cx('pin grid size-7 flex-none place-items-center text-sm font-bold text-white', inner ? 'bg-[#6a3fc4]' : th.status === 'resolved' ? 'bg-[#0f7048]' : 'bg-[#c8380f]')}>{th.status === 'resolved' ? <Check size={14} strokeWidth={3} /> : th.number}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{th.author}</span><time suppressHydrationWarning className="text-sm text-muted" dateTime={th.at} title={fmtDateTime(th.at, tz, locale)}>{relative(th.at, locale)}</time>{label && <span className="num rounded bg-sunken px-1.5 text-xs">{label}</span>}{inner && <Badge tone="inner" icon={<Lock size={11} />}>{t('Nội bộ')}</Badge>}{th.important && <Badge tone="warn" icon={<Flag size={11} />}>{t('Quan trọng')}</Badge>}{th.status === 'resolved' && <Badge tone="ok" icon={<Check size={11} />}>{t('Đã xử lý')}</Badge>}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="font-semibold">{th.author}</span><time suppressHydrationWarning className="text-sm text-muted" dateTime={th.at} title={fmtDateTime(th.at, tz, locale)}>{relative(th.at, locale)}</time>{label && <span className="num rounded bg-sunken px-1.5 text-xs">{label}</span>}{inner && <Badge tone="inner" icon={<Lock size={11} />}>{t('Nội bộ')}</Badge>}{th.intent && th.intent !== 'comment' && <Badge>{t(INTENT[th.intent])}</Badge>}{th.issue && <Badge tone={th.issue.status === 'packet' ? 'warn' : th.issue.status === 'open' ? 'neutral' : 'ok'}>VĐ-{th.issue.number}</Badge>}{th.important && <Badge tone="warn" icon={<Flag size={11} />}>{t('Quan trọng')}</Badge>}{th.status === 'resolved' && <Badge tone="ok" icon={<Check size={11} />}>{t('Đã xử lý')}</Badge>}</span>
         </span>
       </button>
       <div className="px-3 pb-3 pl-[3.25rem]">
@@ -49,7 +52,7 @@ export function Thread({ t: th, who, on, onSelect, after, room, studio }: { t: R
             {c.deleted ? <p className="text-sm text-muted italic">{t('Bình luận đã xoá')}</p> : edit === c.id ? (
               <div className="mt-1"><textarea aria-label={t('Sửa bình luận')} className="field" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} /><div className="mt-1.5 flex gap-2"><button type="button" className={btn('primary', 'sm')} disabled={pending || !draft.trim()} onClick={() => run(editCommentAction, { commentId: c.id, body: draft }, () => setEdit(null))}>{t('Lưu')}</button><button type="button" className={btn('ghost', 'sm')} onClick={() => setEdit(null)}>{t('Huỷ')}</button></div></div>
             ) : (
-              <><p className="mt-0.5 break-words whitespace-pre-wrap"><Rich text={c.body} />{c.edited && <span className="text-xs text-muted"> ({t('đã sửa')})</span>}</p>{c.voice && <><span className="num mt-1 block text-xs text-muted">{fmtClock(c.voice.ms)}</span><audio controls preload="none" src={mediaUrl(c.voice.id, 'stream', room.kind)} className="mt-0.5 h-9 w-full max-w-xs" aria-label={t('Ghi âm của') + ' ' + c.author} /></>}
+              <><p className="mt-0.5 break-words whitespace-pre-wrap"><Rich text={c.body} />{c.edited && <span className="text-xs text-muted"> ({t('đã sửa')})</span>}</p>{c.translations.map((x) => <span key={x.id} className="mt-1 block rounded bg-sunken px-2 py-1 text-sm"><span className="text-muted">{t('Bản dịch')} {x.lang.toUpperCase()} · {x.by}{x.confirmed ? ' · ' + t('người viết đã xác nhận') : ''}</span><span className="block whitespace-pre-wrap">{x.text}</span>{c.mine && !x.confirmed && room.kind === 'client' && <button type="button" className="font-semibold underline underline-offset-4" onClick={() => { void translationOkAction(who.split(':')[1], null, { id: x.id }).then(after); }}>{t('Đúng ý tôi')}</button>}</span>)}{c.voice && <><span className="num mt-1 block text-xs text-muted">{fmtClock(c.voice.ms)}</span><audio controls preload="none" src={mediaUrl(c.voice.id, 'stream', room.kind)} className="mt-0.5 h-9 w-full max-w-xs" aria-label={t('Ghi âm của') + ' ' + c.author} /></>}
                 {(on || c.reactions.length > 0) && <div className="mt-1.5 flex flex-wrap items-center gap-1">
                   {c.reactions.map((r) => <button key={r.emoji} type="button" aria-pressed={r.me} disabled={!room.canComment} onClick={() => run(reactAction, { commentId: c.id, emoji: r.emoji })} className={cx('min-h-7 rounded-full border px-2 text-sm', r.me ? 'border-ink bg-sunken' : 'border-line')}>{r.emoji} {r.n}</button>)}
                   {on && room.canComment && <Menu align="start" trigger={<button type="button" aria-label={t('Thêm biểu cảm')} className="min-h-7 rounded-full border border-line px-2 text-sm text-muted hover:border-ink">＋</button>}><div className="flex">{EMOJI.map((e) => <MenuItem key={e} onSelect={() => run(reactAction, { commentId: c.id, emoji: e })}><span className="text-lg">{e}</span></MenuItem>)}</div></Menu>}
@@ -64,7 +67,7 @@ export function Thread({ t: th, who, on, onSelect, after, room, studio }: { t: R
             <div className="flex flex-wrap items-center gap-2">
               {canResolve && <button type="button" disabled={pending} className={btn('soft', 'sm')} onClick={() => run(resolveAction, { threadId: th.id, status: th.status === 'open' ? 'resolved' : 'open' })}>{th.status === 'open' ? <><Check size={14} />{t('Đã xử lý')}</> : <><RotateCcw size={14} />{t('Mở lại')}</>}</button>}
               {member && room.right !== 'view' && (th.taskId ? <a className={btn('ghost', 'sm')} href={studio?.taskHref(th.taskId)}><SquareCheckBig size={14} />{t('Xem việc')}</a> : <button type="button" disabled={pending} className={btn('ghost', 'sm')} onClick={() => run(toTaskAction, { threadId: th.id })}><SquareCheckBig size={14} />{t('Tạo việc')}</button>)}
-              {room.canComment && <Menu trigger={<button type="button" aria-label={t('Thêm thao tác')} className={btn('ghost', 'icon', 'size-8')}><MoreHorizontal size={16} /></button>}><MenuItem onSelect={() => run(importantAction, { threadId: th.id, important: !th.important })}><Flag size={15} />{th.important ? t('Bỏ đánh dấu quan trọng') : t('Đánh dấu quan trọng')}</MenuItem></Menu>}
+              {room.canComment && <Menu trigger={<button type="button" aria-label={t('Thêm thao tác')} className={btn('ghost', 'icon', 'size-8')}><MoreHorizontal size={16} /></button>}><MenuItem onSelect={() => run(importantAction, { threadId: th.id, important: !th.important })}><Flag size={15} />{th.important ? t('Bỏ đánh dấu quan trọng') : t('Đánh dấu quan trọng')}</MenuItem>{(th.mine || member) && <><MenuLabel>{t('Góp ý này là')}</MenuLabel>{(Object.keys(INTENT) as (keyof typeof INTENT)[]).map((k) => <MenuItem key={k} onSelect={() => run(intentAction, { threadId: th.id, intent: k })}>{(th.intent ?? 'comment') === k ? <Check size={14} /> : <span className="w-3.5" />}{t(INTENT[k])}</MenuItem>)}</>}{member && room.right !== 'view' && <><MenuSep />{th.comments[0] && <MenuItem onSelect={() => { const lang = locale === 'vi' ? 'en' : 'vi', text = window.prompt(t('Bản dịch của góp ý này')); if (text) void translateAction(who.split(':')[1], null, { commentId: th.comments[0].id, lang, text }).then(after); }}>{t('Thêm bản dịch')}</MenuItem>}{room.right === 'manage' && !inner && <MenuItem asChild><a href={'/w/' + who.split(':')[1] + '/projects/' + room.project.id + '/offers/new?thread=' + th.id}>{t('Lập phương án thay đổi')}</a></MenuItem>}</>}</Menu>}
             </div>
             {th.resolvedBy && th.status === 'resolved' && <p className="text-xs text-muted">{t('Xử lý bởi')} {th.resolvedBy}</p>}
           </div>

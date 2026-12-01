@@ -9,6 +9,7 @@ import { memberAction, portalAction, publicAction, reviewAction } from '@/lib/ac
 import * as R from './review';
 import * as W from './versions';
 import * as G from './guests';
+import { setIntent } from '@/modules/decisions/consensus';
 import { parseVtt } from './subtitles';
 import { transcribe } from '@/modules/ai/transcribe';
 import { col } from '@/lib/db';
@@ -20,6 +21,7 @@ export const resolveAction = reviewAction(R.resolveInput, async function resolve
 export const editCommentAction = reviewAction(R.editInput, async function editComment(ctx, i) { await R.editComment(ctx, i); });
 export const deleteCommentAction = reviewAction(z.object({ commentId: V.id }), async function deleteComment(ctx, i) { await R.deleteComment(ctx, i); });
 export const reactAction = reviewAction(R.reactInput, async function react(ctx, i) { await R.react(ctx, i); });
+export const intentAction = reviewAction(z.object({ threadId: V.id, intent: z.enum(['comment', 'question', 'preference', 'change', 'approval_note']) }), async function intent(ctx, i) { await setIntent(ctx, i); });
 export const importantAction = reviewAction(z.object({ threadId: V.id, important: z.boolean() }), async function important(ctx, i) { await R.setImportant(ctx, i); });
 export const toTaskAction = reviewAction(z.object({ threadId: V.id }), async function toTask(ctx, i) { return { message: 'Đã tạo việc từ góp ý', data: { taskId: await R.threadToTask(ctx, i) } }; });
 export const mentionsAction = reviewAction(z.object({ deliverableId: V.id, visibility: z.enum(['internal', 'client']) }), async function mentions(ctx, i) { const { p } = await W.loadDeliverable(ctx, i.deliverableId); return { data: await R.mentionCandidates(ctx, p._id, i.visibility) }; });

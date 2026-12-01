@@ -1,0 +1,68 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Download, ScanSearch } from 'lucide-react';
+import { Badge, btn, cx, Notice } from '../ui/display';
+import { ActionForm, Check as CheckBox, Submit, Textarea } from '../ui/form';
+import { useLocale, useT } from '../i18n-client';
+import { toast } from '../ui/toast';
+import { leafBurst } from '../fx/fx';
+import { formatMoney } from '@/lib/money';
+import { fmtDate } from '@/lib/time';
+import { acceptOptionAction, declineOfferAction, grantLineAction, startedAction } from '@/app/p/decision-actions';
+import { claimEvidenceAction, suggestEvidenceAction } from '@/app/w/decision-actions';
+
+export interface OptionView { key: string; name: string; outputs: string; feeMinor: number; dueAt: string | null; extraRevisions: number; conditions: string; tradeoff: string; delta: { key: string; name: string; field: string; from: string; to: string }[] }
+const FIELD: Record<string, string> = { added: 'Thêm', removed: 'Bớt', name: 'Tên', format: 'Khổ', quantity: 'Số lượng', durationSec: 'Thời lượng (giây)', languages: 'Ngôn ngữ', license: 'Quyền dùng' };
+/** Side by side on a desk, one after another on a phone. The confirm step repeats price, date and outputs in words. */
+export function OfferChoice({ slug, id, rev, currency, options, baseDue, can, why, chosen }: { slug: string; id: string; rev: number; currency: string; options: OptionView[]; baseDue: string | null; can: Record<string, boolean>; why: string; chosen: string | null }) {
+  const t = useT(), { locale, tz } = useLocale(), [pick, setPick] = useState<string | null>(null), o = options.find((x) => x.key === pick), money = (n: number) => (n ? formatMoney(n, currency, locale) : t('Không thêm phí')), date = (d: string | null) => (d ? fmtDate(d, tz, locale) : t('Giữ nguyên'));
+  return <><ul className="grid gap-4 lg:grid-cols-[repeat(auto-fit,minmax(17rem,1fr))]">{options.map((x) => { const on = pick === x.key, win = chosen === x.key; return <li key={x.key} className={cx('lift relative flex flex-col rounded-2xl border bg-surface p-5', win ? 'border-ok ring-2 ring-ok' : on ? 'border-leaf ring-2 ring-leaf' : 'border-line', chosen && !win && 'opacity-60')}>
+    <div className="flex items-start justify-between gap-2"><h3 className="text-2xl"><span className="num mr-2 text-leaf-2 dark:text-leaf">{x.key}</span>{x.name}</h3>{win && <Badge tone="ok" icon={<Check size={12} />}>{t('Đã chốt')}</Badge>}</div>
+    <p className="mt-3 font-display text-3xl font-semibold">{money(x.feeMinor)}</p><p className="mt-1 text-base">{t('Hạn')}: <b>{date(x.dueAt)}</b>{x.dueAt && baseDue && x.dueAt.slice(0, 10) !== baseDue.slice(0, 10) && <span className="text-muted"> ({t('trước đây {d}', { d: fmtDate(baseDue, tz, locale) })})</span>}{x.extraRevisions > 0 && <> · {t('thêm {n} vòng sửa', { n: x.extraRevisions })}</>}</p>
+    <p className="mt-4 whitespace-pre-line">{x.outputs}</p>{x.delta.length > 0 && <ul className="mt-3 space-y-1 text-base">{x.delta.map((d, i) => <li key={i} className="flex flex-wrap gap-x-2"><span className={d.field === 'removed' ? 'font-semibold text-bad' : 'font-semibold text-ok'}>{t(FIELD[d.field] ?? d.field)}</span><span>{d.field === 'added' ? d.to : d.field === 'removed' ? d.from : d.name + ': ' + d.from + ' → ' + d.to}</span></li>)}</ul>}
+    {x.tradeoff && <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-base"><b>{t('Đánh đổi')}:</b> {x.tradeoff}</p>}{x.conditions && <p className="mt-2 text-base text-muted"><b>{t('Điều kiện')}:</b> {x.conditions}</p>}
+    {!chosen && <div className="mt-auto pt-5"><button type="button" className={btn(on ? 'primary' : 'soft', 'lg', 'w-full')} aria-pressed={on} disabled={!can[x.key]} onClick={() => setPick(on ? null : x.key)}>{on ? t('Đang chọn') : t('Chọn phương án {k}', { k: x.key })}</button></div>}</li>; })}</ul>
+    {!chosen && !Object.values(can).some(Boolean) && <div className="mt-4"><Notice tone="info" title={t('Bạn xem được nhưng chưa chốt được')}>{t(why)}</Notice></div>}
+    {o && <section aria-live="polite" className="mt-6 rounded-2xl border-2 border-leaf bg-surface p-5 sm:p-7"><h3 className="text-2xl">{t('Chốt phương án {k}', { k: o.key + ' · ' + o.name })}</h3><p className="mt-2">{t('Bạn đồng ý: phí {m}, hạn {d}. Phạm vi mới thay cho phạm vi cũ. Studio bắt đầu làm và lập yêu cầu thanh toán nháp, chưa tự trừ tiền.', { m: money(o.feeMinor), d: date(o.dueAt) })}</p>
+      <ActionForm action={acceptOptionAction.bind(null, slug)} opKey className="mt-4 space-y-4" onOk={() => { setPick(null); leafBurst(); }}><input type="hidden" name="id" value={id} /><input type="hidden" name="rev" value={rev} /><input type="hidden" name="optionKey" value={o.key} /><CheckBox name="confirm" label={t('Tôi đã đọc và đồng ý giá, lịch và đầu ra của phương án {k}', { k: o.key })} /><Textarea label={t('Lý do hoặc lời nhắn')} name="note" rows={2} optional /><Submit variant="ok" size="lg" className="w-full sm:w-auto"><Check size={18} strokeWidth={3} />{t('Chốt phương án {k}', { k: o.key })}</Submit></ActionForm></section>}
+    {!chosen && Object.values(can).some(Boolean) && <details className="mt-6"><summary className="cursor-pointer font-medium">{t('Chưa phương án nào phù hợp')}</summary><ActionForm action={declineOfferAction.bind(null, slug)} className="mt-3 max-w-xl space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="rev" value={rev} /><Textarea label={t('Bạn cần điều gì khác?')} name="note" rows={3} /><Submit variant="soft">{t('Gửi cho studio')}</Submit></ActionForm></details>}</>;
+}
+/** Asks the server for this one line, then opens the normal authorised download. Starting is not finishing, and the receipt says so. */
+export function ReleaseDownload({ slug, bundleId, lineKey, label }: { slug: string; bundleId: string; lineKey: string; label: string }) {
+  const t = useT(), [busy, set] = useState(false);
+  return <button type="button" disabled={busy} aria-busy={busy} className={btn('primary', 'md')} onClick={async () => { set(true); const r = await grantLineAction(slug, null, { bundleId, lineKey }); set(false); if (!r.ok) { toast.bad(r.message); return; } void startedAction(slug, null, { bundleId, lineKey }); location.href = '/api/media/' + r.data!.assetId + '/content?as=client&r=original&download=1'; }}><Download size={16} />{label || t('Tải')}</button>;
+}
+interface Region { anchor: { type: string; x?: number; y?: number; w?: number; h?: number; tMs?: number; endMs?: number }; note: string }
+/** The maker's answer for one row: what was done, and where to look. Boxes are drawn on the new version itself. */
+export function ClaimForm({ slug, id, rev, kind, src, claim, note, regions, keepOut }: { slug: string; id: string; rev: number; kind: string; src: string; claim: string | null; note: string; regions: Region[]; keepOut: Region[] }) {
+  const t = useT(), [rs, setRs] = useState<Region[]>(regions), [ko, setKo] = useState<Region[]>(keepOut), [mode, setMode] = useState<'fix' | 'keep'>('fix'), [sec, setSec] = useState(''), box = useRef<HTMLDivElement>(null), st = useRef<{ x: number; y: number } | null>(null), [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const pos = (e: React.PointerEvent) => { const b = box.current!.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) }; };
+  const all = [...rs.map((r) => ({ r, keep: false })), ...ko.map((r) => ({ r, keep: true }))];
+  return <ActionForm action={claimEvidenceAction.bind(null, slug)} className="space-y-4"><input type="hidden" name="id" value={id} /><input type="hidden" name="rev" value={rev} /><input type="hidden" name="_json" value={JSON.stringify({ regions: rs, keepOut: ko })} />
+    <fieldset><legend className="mb-1 font-medium">{t('Đã làm gì')}</legend><div className="flex flex-wrap gap-4">{([['done', 'Đã sửa'], ['alternative', 'Làm cách khác'], ['not_done', 'Chưa sửa']] as const).map(([v, l]) => <label key={v} className="flex min-h-10 items-center gap-2"><input type="radio" name="claim" value={v} defaultChecked={(claim ?? 'done') === v} />{t(l)}</label>)}</div></fieldset>
+    {kind === 'image' && <div><div className="mb-2 flex flex-wrap items-center gap-2"><span className="font-medium">{t('Khoanh vùng trên bản mới')}</span>{(['fix', 'keep'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} className={btn(mode === m ? 'primary' : 'soft', 'sm')} onClick={() => setMode(m)}>{m === 'fix' ? t('Vùng đã sửa') : t('Vùng không được đổi')}</button>)}<button type="button" className={btn('ghost', 'sm')} onClick={() => { setRs([]); setKo([]); }}>{t('Xoá hết')}</button></div>
+      <div ref={box} className="relative inline-block max-w-full touch-none select-none" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); st.current = pos(e); }} onPointerMove={(e) => { if (!st.current) return; const p = pos(e), s = st.current; setDraft({ x: Math.min(s.x, p.x), y: Math.min(s.y, p.y), w: Math.abs(p.x - s.x), h: Math.abs(p.y - s.y) }); }} onPointerUp={() => { if (draft && draft.w > 0.01 && draft.h > 0.01) { const r = { anchor: { type: 'rect', ...draft }, note: '' }; if (mode === 'fix') setRs([...rs, r].slice(0, 12)); else setKo([...ko, r].slice(0, 12)); } st.current = null; setDraft(null); }}><img src={src} alt={t('Bản đang khai')} className="max-h-[50dvh] w-auto max-w-full" draggable={false} />{[...all.map((a) => ({ ...a.r.anchor, keep: a.keep })), ...(draft ? [{ ...draft, keep: mode === 'keep' }] : [])].map((a, i) => a.w != null && <span key={i} aria-hidden className={cx('absolute border-2', a.keep ? 'border-inner bg-inner/15' : 'border-mark bg-mark/15')} style={{ left: a.x! * 100 + '%', top: a.y! * 100 + '%', width: a.w * 100 + '%', height: a.h! * 100 + '%' }} />)}</div></div>}
+    {kind === 'video' && <div><label className="block"><span className="mb-1 block font-medium">{t('Mốc cần xem (giây)')}</span><span className="flex gap-2"><input className="field max-w-32" inputMode="decimal" value={sec} onChange={(e) => setSec(e.target.value)} /><button type="button" className={btn('soft', 'md')} onClick={() => { const n = Number(sec.replace(',', '.')); if (n >= 0 && sec) { setRs([...rs, { anchor: { type: 'time', tMs: Math.round(n * 1000) }, note: '' }]); setSec(''); } }}>{t('Thêm mốc')}</button></span></label><p className="mt-2 text-base">{rs.map((r) => ((r.anchor.tMs ?? 0) / 1000).toFixed(2) + 's').join(', ')}</p></div>}
+    <Textarea label={t('Ghi chú')} name="note" rows={2} optional defaultValue={note} /><Submit>{t('Khai kết quả')}</Submit></ActionForm>;
+}
+/** Two previews, shrunk in the browser. Numbers go back as a hint with the plain warning that difference is not correctness. */
+export function DiffCheck({ slug, id, before, after, regions }: { slug: string; id: string; before: string; after: string; regions: Region[] }) {
+  const t = useT(), [busy, set] = useState(false), [note, setNote] = useState('');
+  const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  const go = async () => {
+    set(true);
+    try {
+      const [a, b] = await Promise.all([load(before), load(after)]), aligned = Math.abs(a.naturalWidth / a.naturalHeight - b.naturalWidth / b.naturalHeight) < 0.01, W = 480, H = Math.max(1, Math.round((W * b.naturalHeight) / b.naturalWidth)); let inC = 0, inN = 0, outC = 0, outN = 0;
+      if (aligned) { const px = (im: HTMLImageElement) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; }, A = px(a), B = px(b), rs = regions.filter((r) => r.anchor.w != null);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4, d = Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) > 60, inside = rs.length > 0 && rs.some((r) => x / W >= r.anchor.x! && x / W <= r.anchor.x! + r.anchor.w! && y / H >= r.anchor.y! && y / H <= r.anchor.y! + r.anchor.h!); if (inside) { inN++; if (d) inC++; } else { outN++; if (d) outC++; } } }
+      const r = await suggestEvidenceAction(slug, null, { id, changedRatio: String(inN ? inC / inN : 0), outsideRatio: String(outN ? outC / outN : 0), aligned: String(aligned), note: '' }); if (r.ok) setNote(r.message ?? ''); else toast.bad(r.message);
+    } catch { toast.bad(t('Không đọc được ảnh để so.')); }
+    set(false);
+  };
+  return <div><button type="button" disabled={busy} aria-busy={busy} className={btn('ghost', 'sm')} onClick={() => void go()}><ScanSearch size={15} />{t('So điểm ảnh với bản trước')}</button>{note && <p className="mt-1 text-sm text-muted" role="status">{note}</p>}</div>;
+}
+/** Saves a half-written text in this tab only. Cleared on sign-out because it lives in sessionStorage, keyed by user and workspace. */
+export function SessionDraft({ k, name }: { k: string; name: string }) {
+  useEffect(() => { const el = document.querySelector<HTMLTextAreaElement>('textarea[name="' + name + '"]'); if (!el) return; const key = 'cs-draft:' + k; try { const v = sessionStorage.getItem(key); if (v && !el.value) el.value = v; } catch { /* blocked */ } const f = () => { try { if (el.value) sessionStorage.setItem(key, el.value); else sessionStorage.removeItem(key); } catch { /* blocked */ } }; el.addEventListener('input', f); return () => el.removeEventListener('input', f); }, [k, name]);
+  return null;
+}

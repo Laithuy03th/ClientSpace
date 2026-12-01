@@ -33,6 +33,7 @@ export interface Workspace extends Base {
   };
   onboarding: { step: string; done: Record<string, boolean>; dismissed?: boolean };
   bank?: { name: string; account: string; holder: string; note: string } | null; seq: Record<string, number>;
+  cohort?: { name: string; question: string; from: string; to: string; by: string; at: Date };
   showcase?: { enabled: boolean; headline: string; about: string; services: string[]; items: Id[] };
   isDemo?: boolean; demoExpiresAt?: Date | null; ownerTransfer?: { toUserId: Id; at: Date } | null; uploadsBlocked?: boolean;
 }

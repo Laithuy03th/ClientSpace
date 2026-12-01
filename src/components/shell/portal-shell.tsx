@@ -2,15 +2,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { FolderOpen, Home, Plus, Wallet, Files } from 'lucide-react';
+import { FolderOpen, Home, Plus, Scale, Wallet, Files } from 'lucide-react';
 import { btn, cx, Count } from '../ui/display';
 import { useT } from '../i18n-client';
 import { Leaves } from '../fx/fx';
 
-export interface PortalNav { home: number; pay: number; finance: boolean; canRequest: boolean }
+export interface PortalNav { home: number; decide: number; pay: number; finance: boolean; canRequest: boolean }
 export function PortalShell({ slug, name, logo, accent, hideBranding, nav, top, children, banner }: { slug: string; name: string; logo: string | null; accent: string; hideBranding: boolean; nav: PortalNav; top: ReactNode; children: ReactNode; banner?: ReactNode }) {
   const p = usePathname(), t = useT(), b = '/p/' + slug;
-  const items = [{ href: b, label: t('Cần bạn'), icon: Home, n: nav.home }, { href: b + '/projects', label: t('Dự án'), icon: FolderOpen, n: 0 }, { href: b + '/files', label: t('Tệp'), icon: Files, n: 0 }, ...(nav.finance ? [{ href: b + '/invoices', label: t('Thanh toán'), icon: Wallet, n: nav.pay }] : [])];
+  const items = [{ href: b, label: t('Cần bạn'), icon: Home, n: nav.home }, { href: b + '/decisions', label: t('Cần chốt'), icon: Scale, n: nav.decide }, { href: b + '/projects', label: t('Dự án'), icon: FolderOpen, n: 0 }, { href: b + '/files', label: t('Tệp'), icon: Files, n: 0 }, ...(nav.finance ? [{ href: b + '/invoices', label: t('Thanh toán'), icon: Wallet, n: nav.pay }] : [])];
   const on = (h: string) => (h === b ? p === b : p.startsWith(h) || (h.endsWith('/invoices') && (p.startsWith(b + '/quotes'))));
   return (
     <div data-portal style={{ '--brand': accent, '--on-brand': '#fff' } as React.CSSProperties} className="min-h-dvh pb-20 text-lg lg:pb-0">

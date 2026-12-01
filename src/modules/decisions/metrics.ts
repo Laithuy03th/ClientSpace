@@ -1,0 +1,59 @@
+import 'server-only';
+import { z } from 'zod';
+import { col, eq, ObjectId, oid } from '@/lib/db';
+import { fail } from '@/lib/errors';
+import * as V from '@/lib/validate';
+import { has, loadProject, need, scopedProjectIds, type MemberCtx } from '@/lib/context';
+import { requireFeature } from '@/modules/billing/entitlements';
+import { auditCtx } from '@/modules/ops/events';
+
+/** Definitions live in docs/PILOT_METRICS.md. Every figure carries its sample size; under five it is shown as exploratory. */
+export const SMALL = 5;
+const med = (a: number[]) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+export const isInternalEmail = (e: string) => /@([\w-]+\.)*(test|example|invalid|localhost|local)$/i.test(e);
+/** EXP-01. Activation is a client person outside the studio answering on a real project. Seeds, demos and the studio's own accounts never count. */
+export async function activation(workspaceId: ObjectId): Promise<{ activated: boolean; at: Date | null; kind: string | null; external: number; excluded: number }> {
+  const ws = await (await col('workspaces')).findOne({ _id: workspaceId }), none = { activated: false, at: null, kind: null, external: 0, excluded: 0 }; if (!ws || ws.isDemo) return none;
+  const staff = new Set((await (await col('memberships')).find({ workspaceId }, { projection: { userId: 1 } }).toArray()).map((m) => String(m.userId)));
+  const ds = await (await col('reviewDecisions')).find({ workspaceId }, { projection: { userId: 1, createdAt: 1 } }).sort({ createdAt: 1 }).limit(500).toArray(), cs = await (await col('comments')).find({ workspaceId, 'author.kind': 'client' }, { projection: { 'author.userId': 1, createdAt: 1 } }).sort({ createdAt: 1 }).limit(500).toArray(), rs = await (await col('decisionRecords')).find({ workspaceId, 'authority.kind': 'client' }, { projection: { 'by.userId': 1, createdAt: 1 } }).sort({ createdAt: 1 }).limit(500).toArray();
+  const all = [...ds.map((d) => ({ u: String(d.userId), at: d.createdAt, kind: 'approval' })), ...cs.map((c) => ({ u: String(c.author.userId), at: c.createdAt, kind: 'feedback' })), ...rs.map((r) => ({ u: String(r.by.userId), at: r.createdAt, kind: 'decision' }))].filter((x) => x.u !== 'undefined' && x.u !== 'null').sort((a, b) => +a.at - +b.at);
+  const us = await (await col('users')).find({ _id: { $in: [...new Set(all.map((x) => x.u))].map((x) => oid(x)) } }, { projection: { email: 1, isDemo: 1 } }).toArray(), real = new Set(us.filter((u) => !u.isDemo && !isInternalEmail(u.email) && !staff.has(String(u._id))).map((u) => String(u._id)));
+  const ok = all.filter((x) => real.has(x.u)); return { activated: ok.length > 0, at: ok[0]?.at ?? null, kind: ok[0]?.kind ?? null, external: new Set(ok.map((x) => x.u)).size, excluded: all.length - ok.length };
+}
+/** EXP-02/03/04 for the projects this member may see. Recorded time, estimates, agreed fees and money received are four separate columns. */
+export async function decisionReport(ctx: MemberCtx, from: Date, to: Date) {
+  need(ctx, 'report.read'); requireFeature(ctx, 'reports');
+  const ids = await scopedProjectIds(ctx), w = { workspaceId: ctx.ws._id, projectId: { $in: ids } }, fin = has(ctx, 'finance.read');
+  const [xs, ds, os, ps] = [await (await col('feedbackIssues')).find({ ...w, packetAt: { $gte: from, $lt: to } }).limit(3000).toArray(), await (await col('decisionRecords')).find({ ...w, createdAt: { $gte: from, $lt: to }, 'authority.kind': 'client' }).limit(3000).toArray(), await (await col('changeOffers')).find({ ...w, sentAt: { $gte: from, $lt: to } }).limit(3000).toArray(), await (await col('projects')).find({ _id: { $in: ids } }, { projection: { name: 1, template: 1 } }).toArray()];
+  const hrs = (a: Date, b: Date) => (+b - +a) / 3_600_000, issue = xs.filter((x) => x.decisionId).map((x) => { const d = ds.find((y) => eq(y._id, x.decisionId)); return d ? hrs(x.packetAt!, d.createdAt) : null; }).filter((n): n is number => n != null), offer = os.filter((o) => o.acceptance).map((o) => hrs(o.sentAt!, o.acceptance!.at));
+  const lead = [{ kind: 'issue' as const, sample: issue.length, medianHours: med(issue), open: xs.filter((x) => x.status === 'packet').length, dropped: xs.filter((x) => x.status === 'dropped').length }, { kind: 'offer' as const, sample: offer.length, medianHours: med(offer), open: os.filter((o) => o.status === 'sent').length, dropped: os.filter((o) => ['stale', 'declined', 'canceled', 'expired'].includes(o.status)).length }];
+  const acc = os.filter((o) => o.acceptance), crs = await (await col('changeRequests')).find({ _id: { $in: acc.map((o) => o.acceptance!.changeRequestId) } }).toArray(), inv = await (await col('studioInvoices')).find({ _id: { $in: crs.map((c) => c.invoiceId!).filter(Boolean) } }).toArray(), ts = await (await col('tasks')).find({ workspaceId: ctx.ws._id, opKey: { $in: acc.flatMap((o) => Array.from({ length: 10 }, (_, n) => 'offer:' + o._id + ':' + n)) } }, { projection: { _id: 1, opKey: 1 } }).toArray(), es = await (await col('timeEntries')).aggregate<{ _id: ObjectId; n: number }>([{ $match: { workspaceId: ctx.ws._id, taskId: { $in: ts.map((t) => t._id) }, status: 'approved', deletedAt: null } }, { $group: { _id: '$taskId', n: { $sum: '$minutes' } } }]).toArray();
+  const rows = acc.map((o) => { const opt = o.options.find((x) => x.key === o.acceptance!.optionKey)!, cr = crs.find((c) => eq(c._id, o.acceptance!.changeRequestId)), v = inv.find((x) => eq(x._id, cr?.invoiceId)), mine = ts.filter((t) => t.opKey!.startsWith('offer:' + o._id + ':')); const logged = mine.map((t) => es.find((e) => eq(e._id, t._id))?.n).filter((n): n is number => n != null); return { id: String(o._id), projectId: String(o.projectId), title: o.title, project: ps.find((p) => eq(p._id, o.projectId))?.name ?? '', currency: o.currency, estLow: opt.effortLow, estHigh: opt.effortHigh, loggedMinutes: logged.length ? logged.reduce((a, b) => a + b, 0) : null, agreedMinor: fin ? opt.feeMinor : null, invoicedMinor: fin ? (v && v.status === 'issued' ? v.totals.totalMinor : 0) : null, receivedMinor: fin ? (v?.paidMinor ?? 0) : null, waivedMinor: fin ? opt.waivedMinor : null }; });
+  const evs = await (await col('evidenceItems')).find({ ...w, createdAt: { $gte: from, $lt: to } }, { projection: { result: 1 } }).limit(20000).toArray(), reopened = await (await col('domainEvents')).countDocuments({ ...w, type: 'evidence.reopened', occurredAt: { $gte: from, $lt: to } });
+  return { lead, rows, offers: { sent: os.length, accepted: acc.length, declined: os.filter((o) => o.status === 'declined').length, stale: os.filter((o) => o.status === 'stale').length }, evidence: { total: evs.length, pass: evs.filter((e) => e.result === 'pass').length, fail: evs.filter((e) => e.result === 'fail').length, notChecked: evs.filter((e) => e.result === 'not_checked').length, reopened }, adoption: await adoption(ctx, ids, from, to) };
+}
+/** How far invited client people got. Counts of steps, no recording and no content. */
+async function adoption(ctx: MemberCtx, ids: ObjectId[], from: Date, to: Date) {
+  const acc = await (await col('clientAccess')).find({ workspaceId: ctx.ws._id, projectId: { $in: ids } }, { projection: { contactId: 1 } }).toArray(), cids = [...new Map(acc.map((a) => [String(a.contactId), a.contactId])).values()], cs = await (await col('clientContacts')).find({ _id: { $in: cids }, createdAt: { $gte: from, $lt: to } }).toArray(), joined = cs.filter((c) => c.userId), uids = joined.map((c) => c.userId!);
+  const com = await (await col('comments')).aggregate<{ _id: ObjectId; at: Date }>([{ $match: { workspaceId: ctx.ws._id, 'author.userId': { $in: uids }, 'author.kind': 'client' } }, { $group: { _id: '$author.userId', at: { $min: '$createdAt' } } }]).toArray(), dec = await (await col('reviewDecisions')).distinct('userId', { workspaceId: ctx.ws._id, userId: { $in: uids } }), rec = await (await col('decisionRecords')).distinct('by.userId', { workspaceId: ctx.ws._id, 'by.userId': { $in: uids }, 'authority.kind': 'client' }), done = new Set([...dec, ...rec].map(String));
+  const first = joined.map((c) => { const x = com.find((y) => eq(y._id, c.userId)); return x ? (+x.at - +c.createdAt) / 3_600_000 : null; }).filter((n): n is number => n != null && n >= 0);
+  return { invited: cs.length, joined: joined.length, commented: com.length, decided: done.size, firstCommentHours: med(first), sample: first.length, stopped: joined.filter((c) => !com.some((x) => eq(x._id, c.userId)) && !done.has(String(c.userId))).length };
+}
+// ── EXP-06 value the studio itself confirms ─────────────────────────────────
+export const valueInput = z.object({ offerId: V.id, confirmed: V.bool, baselineHours: V.hours.default(null), note: V.optStr(400) });
+/** The studio says: this was outside the scope, and before ClientSpace a change like it cost about so many hours. Avoided effort exists only when that figure is given. */
+export async function confirmValue(ctx: MemberCtx, i: z.output<typeof valueInput>) {
+  const O = await col('changeOffers'), o = (await O.findOne({ _id: oid(i.offerId), workspaceId: ctx.ws._id })) ?? fail('NOT_FOUND'); await loadProject(ctx, o.projectId, 'manage'); if (!o.acceptance) fail('CONFLICT', 'Chỉ xác nhận được thay đổi đã chốt.');
+  await O.updateOne({ _id: o._id }, { $set: { value: i.confirmed ? { by: ctx.user.name, at: new Date(), baselineMinutes: i.baselineHours, note: i.note } : null } }); await auditCtx(ctx, 'value.confirmed', i.offerId, { confirmed: i.confirmed });
+}
+// ── EXP-07 cost per result ──────────────────────────────────────────────────
+/** What can be counted inside this app, per workspace. Provider invoices are not guessed and nothing here bills anyone. */
+export async function costToServe(ctx: MemberCtx) {
+  need(ctx, 'billing.manage'); const w = { workspaceId: ctx.ws._id }, month = new Date().toISOString().slice(0, 7), since = new Date(month + '-01T00:00:00Z');
+  const ai = await (await col('aiUsage')).aggregate<{ _id: string; n: number; micro: number; sec: number }>([{ $match: { ...w, month } }, { $group: { _id: '$feature', n: { $sum: 1 }, micro: { $sum: '$costMicroCents' }, sec: { $sum: '$seconds' } } }]).toArray(), media = await (await col('mediaAssets')).aggregate<{ _id: string; n: number; bytes: number }>([{ $match: { ...w, createdAt: { $gte: since }, status: 'ready', provider: { $ne: 'bundled' } } }, { $group: { _id: '$kind', n: { $sum: 1 }, bytes: { $sum: '$bytes' } } }]).toArray(), mail = await (await col('emailDeliveries')).countDocuments({ ...w, createdAt: { $gte: since }, status: 'sent' }), done = await (await col('decisionRecords')).countDocuments({ ...w, createdAt: { $gte: since } }) + (await (await col('reviewDecisions')).countDocuments({ ...w, createdAt: { $gte: since } })) + (await (await col('releaseBundles')).countDocuments({ ...w, publishedAt: { $gte: since } }));
+  return { month, results: done, ai: ai.map((a) => ({ feature: a._id, runs: a.n, cents: a.micro / 1_000_000, minutes: (a.sec ?? 0) / 60 })), media: media.map((m) => ({ kind: m._id, files: m.n, bytes: m.bytes })), mail, aiCentsPerResult: done ? ai.reduce((n, a) => n + a.micro / 1_000_000, 0) / done : null };
+}
+// ── EXP-08 cohorts ──────────────────────────────────────────────────────────
+export const cohortInput = z.object({ name: V.str(60, 3), question: V.str(200, 5), from: V.dateStr, to: V.dateStr });
+/** The window and the question are written down before looking. One per workspace at a time, own data only, can be deleted. */
+export async function setCohort(ctx: MemberCtx, i: z.output<typeof cohortInput> | null) { need(ctx, 'report.read'); await (await col('workspaces')).updateOne({ _id: ctx.ws._id }, i ? { $set: { cohort: { ...i, by: ctx.user.name, at: new Date() } } } : { $unset: { cohort: 1 } }); await auditCtx(ctx, i ? 'cohort.set' : 'cohort.removed', ctx.ws.slug, {}); }
