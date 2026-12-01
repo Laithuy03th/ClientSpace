@@ -14,6 +14,7 @@ import { bump, computeEntitlements, release, requireFeature } from '@/modules/bi
 import { enqueue } from '@/modules/ops/jobs';
 import { loadThread } from '@/modules/proofing/review';
 import { createVersion, handoverGate, paymentGate, type Gate } from '@/modules/proofing/versions';
+import { releaseLock } from '@/modules/decisions/release';
 import { activeProvider, FORMATS, MIME, providerOf, type Rendition } from './provider';
 
 const INTENT_TTL = 45 * 60_000, POLICY = 1;
@@ -201,6 +202,7 @@ export async function authorizeAsset(ctx: Ctx, a: MediaAsset, r: Rendition, down
       const approved = vs.find((v) => eq(v._id, d.approvedVersionId));
       const gate = await handoverGate(d, approved?._id ?? vs[0]._id);
       if (gate.locked) fail(gate.reason === 'unpaid' ? 'PAYMENT_PENDING' : 'FORBIDDEN', gate.reason === 'unpaid' ? 'Tệp bàn giao mở khi khoản còn lại được xác nhận.' : 'Tệp gốc chỉ tải được sau khi bản này được duyệt.');
+      if (ctx.kind === 'client') { const why = await releaseLock(d, approved?._id ?? vs[0]._id); if (why) fail('FORBIDDEN', why); }
       return { ...open, gate };
     }
     const locked = (await paymentGate(d)).locked;

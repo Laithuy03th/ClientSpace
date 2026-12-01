@@ -76,7 +76,7 @@ export interface Project extends Tenant {
   number: number; name: string; description: string; orgId: Id | null; status: ProjectStatus; startAt?: Date | null; dueAt?: Date | null; completedAt?: Date | null; dueSnapshot?: Date | null;
   visibility: 'workspace' | 'assigned'; managerId?: Id | null; revisionCap: number; gate: boolean; currency: string; budgetMinutes?: number | null; budgetMinor?: number | null; budgetThresholds: number[];
   template?: { id: Id; version: number } | null; requestId?: Id | null; quoteId?: Id | null; custom: Record<string, string>; clientSummary: string; createdBy: Id; revision: number; prevStatus?: ProjectStatus;
-  checklist: { key: string; label: string; done: boolean; required: boolean; client: boolean }[]; folders: string[]; extraRevisions: number; baselineRevision?: number;
+  checklist: { key: string; label: string; done: boolean; required: boolean; client: boolean }[]; folders: string[]; extraRevisions: number; baselineRevision?: number; releaseOnly?: boolean;
 }
 export interface ProjectMember extends Tenant { projectId: Id; userId: Id; role: 'manager' | 'contributor' | 'viewer' }
 export interface Milestone extends Tenant { projectId: Id; title: string; ownerId?: Id | null; dueAt?: Date | null; status: 'open' | 'done'; requiresApproval: boolean; clientVisible: boolean; order: number; completedAt?: Date | null; changeRequestId?: Id | null }

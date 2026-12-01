@@ -166,7 +166,7 @@ export async function packetView(ctx: Ctx, id: string) {
 export async function remindIssue(ctx: MemberCtx, i: { id: string }) {
   const x = await loadIssue(ctx, i.id); await loadProject(ctx, x.projectId, 'manage'); if (x.status !== 'packet') fail('CONFLICT');
   if (x.remindedAt && Date.now() - +x.remindedAt < 24 * 3_600_000) fail('RATE_LIMITED', 'Đã nhắc trong 24 giờ qua.'); await rateLimit('issue_remind', String(ctx.ws._id), 60, 86_400_000);
-  const r = await (await col('feedbackIssues')).updateOne({ _id: x._id, status: 'packet', remindedAt: x.remindedAt ?? null } as any, { $set: { remindedAt: new Date() } }); if (!r.modifiedCount && x.remindedAt === undefined) await (await col('feedbackIssues')).updateOne({ _id: x._id, status: 'packet' }, { $set: { remindedAt: new Date() } });
+  const r = await (await col('feedbackIssues')).updateOne({ _id: x._id, status: 'packet', remindedAt: x.remindedAt ?? null }, { $set: { remindedAt: new Date() } }); if (!r.modifiedCount) fail('CONFLICT');
   await notify(ctx.ws, await deciders(ctx, x), { type: 'review_requested', title: 'Nhắc: cần bạn chốt ' + x.title, body: x.question, href: '/p/' + ctx.ws.slug + '/projects/' + x.projectId + '/issues/' + x._id, audience: 'client', projectId: x.projectId, key: 'issue-rem:' + x._id + ':' + new Date().toISOString().slice(0, 10) });
 }
 
