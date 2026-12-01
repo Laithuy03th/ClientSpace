@@ -12,7 +12,7 @@ import { recount } from '@/modules/billing/entitlements';
 import { capabilities } from '@/lib/env';
 import { sendPush } from '@/modules/notifications/push';
 import { expireCredits, rollRetainers } from '@/modules/time/service';
-import { absolute, deliver } from '@/modules/notifications/email';
+import { brandFor, absolute, deliver } from '@/modules/notifications/email';
 import { deliverWebhook, runAutomation } from './integrations';
 import { enqueue, runJobs, type JobHandler } from './jobs';
 import { log } from '@/lib/log';
@@ -49,7 +49,7 @@ async function emailNotify(j: Job) {
   const ws = j.workspaceId ? await (await col('workspaces')).findOne({ _id: j.workspaceId }) : null;
   if (ws?.isDemo) return;
   const client = p.audience === 'client' && ws;
-  await deliver({ to: u.email, template: 'notify', locale: u.locale, workspaceId: j.workspaceId, dedupeKey: 'n:' + s(p.key) + ':' + u._id, data: { title: s(p.title), body: s(p.body), url: absolute(s(p.href)), portal: client ? ws.branding.portalName : '' }, brand: client ? { name: ws.branding.portalName, accent: ws.branding.accent, hideBranding: ws.branding.hideBranding } : null });
+  await deliver({ to: u.email, template: 'notify', locale: u.locale, workspaceId: j.workspaceId, dedupeKey: 'n:' + s(p.key) + ':' + u._id, data: { title: s(p.title), body: s(p.body), url: absolute(s(p.href)), portal: client ? ws.branding.portalName : '' }, brand: client ? await brandFor(ws) : null });
 }
 async function pushNotify(j: Job) {
   const p = j.payload, u = await (await col('users')).findOne({ _id: oid(s(p.userId)), status: 'active' });

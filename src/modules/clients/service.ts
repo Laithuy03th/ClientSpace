@@ -11,7 +11,7 @@ import { has, loadProject, need, scopedProjectIds, type ClientCtx, type MemberCt
 import type { AccessRole, ClientContact, ClientOrg, Invitation, User, Workspace } from '@/lib/schema';
 import { activity, auditCtx, notify, membersWith, stamp } from '@/modules/ops/events';
 import { consume, release, requireFeature } from '@/modules/billing/entitlements';
-import { deliver } from '@/modules/notifications/email';
+import { brandFor, deliver } from '@/modules/notifications/email';
 import { markOnboarding } from '@/modules/workspaces/service';
 
 export const orgInput = z.object({ name: V.str(120), website: V.optUrl, legalName: V.optStr(160), taxCode: z.string().trim().regex(/^[0-9-]{0,20}$/, 'Mã số thuế chỉ gồm số và dấu gạch.').default(''), address: V.optStr(300), billingEmail: z.union([V.email, z.literal('')]).optional().default(''), ownerId: V.optId });
@@ -120,7 +120,7 @@ async function createClientInvite(ws: Workspace, by: User, contact: ClientContac
     await markOnboarding(ws._id, 'invite', s);
   });
   const url = env().APP_URL.replace(/\/$/, '') + '/invite/' + token;
-  const mail = await deliver({ to: contact.email, template: 'invite', workspaceId: ws._id, dedupeKey: 'invite:' + String(inv._id) + ':1', data: { inviter: by.name, workspace: ws.branding.portalName, kind: 'client', email: contact.email, expires: fmtDate(expiresAt, ws.timezone), url }, brand: { name: ws.branding.portalName, accent: ws.branding.accent, hideBranding: ws.branding.hideBranding } }).catch(() => 'failed' as const);
+  const mail = await deliver({ to: contact.email, template: 'invite', workspaceId: ws._id, dedupeKey: 'invite:' + String(inv._id) + ':1', data: { inviter: by.name, workspace: ws.branding.portalName, kind: 'client', email: contact.email, expires: fmtDate(expiresAt, ws.timezone), url }, brand: await brandFor(ws) }).catch(() => 'failed' as const);
   return { url, mail };
 }
 export const clientInviteInput = z.object({ contactId: V.id, projectIds: V.ids, roles: accessRoles });

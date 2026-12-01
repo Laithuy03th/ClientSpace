@@ -6,9 +6,16 @@ import { capabilities, env } from '@/lib/env';
 import { AppError, isDup } from '@/lib/errors';
 import { randomToken } from '@/lib/crypto';
 import { log } from '@/lib/log';
+import type { Workspace } from '@/lib/schema';
+import { computeEntitlements } from '@/modules/billing/entitlements';
 import { sendSmtp } from './smtp';
 
 export interface MailBrand { name: string; accent: string; hideBranding: boolean }
+/** What the studio may put on its mail today. A downgrade takes effect here too, not only on the portal. */
+export async function brandFor(ws: { _id: ObjectId; branding: Workspace['branding'] }): Promise<MailBrand> {
+  const f = (await computeEntitlements(ws._id)).features;
+  return { name: ws.branding.portalName, accent: f.has('branding') ? ws.branding.accent : '#17181a', hideBranding: ws.branding.hideBranding && f.has('white_label') };
+}
 export interface Mail { subject: string; heading: string; body: string[]; cta?: { label: string; url: string }; footer?: string }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
