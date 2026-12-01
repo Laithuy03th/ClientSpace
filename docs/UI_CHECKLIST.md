@@ -5,7 +5,7 @@ Cách kiểm: `node scripts/crawl.mjs` mở mọi màn hình theo từng vai tr�
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
 | Không tràn ngang ở 390, 768, 1440 | đạt | crawl |
-| axe không lỗi, sáng và tối | đạt | crawl, `DARK=1` |
+| axe không lỗi, sáng, tối và tiếng Anh | đạt | crawl, `DARK=1`, `EN=1`, 381 lượt mỗi bản |
 | Mỗi trang đúng một `h1` | đạt | crawl |
 | Trạng thái loading, rỗng, lỗi, thành công, ngoại tuyến | đạt | `src/components/ui`, E2E T07 |
 | Form giữ nội dung khi lỗi, focus vào ô lỗi | đạt | E2E business |
@@ -31,6 +31,8 @@ Cách kiểm: `node scripts/crawl.mjs` mở mọi màn hình theo từng vai tr�
 - Tiêu đề trang quản trị tràn ngang ở 390.
 - Ảnh trong phòng duyệt chờ script mới tải; nay preload cùng HTML.
 - Form bấm trước khi trang nạp xong có thể đưa mật khẩu lên URL; nay luôn `method="post"`.
+
+- Nút ngôn ngữ làm đầu trang công khai tràn ngang ở 390; nay nằm trong menu.
 
 ## Hiệu năng
 

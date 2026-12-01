@@ -1,4 +1,5 @@
 import 'server-only';
+import { serverT } from '@/lib/i18n.server';
 import { capabilities } from '@/lib/env';
 import { z } from 'zod';
 import { col, eq, isOid, ObjectId, oid, tx } from '@/lib/db';
@@ -362,8 +363,9 @@ async function loadTemplate(ctx: MemberCtx, id: string): Promise<ProjectTemplate
   return (isOid(id) ? await (await col('projectTemplates')).findOne({ _id: oid(id), workspaceId: ctx.ws._id }) : null) ?? fail('NOT_FOUND');
 }
 export async function listTemplates(ctx: MemberCtx) {
+  const t = serverT(ctx.user.locale);
   const own = await (await col('projectTemplates')).find({ workspaceId: ctx.ws._id, current: true }).sort({ name: 1 }).limit(100).toArray();
-  return [...own.map((t) => ({ id: String(t._id), name: t.name, industry: t.industry, description: t.description, version: t.version, builtin: false, body: t.body })), ...BUILTIN.map((b) => ({ id: b.id, name: b.name, industry: b.industry, description: b.description, version: 1, builtin: true, body: b.body }))];
+  return [...own.map((o) => ({ id: String(o._id), name: o.name, industry: o.industry, description: o.description, version: o.version, builtin: false, body: o.body })), ...BUILTIN.map((b) => ({ id: b.id, name: t(b.name), industry: b.industry, description: t(b.description), version: 1, builtin: true, body: b.body }))];
 }
 async function applyTemplate(ctx: MemberCtx, p: Project, b: ProjectTemplate['body'], from: Date, session: any) {
   const x = { session }, base = p.startAt ?? from;

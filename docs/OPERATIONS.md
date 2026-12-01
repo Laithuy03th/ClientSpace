@@ -21,7 +21,7 @@ Lệnh từ chối ghi đè database đang dùng và database không rỗng. Sau
 
 Chuyển sang dữ liệu khôi phục: dừng app → đặt `MONGODB_DB_NAME` mới → `npm run db:migrate` → khởi động. Mọi người phải đăng nhập lại. Job đang chờ trong bản sao lưu sẽ chạy; cần thì huỷ ở `/admin/jobs` trước.
 
-Diễn tập gần nhất: 01/12/2026 trên MongoDB 8 local, 28/28 (`tests/restore.test.ts` chạy ở mỗi lần test).
+Diễn tập gần nhất: 01/12/2026 trên MongoDB 8 local, 29/29 (`tests/restore.test.ts` chạy ở mỗi lần test).
 
 ## Job
 

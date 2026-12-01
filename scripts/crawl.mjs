@@ -31,12 +31,14 @@ for (const [email, paths] of Object.entries(SETS)) {
   if (email !== '-') { const p = await ctx0.newPage(); await p.goto(BASE + '/login'); await p.fill('input[name=email] >> nth=0', email); await p.fill('input[name=password]', PASS); await p.click('form:has(input[name=password]) button[type=submit]'); await p.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }); state = await ctx0.storageState(); }
   await ctx0.close();
   for (const [w, h] of sizes) {
-    const ctx = await b.newContext({ storageState: state, viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 700, colorScheme: process.env.DARK ? 'dark' : 'light' }), p = await ctx.newPage(); let errs = [];
-    p.on('console', (m) => m.type() === 'error' && errs.push('console: ' + m.text().slice(0, 160))); p.on('pageerror', (e) => errs.push('pageerror: ' + e.message.slice(0, 160))); p.on('response', (r) => r.status() >= 500 && errs.push('http ' + r.status() + ' ' + r.url().slice(0, 100)));
+    const ctx = await b.newContext({ storageState: state, viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 700, colorScheme: process.env.DARK ? 'dark' : 'light' }); let p, errs = []; const open = async () => { p = await ctx.newPage(); listen(); };
+    const listen = () => {
+    p.on('console', (m) => m.type() === 'error' && errs.push('console: ' + m.text().slice(0, 160))); p.on('pageerror', (e) => errs.push('pageerror: ' + e.message.slice(0, 160))); p.on('response', (r) => r.status() >= 500 && errs.push('http ' + r.status() + ' ' + r.url().slice(0, 100))); };
+    await open();
     for (const path of paths) {
       errs = []; n++;
       try { await p.goto(BASE + path, { waitUntil: 'load', timeout: 45000 }); await p.waitForTimeout(/\/d\//.test(path) ? 900 : 250); } catch (e) { errs.push('goto ' + e.message.slice(0, 80)); }
-      const r = await p.evaluate(() => { const o = document.documentElement.scrollWidth - document.documentElement.clientWidth; const small = [...document.querySelectorAll('button,a[href],input,select')].filter((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 0 && b.height > 0 && b.height < 20 && s.display !== 'inline' && e.type !== 'hidden' && !e.closest('svg'); }).length; return { o, small, h1: document.querySelectorAll('h1').length, err: /gặp sự cố|something went wrong/i.test(document.body.innerText) }; });
+      let r; try { r = await p.evaluate(() => { const o = document.documentElement.scrollWidth - document.documentElement.clientWidth; const small = [...document.querySelectorAll('button,a[href],input,select')].filter((e) => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 0 && b.height > 0 && b.height < 20 && s.display !== 'inline' && e.type !== 'hidden' && !e.closest('svg'); }).length; return { o, small, h1: document.querySelectorAll('h1').length, err: /gặp sự cố|something went wrong/i.test(document.body.innerText) }; }); } catch (e) { bad.push(email + ' ' + w + ' ' + path + ' → TAB ' + e.message.slice(0, 60)); await p.close().catch(() => {}); await open(); continue; }
       if (r.o > 1) errs.push('OVERFLOW ' + r.o); if (r.err) errs.push('ERROR PAGE'); if (r.h1 !== 1) errs.push('h1=' + r.h1);
       const real = errs.filter((e) => !(/khong|denied/.test(path) && /404|40\d/.test(e)));
       if (real.length) bad.push(email + ' ' + w + ' ' + path + ' → ' + [...new Set(real)].join(' | '));
