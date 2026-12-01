@@ -646,4 +646,12 @@ export const EN_V2: Record<string, string> = {
   'Thêm': 'Added',
   'Bớt': 'Removed',
   'Thời lượng (giây)': 'Duration (seconds)',
+  'Cần làm rõ': 'Needs clarifying',
+  'Được mời': 'Invited',
+  'Đã vào': 'Joined',
+  'Đã góp ý': 'Commented',
+  'Đã chốt hoặc duyệt': 'Decided or approved',
+  'Vào rồi dừng': 'Joined, then stopped',
+  'Chốt vấn đề': 'Settle a question',
+  'Nhận bàn giao': 'Receive hand-over',
 };
