@@ -1,7 +1,7 @@
 import next from 'eslint-config-next/core-web-vitals';
 import ts from 'eslint-config-next/typescript';
 const config = [
-  { ignores: ['.next/**', '.next-*/**', 'node_modules/**', '.data/**', 'next-env.d.ts', 'artifacts/**', 'backups/**'] },
+  { ignores: ['.next/**', '.next-*/**', 'node_modules/**', '.data/**', 'next-env.d.ts', 'artifacts/**', 'backups/**', 'public/*.min.mjs'] },
   ...next, ...ts,
   { rules: {
     '@typescript-eslint/no-explicit-any': 'off',

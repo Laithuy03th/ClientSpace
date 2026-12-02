@@ -1,16 +1,6 @@
 {
- "at": "2026-12-01T16:40:30.497Z",
+ "at": "2026-12-02T12:33:11.158Z",
  "views": 432,
- "bad": [
-  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
-  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
-  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2",
-  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
-  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
-  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2",
-  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
-  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
-  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2"
- ],
+ "bad": [],
  "axe": []
 }

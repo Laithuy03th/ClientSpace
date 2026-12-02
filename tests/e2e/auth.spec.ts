@@ -17,7 +17,7 @@ test('signup → verify by e-mail → create studio; same answer for an existing
 });
 test('wrong password, reset revokes sessions, magic link is single use', async ({ browser }) => {
   const { page, ctx } = await as(browser, 'vy@khungtre.test'), c2 = await browser.newContext(), p2 = await c2.newPage();
-  await p2.goto('/login'); const f = p2.locator('form:has(input[name=password])'); await f.locator('input[name=email]').fill('vy@khungtre.test'); await f.locator('input[name=password]').fill('sai-mat-khau-1'); await f.getByRole('button').click(); await toast(p2, 'Email hoặc mật khẩu chưa đúng.');
+  await p2.goto('/login'); const f = p2.locator('form:has(input[name=password])'); await f.locator('input[name=email]').fill('vy@khungtre.test'); await f.locator('input[name=password]').fill('sai-mat-khau-1'); await f.locator('button[type=submit]').click(); await toast(p2, 'Email hoặc mật khẩu chưa đúng.');
   await p2.goto('/forgot-password'); await p2.getByLabel('Email').fill('vy@khungtre.test'); await p2.getByRole('button', { name: 'Gửi link' }).click(); await toast(p2, /Nếu email có tài khoản/);
   const u = linkIn(lastMail('reset', 'vy@khungtre.test').text); await p2.goto(u.pathname + u.search); await p2.getByLabel('Mật khẩu mới').fill(PASS + 'x'); await p2.getByRole('button', { name: 'Lưu mật khẩu' }).click(); await p2.waitForURL('**/login');
   expect((await page.request.get('/api/notifications')).status()).toBe(401); // old session is gone
@@ -45,7 +45,7 @@ test('MFA: enrol needs re-auth, login asks for a code, a code works once, recove
   const secret = (await a.page.locator('.num.break-all').innerText()).trim(), code = () => new TOTP({ secret: Secret.fromBase32(secret) }).generate();
   await a.page.getByLabel('Mã 6 số').fill(code()); await a.page.getByRole('button', { name: 'Xác nhận' }).click(); await expect(a.page.getByText('Lưu các mã này ngay')).toBeVisible();
   const rec = (await a.page.locator('pre span').first().innerText()).trim(); await a.ctx.close();
-  const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login'); const f = p.locator('form:has(input[name=password])'); await f.locator('input[name=email]').fill('long@khach.test'); await f.locator('input[name=password]').fill(PASS); await f.getByRole('button').click(); await p.waitForURL('**/login/mfa**');
+  const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login'); const f = p.locator('form:has(input[name=password])'); await f.locator('input[name=email]').fill('long@khach.test'); await f.locator('input[name=password]').fill(PASS); await f.locator('button[type=submit]').click(); await p.waitForURL('**/login/mfa**');
   expect((await p.request.get('/api/notifications')).status()).toBe(401); // pending MFA is not a session
   await p.getByLabel('Mã', { exact: true }).fill('000000'); await p.getByRole('button', { name: 'Tiếp tục' }).click(); await expect(p.getByText('Mã chưa đúng hoặc đã dùng.')).toBeVisible();
   await p.getByLabel('Mã', { exact: true }).fill(rec); await p.getByRole('button', { name: 'Tiếp tục' }).click(); await p.waitForURL('**/p/khung-tre'); await c.close();
@@ -74,4 +74,17 @@ test('OIDC against a local issuer: new user, cancel, forged state, same e-mail i
     Object.assign(who, { sub: 'attacker', email: 'an@studio.test' }); await p2.getByRole('link', { name: /Tiếp tục với SSO/ }).click(); await expect(p2.getByText(/Email này đã có tài khoản/)).toBeVisible(); expect(await doc('authAccounts', { subject: 'attacker' })).toBeNull();
     Object.assign(who, { sub: 'unv', email: 'unv@e2e.test', email_verified: false }); await p2.getByRole('link', { name: /Tiếp tục với SSO/ }).click(); await expect(p2.getByText(/chưa xác minh email/)).toBeVisible(); await c2.close();
   } finally { await srv.stop(); }
+});
+
+test('the eye shows and hides a password; Google says what is missing when it is not set up', async ({ browser }) => {
+  const c = await browser.newContext(), p = await c.newPage(); await p.goto('/login');
+  const pw = p.locator('input[name=password]'), eye = p.getByRole('button', { name: 'Hiện ký tự' });
+  await pw.fill('bi-mat-123'); await expect(pw).toHaveAttribute('type', 'password');
+  await eye.click(); await expect(pw).toHaveAttribute('type', 'text'); await expect(p.getByRole('button', { name: 'Ẩn ký tự' })).toHaveAttribute('aria-pressed', 'true');
+  await p.getByRole('button', { name: 'Ẩn ký tự' }).press('Enter'); await expect(pw).toHaveAttribute('type', 'password'); await expect(pw).toHaveValue('bi-mat-123');
+  const g = p.getByRole('button', { name: 'Tiếp tục với Google' }), link = p.getByRole('link', { name: 'Tiếp tục với Google' });
+  if (await link.count()) await expect(link).toHaveAttribute('href', /\/api\/auth\/google\/start/);
+  else { await expect(g).toBeDisabled(); await expect(p.getByText(/GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET/)).toBeVisible(); }
+  await p.goto('/signup'); await expect(p.locator('input[name=password]')).toHaveAttribute('type', 'password'); await expect(p.getByRole('button', { name: 'Hiện ký tự' })).toBeVisible();
+  await c.close();
 });

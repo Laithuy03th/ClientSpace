@@ -1,40 +1,44 @@
 # STATUS
 
-Cập nhật: 01/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary (dev, `clientspace/dev`) đã bật.
+Cập nhật: 02/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary (dev, `clientspace/dev`) đã bật.
 
-## Tổng quan 266 yêu cầu
+## Tổng quan 362 yêu cầu (266 gốc + 96 V2)
 
 | | verified | implemented_unverified | in_progress | blocked_external | not_started | tổng |
 |---|---|---|---|---|---|---|
 | P0 | 92 | 0 | 0 | 2 | 0 | 94 |
-| P1 | 133 | 3 | 0 | 1 | 0 | 137 |
-| P2 | 19 | 3 | 0 | 13 | 0 | 35 |
-| Tổng | 244 | 6 | 0 | 16 | 0 | 266 |
+| P1 | 203 | 2 | 0 | 1 | 0 | 206 |
+| P2 | 42 | 4 | 0 | 16 | 0 | 62 |
+| Trong đó V2 | 92 | 1 | 0 | 3 | 0 | 96 |
+| Tổng | 337 | 6 | 0 | 19 | 0 | 362 |
 
-Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục “Chưa verified”. **Chưa thể gọi là hoàn thành toàn bộ.**
+Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_GAP_AUDIT.md](V2_GAP_AUDIT.md). Vai trò: [ROLES.md](ROLES.md). **Chưa thể gọi là hoàn thành toàn bộ**: 19 mục chờ tài khoản hoặc hạ tầng bên ngoài, 6 mục chưa đủ bằng chứng.
 
-## Kết quả chạy gần nhất (01/12/2026, Windows 11, Node 22.13, MongoDB 8 local)
+## Kết quả chạy gần nhất (02/12/2026, Windows 11, Node 22.13, MongoDB 8 local)
 
 | Lệnh | Kết quả |
 |---|---|
-| `npm run typecheck`, `npm run lint` | pass |
-| `npm test` | pass, 137/137 trong 12 tệp |
+| `npx tsc --noEmit`, `npx eslint .` | pass |
+| `npx vitest run` | pass, 196/196 trong 17 tệp (01/12 tối); thêm sau đó `v2-more` 9/9 chạy riêng |
 | `npm run build` | pass |
-| `E2E_OIDC=1 npx playwright test` trên server production local | pass, 44/44 (3 bài Cloudinary chạy riêng) |
-| E2E với Cloudinary thật: ảnh, video, ghi âm | pass, 3/3 |
-| `node scripts/crawl.mjs` sáng, tối (`DARK=1`), tiếng Anh (`EN=1`) | 381 lượt mỗi bản, 0 lỗi, axe 0 |
-| `check:matrix`, `check:i18n --strict` (2.097 chuỗi giao diện, 528 thông báo), `check:secrets`, `check:licenses` | pass |
-| `npm audit` | 0 lỗ hổng |
-| Sao lưu → khôi phục vào sandbox local | 29/29 |
-| `npm run spike:cloudinary`, tài khoản thật, folder mode dynamic | pass |
-| MongoDB Atlas 8.0 (dev): kết nối, migration, index | pass |
-| SMTP với máy chủ local thật (đăng nhập, thư, trả về, TLS) | pass |
-| Google: callback với tài khoản thật | **not run** |
-| SMTP với nhà cung cấp thật | **not run** |
-| Gỡ lời và AI với nhà cung cấp thật | **not run** (chỉ máy chủ giả) |
-| Web push qua FCM/Mozilla/Apple | **not run** |
+| `E2E_OIDC=1 npx playwright test` | pass, 50/50 (lượt đầy đủ 47 đạt + 3 bài đăng nhập chạy lại sau khi sửa bộ chọn nút); thêm bài con mắt/Google 1/1; 3 bài Cloudinary chạy riêng |
+| `node scripts/crawl.mjs` sáng, tối (`DARK=1`), tiếng Anh (`EN=1`), gồm các màn hình V2 | 432 lượt mỗi bản ở 1440×900, 768×1024, 390×844: 0 lỗi, axe 0 |
+| `check:matrix`, `check:i18n --strict` (2.724 chuỗi giao diện, 676 thông báo), `check:secrets`, `check:licenses`, `npm audit` | pass, 0 lỗ hổng |
+| Atlas dev: migration 0004 và `npm run db:v2` | pass: 3 phạm vi, 2 thay đổi (1 đã chốt), 2 vấn đề, 2 gói, 17 sự kiện |
+| Đọc mức dùng tài khoản Cloudinary thật (Admin API usage) | pass, 3,24% |
+| Google: callback với tài khoản thật | **not run** (chờ `GOOGLE_CLIENT_ID`/`SECRET`) |
+| SMTP với nhà cung cấp thật, AI và gỡ lời thật, web push thật | **not run** |
 | Sao lưu/khôi phục trên Atlas, Render, pipeline GitLab | **not run** |
 | Safari iOS, Android thật, trình đọc màn hình | **not run** |
+
+## Bổ sung ngày 01–02/12/2026 (V2)
+
+- W1: yêu cầu có mã → phạm vi khách chốt → thay đổi với các phương án giá/hạn/đầu ra → khách chốt trên điện thoại → phạm vi mới, change request, yêu cầu thanh toán nháp, việc, quyết định.
+- W2: gom góp ý trái nhau, người chốt theo chủ đề và uỷ quyền có hạn, danh sách giao làm, bằng chứng sửa có khoanh vùng, khách xác nhận từng mục.
+- W3: kịch bản khoảng thấp–cao (chỉ nội bộ), gói bàn giao có điều kiện, biên nhận ba mức, manifest có digest.
+- W4–W5: chiến dịch nhiều ô, tiêu chuẩn thương hiệu, sổ quyết định, chạy thử giao việc, số liệu có định nghĩa, nhật ký sự kiện dựng lại được, gợi ý AI có nguồn (tắt mặc định), chặn upload theo mức dùng cả tài khoản Cloudinary.
+- Màu xanh lá, hiệu ứng tắt được, ảnh và phim mẫu, dữ liệu mẫu trên Atlas với 16 tài khoản cho mọi vai trò.
+- Mọi ô mật khẩu có nút con mắt. Nút Google luôn hiện ở dev; chưa có khoá thì khoá và ghi rõ thiếu gì.
 
 ## Bổ sung ngày 01/12/2026
 
@@ -46,13 +50,14 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 
 ## Cần chủ dự án
 
-1. Điền `.env`: `GOOGLE_*`, `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit. Sau đó `npm run mail:test -- <địa chỉ của bạn>` và thử nút Google.
+1. Điền `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (đã có dòng trống sẵn), `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit. Sau đó `npm run mail:test -- <địa chỉ của bạn>` và thử nút Google.
 2. Tuỳ chọn: `ANTHROPIC_API_KEY`, `VAPID_*`, `TRANSCRIBE_*`.
 3. Quyết định: giá, điều khoản, thời hạn lưu dữ liệu (SEC-10, `RETENTION_CLOSED_MEDIA_DAYS`), và khi nào được deploy.
 4. Repo GitHub `origin` đang public: đổi private trước khi push.
 
 ## Việc tiếp theo
 
+0. Thử với 3–5 studio thật theo phần 27.3 (EXP); thêm `ANTHROPIC_API_KEY` để chạy DGR-07, CNS-03, MEM-08 thật.
 1. Khi có tài khoản: callback Google; SMTP thật; pipeline GitLab (OPS-03); deploy và smoke test (OPS-04, OPS-11).
 2. Sao lưu/khôi phục trên Atlas. Lưu ý `.env` trỏ Atlas: `e2e-up.sh` luôn dùng DB local, `seed --reset` từ chối DB không phải local.
 3. Thử trên iPhone, Android và trình đọc màn hình.
@@ -63,6 +68,6 @@ Chi tiết và lý do từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md) mục
 
 Mở phiên mới trong thư mục này và dùng:
 
-> Đọc docs/STATUS.md và docs/FEATURE_MATRIX.md, chạy các kiểm tra trong README, rồi làm tiếp mục “Việc tiếp theo” theo ClientSpace_Master_Prompt_Claude.md. Chưa deploy nếu tôi chưa cho phép.
+> Đọc docs/STATUS.md và docs/FEATURE_MATRIX.md, chạy các kiểm tra trong README, rồi làm tiếp mục “Việc tiếp theo” theo ClientSpace_Master_Prompt_Claude_V2.md. Chưa deploy nếu tôi chưa cho phép.
 
 Quy trình local: `npm run db:local` (giữ mở) → `bash scripts/e2e-up.sh` → `E2E_OIDC=1 npx playwright test` → `node scripts/crawl.mjs` (cần seed mới: `bash scripts/e2e-up.sh --no-build`, và `MONGODB_URI` local). Cloudinary: `bash scripts/e2e-up.sh --no-build --cloudinary` rồi `E2E_CLOUDINARY=1 npx playwright test cloudinary`.
