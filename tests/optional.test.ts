@@ -116,6 +116,8 @@ describe('AIX drafts', () => {
     const before = fake.seen.length, d = await AI.summarizeFeedback(r.ctx, { deliverableId: r.did, number: 1 });
     expect(d.items).toEqual([{ thread: 1, task: 'Đổi màu nền' }]);
     const sent = fake.seen[before].body; expect(sent.tools).toBeUndefined(); expect(sent.system).toContain('untrusted'); expect(sent.output_config.format.type).toBe('json_schema');
+    expect(sent.fallbacks).toBe('default');
+    expect(AI.rate('claude-haiku-5-5')).toEqual({ in: 400, out: 2000 }); expect(AI.rate('model-moi')).toEqual({ in: 1000, out: 5000 }); // a fallback never bills below the chosen model; unknown models bill at the top rate
     const tasks = async () => (await col('tasks')).countDocuments({ workspaceId: A.ws._id, 'source.threadId': { $exists: true } });
     expect(await tasks()).toBe(0);
     await AI.resolveDraft(r.ctx, { id: d.id, accept: true }); expect(await tasks()).toBe(1);
@@ -145,7 +147,7 @@ describe('AIX drafts', () => {
   it('AIX-07 cap, plan, refusal, malformed output and provider errors', async () => {
     const A = await mkStudio('Ai5'), r = await mkReview(A.ctx), go = (x = r.ctx) => code(AI.progressDraft(x, { projectId: String(r.project._id) })), used = () => AI.aiStatus(A.ws._id);
     fake.reply = { update: 'ok' }; expect(await go()).toBe('OK');
-    expect((await used()).usedCents).toBeCloseTo((100 * 500 + 20 * 2500) / 1e6, 6);
+    expect((await used()).usedCents).toBeCloseTo((100 * 400 + 20 * 2000) / 1e6, 6);
     fake.stop = 'refusal'; expect(await go()).toBe('PROVIDER_UNAVAILABLE'); fake.stop = 'end_turn';
     fake.reply = '{"update": "cut off'; expect(await go()).toBe('PROVIDER_UNAVAILABLE');
     const u = (await used()).usedCents; fake.status = 400; expect(await go()).toBe('PROVIDER_UNAVAILABLE'); expect((await used()).usedCents).toBeCloseTo(u, 9); fake.status = 200; fake.reply = { update: 'ok' };

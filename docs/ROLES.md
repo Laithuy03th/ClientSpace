@@ -1,6 +1,6 @@
 # Vai trò và việc mỗi vai trò làm được
 
-Tài liệu cho người thử sản phẩm. Mật khẩu không nằm ở đây: `npm run db:rich` sinh một mật khẩu chung và ghi vào `.accounts.local.md` (không commit). Đổi hoặc xoá các tài khoản mẫu trước khi deploy.
+Tài liệu cho người thử sản phẩm. Mật khẩu không nằm ở đây: `npm run db:rich` sinh một mật khẩu chung và ghi vào `.accounts.local.md` (không commit). Đổi hoặc xoá các tài khoản mẫu trước khi deploy. Sau đó `npm run db:v2` thêm câu chuyện chốt phạm vi và thay đổi, `npm run db:more` thêm mẫu, form brief, người chốt theo chủ đề, tiêu chuẩn thương hiệu, bằng chứng sửa, chiến dịch Tết Xanh, kịch bản chi phí, link cho nhà in, lời mời đang chờ, mã giảm giá và liên hệ từ trang giới thiệu. Hai lệnh này chỉ thêm, không đổi mật khẩu.
 
 Quyền chi tiết từng mã: [PERMISSIONS.md](PERMISSIONS.md). Quyền luôn kiểm ở máy chủ; ẩn nút chỉ để gọn giao diện.
 

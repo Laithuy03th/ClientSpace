@@ -18,8 +18,9 @@ import { versionThreads } from '@/modules/proofing/review';
  */
 const month = () => new Date().toISOString().slice(0, 7);
 /** Micro-cents per token (USD cent × 1e6). Unknown models are billed at the dearest rate so the cap errs on safety. Update with docs/COST_AND_LIMITS.md. */
-const PRICE: Record<string, { in: number; out: number }> = { 'claude-opus-5-5': { in: 500, out: 2500 }, 'claude-sonnet-5-5': { in: 300, out: 1500 } };
-const rate = () => PRICE[env().AI_MODEL ?? ''] ?? { in: 1000, out: 5000 };
+export const PRICE: Record<string, { in: number; out: number }> = { 'claude-opus-5-5': { in: 400, out: 2000 }, 'claude-opus-5': { in: 500, out: 2500 }, 'claude-opus-4-8': { in: 500, out: 2500 }, 'claude-sonnet-5-5': { in: 200, out: 1000 }, 'claude-sonnet-5': { in: 200, out: 1000 }, 'claude-haiku-5-5': { in: 10, out: 50 } };
+/** Prices the model that answered (a refusal fallback may be another one), never below the configured model's own rate. */
+export const rate = (model = env().AI_MODEL ?? '') => { const top = { in: 1000, out: 5000 }, m = PRICE[model] ?? top, base = PRICE[env().AI_MODEL ?? ''] ?? top; return { in: Math.max(m.in, base.in), out: Math.max(m.out, base.out) }; };
 export async function aiStatus(workspaceId: ObjectId) {
   const c = capabilities();
   const used = (await (await col('aiUsage')).aggregate<{ n: number }>([{ $match: { workspaceId, month: month() } }, { $group: { _id: null, n: { $sum: '$costMicroCents' } } }]).toArray())[0]?.n ?? 0;
@@ -36,16 +37,17 @@ export async function call<T>(ctx: UserCtx, feature: string, system: string, con
   if (st.usedCents * 1_000_000 + worst > st.capCents * 1_000_000) fail('QUOTA_EXCEEDED', 'Đã chạm trần chi phí AI tháng này.');
   const hold = new ObjectId(), U = await col('aiUsage');
   await U.insertOne({ _id: hold, workspaceId: ctx.ws._id, userId: ctx.user._id, feature, inputTokens: 0, outputTokens: 0, costMicroCents: worst, month: month(), ...stamp() });
-  let res: Anthropic.Message;
+  let res: Anthropic.Beta.BetaMessage;
   try {
-    res = await client().messages.create({ model: env().AI_MODEL!, max_tokens: maxTokens, system, output_config: { effort: 'low', format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] });
+    // fallbacks 'default': if the model declines for policy reasons the API retries on its default substitute inside the same call; a model without one just declines.
+    res = await client().beta.messages.create({ model: env().AI_MODEL!, max_tokens: maxTokens, system, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: 'low', format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content }] });
   } catch (e) {
     // A refused request cost nothing; a timeout may have, so its reservation stays counted.
     if (e instanceof Anthropic.APIError && e.status) await U.updateOne({ _id: hold }, { $set: { costMicroCents: 0 } });
     if (e instanceof Anthropic.RateLimitError) throw new AppError('RATE_LIMITED', 'Dịch vụ AI đang quá tải. Thử lại sau ít phút.');
     throw new AppError('PROVIDER_UNAVAILABLE', 'Dịch vụ AI chưa phản hồi được.');
   }
-  await U.updateOne({ _id: hold }, { $set: { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costMicroCents: res.usage.input_tokens * R.in + res.usage.output_tokens * R.out } });
+  await U.updateOne({ _id: hold }, { $set: { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens, costMicroCents: res.usage.input_tokens * rate(res.model).in + res.usage.output_tokens * rate(res.model).out, model: res.model } });
   if (res.stop_reason === 'refusal') throw new AppError('PROVIDER_UNAVAILABLE', 'AI từ chối xử lý nội dung này.');
   let out: T | null = null;
   try { out = parse(JSON.parse(res.content.map((b) => (b.type === 'text' ? b.text : '')).join(''))); } catch { /* truncated or malformed: reported below */ }

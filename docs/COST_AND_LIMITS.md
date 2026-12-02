@@ -11,7 +11,7 @@ Ngày tra: 01/12/2026. Số liệu đọc qua kết quả tìm kiếm của tran
 | Gmail SMTP | Workspace: 2.000 thư/ngày, 100 người nhận mỗi thư qua SMTP. Gmail cá nhân: trang chính thức không nêu con số SMTP | Hợp để thử, không hợp để vận hành nhiều khách | [support.google.com](https://support.google.com/a/answer/166852) |
 | Google OAuth | Không tính phí | Ngoài nhóm thử nghiệm cần Google duyệt màn hình đồng ý | — |
 | Gỡ lời video | Tuỳ nhà cung cấp, hoặc miễn phí nếu tự chạy whisper.cpp; tắt mặc định | Có trần `TRANSCRIBE_MONTHLY_MINUTES` mỗi workspace | — |
-| Anthropic API | Trả theo dùng, tắt mặc định | Có trần `AI_MONTHLY_CAP_CENTS` mỗi workspace. Gói Claude Pro không phải API credit | — |
+| Anthropic API | Trả theo dùng, tắt mặc định | Có trần `AI_MONTHLY_CAP_CENTS` mỗi workspace, giữ chỗ theo mức tối đa trước mỗi lượt gọi. Đơn giá (USD mỗi triệu token vào/ra, 11/2026): claude-opus-5-5 4/20, claude-sonnet-5-5 2/10, claude-haiku-5-5 0,1/0,5; model lạ tính 10/50. Bật dự phòng khi model từ chối (`fallbacks: default`), lượt dự phòng không bao giờ tính thấp hơn model đã chọn. Gói Claude Pro không phải API credit | — |
 
 ## Mức dùng ứng dụng tự giới hạn
 

@@ -19,12 +19,14 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 | Lệnh | Kết quả |
 |---|---|
 | `npx tsc --noEmit`, `npx eslint .` | pass |
-| `npx vitest run` | pass, 196/196 trong 17 tệp; sau đó thêm 2 bài (job runner, tệp PDF/ZIP) chạy riêng 11/11 |
+| `npx vitest run` | pass, 198/198 trong 17 tệp (02/12, sau khi đổi đơn giá AI và thêm dự phòng khi model từ chối) |
 | `npm run build` | pass |
 | `E2E_OIDC=1 npx playwright test` | pass, 50/50 (lượt đầy đủ 47 đạt + 3 bài đăng nhập chạy lại sau khi sửa bộ chọn nút); thêm bài con mắt/Google 1/1; 3 bài Cloudinary chạy riêng |
 | `node scripts/crawl.mjs` sáng, tối (`DARK=1`), tiếng Anh (`EN=1`), gồm các màn hình V2 | 432 lượt mỗi bản ở 1440×900, 768×1024, 390×844: 0 lỗi, axe 0 |
 | `check:matrix`, `check:i18n --strict` (2.724 chuỗi giao diện, 676 thông báo), `check:secrets`, `check:licenses`, `npm audit` | pass, 0 lỗ hổng |
 | Atlas dev: migration 0004 và `npm run db:v2` | pass: 3 phạm vi, 2 thay đổi (1 đã chốt), 2 vấn đề, 2 gói, 17 sự kiện |
+| `npm run db:more` (mẫu dự án, mẫu báo giá, form brief, trường tuỳ chỉnh, bộ lọc, hoá đơn định kỳ, báo cáo định kỳ, người chốt theo chủ đề, tiêu chuẩn thương hiệu, bằng chứng sửa, chiến dịch, kịch bản, link khách, lời mời, mã giảm giá, liên hệ) | pass: chạy cả chuỗi rich → v2 → more trên database tạm, mở 21 màn hình bằng đúng vai trò, mọi trang 200 và có dữ liệu; rồi chạy lên Atlas dev 16/16 bước; chạy lần hai không thêm gì |
+| `npm run ai:check` | pass với endpoint giả lập (gửi đúng `fallbacks: default` và beta header); với khoá thật **not run** (chờ `ANTHROPIC_API_KEY`) |
 | Đọc mức dùng tài khoản Cloudinary thật (Admin API usage) | pass, 3,24% |
 | E2E với Cloudinary thật (ảnh, video, ghi âm) sau khi thêm chốt hạn mức | pass, 3/3 |
 | Bản build chạy với `.env` (Atlas + Cloudinary), đăng nhập chủ studio, khách, quản trị nền tảng; mở màn hình V2 trên điện thoại | pass, mọi trang 200, không tràn ngang |
