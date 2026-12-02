@@ -37,6 +37,6 @@ Không tự bật overage, không tự nâng gói. Số liệu nội bộ ở C�
 
 Intel Core Ultra 7 255H, 23 GB, Windows, Node 22.13, server production + MongoDB + trình duyệt trên một máy, dữ liệu seed. Không phải số của host thật.
 
-- Phản hồi server p50/p95: trang chủ studio 38/55 ms, dự án 42/54 ms, cổng khách 35/48 ms, phòng duyệt 40/48 ms, tìm kiếm 26/33 ms.
-- Điện thoại giả lập (CPU chậm 4 lần, 1,6 Mbps, trễ 150 ms, cache lạnh): cổng khách LCP 1,2 s; phòng duyệt video LCP 0,8 s, CLS 0,071; landing LCP 2,0 s, CLS 0,034. JavaScript 209–238 KB đã nén.
+- Đo lại 02/12/2026 (sau V2 và lớp hiệu ứng). Phản hồi server p50/p95: trang chủ studio 69/83 ms, dự án 46/56 ms, cổng khách 62/75 ms, phòng duyệt 60/73 ms, tìm kiếm 31/36 ms.
+- Điện thoại giả lập (CPU chậm 4 lần, 1,6 Mbps, trễ 150 ms, cache lạnh): landing LCP 1,37 s (trước khi dùng ảnh WebP nhỏ: 2,5 s), CLS 0,028; cổng khách LCP 1,2 s; phòng duyệt LCP 0,95 s, CLS 0,068; trang chủ studio LCP 1,06 s. JavaScript 202–241 KB đã nén.
 - Build: heap JavaScript 460 MB là đủ nếu bỏ bước kiểm kiểu (`BUILD_SKIP_TYPECHECK=1`); kiểm kiểu đầy đủ cần khoảng 615 MB. **Giới hạn heap không phải là giới hạn RAM**: tổng working set của các tiến trình build đo được tới 2,8 GB trên máy 16 nhân. Chưa biết host miễn phí có build nổi hay không.

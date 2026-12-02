@@ -96,3 +96,5 @@ for (const [name, o] of Object.entries(FILMS)) {
   console.log(name + '.mp4', Math.round((r.b64.length * 0.75) / 1024) + ' KB'); await p.close();
 }
 await browser.close();
+// Small copies of the hero posters, so a phone does not download a 1600 px image for a 350 px box.
+{ const sharp = (await import('sharp')).default; for (const n of [1, 2]) for (const w of [480, 800]) await sharp('public/art/moctra-poster-v' + n + '.jpg').resize({ width: w }).webp({ quality: 78 }).toFile('public/art/moctra-poster-v' + n + '-' + w + '.webp'); }
