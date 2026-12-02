@@ -26,6 +26,9 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 | `check:matrix`, `check:i18n --strict` (2.724 chuỗi giao diện, 676 thông báo), `check:secrets`, `check:licenses`, `npm audit` | pass, 0 lỗ hổng |
 | Atlas dev: migration 0004 và `npm run db:v2` | pass: 3 phạm vi, 2 thay đổi (1 đã chốt), 2 vấn đề, 2 gói, 17 sự kiện |
 | Đọc mức dùng tài khoản Cloudinary thật (Admin API usage) | pass, 3,24% |
+| E2E với Cloudinary thật (ảnh, video, ghi âm) sau khi thêm chốt hạn mức | pass, 3/3 |
+| Bản build chạy với `.env` (Atlas + Cloudinary), đăng nhập chủ studio, khách, quản trị nền tảng; mở màn hình V2 trên điện thoại | pass, mọi trang 200, không tràn ngang |
+| `node scripts/perf.mjs` | landing LCP 1,37 s trên điện thoại giả lập (trước 2,5 s); server p95 ≤ 83 ms |
 | Google: callback với tài khoản thật | **not run** (chờ `GOOGLE_CLIENT_ID`/`SECRET`) |
 | SMTP với nhà cung cấp thật, AI và gỡ lời thật, web push thật | **not run** |
 | Sao lưu mã hoá từ Atlas dev → khôi phục vào sandbox local | pass, 29/29 (lượt đầu bắt được 2 gói “đang hoạt động” không có đơn đã xác nhận do script mẫu; đã sửa script và dữ liệu) |
