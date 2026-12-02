@@ -25,10 +25,14 @@ export async function claim(owner: string, now = new Date(), only: Record<string
     { $set: { status: 'running', lockedUntil: new Date(now.getTime() + LEASE), leaseOwner: owner, updatedAt: now }, $inc: { attempt: 1 } },
     { sort: { runAt: 1 }, returnDocument: 'after' });
 }
+/**
+ * Claims only the job types this release can run. A job written by a newer release (after a rollback) stays pending
+ * for the release that knows it, instead of being dead-lettered here.
+ */
 export async function runJobs(handlers: Record<string, JobHandler>, o: { max?: number; budgetMs?: number } = {}) {
-  const owner = randomToken(6), until = Date.now() + (o.budgetMs ?? 20_000), out = { ran: 0, ok: 0, retry: 0, dead: 0 };
+  const known = { type: { $in: Object.keys(handlers) } }, owner = randomToken(6), until = Date.now() + (o.budgetMs ?? 20_000), out = { ran: 0, ok: 0, retry: 0, dead: 0 };
   while (out.ran < (o.max ?? 50) && Date.now() < until) {
-    const job = await claim(owner);
+    const job = await claim(owner, new Date(), known);
     if (!job) break;
     out.ran++;
     const jobs = await col('jobs'), mine = { _id: job._id, leaseOwner: owner, status: 'running' as const };

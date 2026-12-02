@@ -7,19 +7,19 @@ Cập nhật: 02/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã k�
 | | verified | implemented_unverified | in_progress | blocked_external | not_started | tổng |
 |---|---|---|---|---|---|---|
 | P0 | 92 | 0 | 0 | 2 | 0 | 94 |
-| P1 | 203 | 2 | 0 | 1 | 0 | 206 |
-| P2 | 42 | 4 | 0 | 16 | 0 | 62 |
+| P1 | 204 | 1 | 0 | 1 | 0 | 206 |
+| P2 | 43 | 3 | 0 | 16 | 0 | 62 |
 | Trong đó V2 | 92 | 1 | 0 | 3 | 0 | 96 |
-| Tổng | 337 | 6 | 0 | 19 | 0 | 362 |
+| Tổng | 339 | 4 | 0 | 19 | 0 | 362 |
 
-Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_GAP_AUDIT.md](V2_GAP_AUDIT.md). Vai trò: [ROLES.md](ROLES.md). **Chưa thể gọi là hoàn thành toàn bộ**: 19 mục chờ tài khoản hoặc hạ tầng bên ngoài, 6 mục chưa đủ bằng chứng.
+Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_GAP_AUDIT.md](V2_GAP_AUDIT.md). Vai trò: [ROLES.md](ROLES.md). **Chưa thể gọi là hoàn thành toàn bộ**: 19 mục chờ tài khoản hoặc hạ tầng bên ngoài, 4 mục chưa đủ bằng chứng.
 
 ## Kết quả chạy gần nhất (02/12/2026, Windows 11, Node 22.13, MongoDB 8 local)
 
 | Lệnh | Kết quả |
 |---|---|
 | `npx tsc --noEmit`, `npx eslint .` | pass |
-| `npx vitest run` | pass, 196/196 trong 17 tệp (01/12 tối); thêm sau đó `v2-more` 9/9 chạy riêng |
+| `npx vitest run` | pass, 196/196 trong 17 tệp; sau đó thêm 2 bài (job runner, tệp PDF/ZIP) chạy riêng 11/11 |
 | `npm run build` | pass |
 | `E2E_OIDC=1 npx playwright test` | pass, 50/50 (lượt đầy đủ 47 đạt + 3 bài đăng nhập chạy lại sau khi sửa bộ chọn nút); thêm bài con mắt/Google 1/1; 3 bài Cloudinary chạy riêng |
 | `node scripts/crawl.mjs` sáng, tối (`DARK=1`), tiếng Anh (`EN=1`), gồm các màn hình V2 | 432 lượt mỗi bản ở 1440×900, 768×1024, 390×844: 0 lỗi, axe 0 |
@@ -28,7 +28,9 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 | Đọc mức dùng tài khoản Cloudinary thật (Admin API usage) | pass, 3,24% |
 | Google: callback với tài khoản thật | **not run** (chờ `GOOGLE_CLIENT_ID`/`SECRET`) |
 | SMTP với nhà cung cấp thật, AI và gỡ lời thật, web push thật | **not run** |
-| Sao lưu/khôi phục trên Atlas, Render, pipeline GitLab | **not run** |
+| Sao lưu mã hoá từ Atlas dev → khôi phục vào sandbox local | pass, 29/29 (lượt đầu bắt được 2 gói “đang hoạt động” không có đơn đã xác nhận do script mẫu; đã sửa script và dữ liệu) |
+| Quay về bản trước V2 trên database V2 (OPS-10) | pass, 44/44 E2E của bản cũ |
+| Render, pipeline GitLab | **not run** |
 | Safari iOS, Android thật, trình đọc màn hình | **not run** |
 
 ## Bổ sung ngày 01–02/12/2026 (V2)

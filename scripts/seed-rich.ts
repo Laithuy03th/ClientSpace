@@ -65,7 +65,7 @@ await (await col('emailSuppressions')).bulkWrite(all.map((u) => ({ updateOne: { 
 // ── The studio ──────────────────────────────────────────────────────────────
 at(-120);
 const ws = await WS.createWorkspace(moc, { name: 'Mộc Xanh Studio', slug: 'moc-xanh', industry: 'design', timezone: 'Asia/Ho_Chi_Minh', currency: 'VND' });
-await D.givePlan(ws._id, 'agency', 300, 'active');
+await D.givePlan(ws._id, 'agency', 300); // trialing: an active plan needs a confirmed order, and seeds never invent payments
 const fresh = () => ({ _id: 'seed', pid: 'seed', authAt: new Date(), createdAt: new Date() }) as any;
 const M = async (u: typeof moc, w = ws) => (await buildMemberCtx(u, (await (await col('workspaces')).findOne({ _id: w._id }))!, fresh()))!;
 const C = async (u: typeof moc, w = ws) => (await buildClientCtx(u, (await (await col('workspaces')).findOne({ _id: w._id }))!, fresh()))!;
@@ -248,7 +248,7 @@ step(rows.length + ' time entries, retainers, credits');
 
 // ── The second studio: same platform, separate tenant, one shared person ────
 at(-60);
-const wsB = await WS.createWorkspace(truc, { name: 'Khung Trúc Film', slug: 'khung-truc', industry: 'video', timezone: 'Asia/Ho_Chi_Minh', currency: 'VND' }); await D.givePlan(wsB._id, 'studio', 200, 'active');
+const wsB = await WS.createWorkspace(truc, { name: 'Khung Trúc Film', slug: 'khung-truc', industry: 'video', timezone: 'Asia/Ho_Chi_Minh', currency: 'VND' }); await D.givePlan(wsB._id, 'studio', 200);
 await (await col('memberships')).insertOne({ _id: new ObjectId(), workspaceId: wsB._id, userId: vy._id, role: 'manager', status: 'active', grants: [], permVersion: 1, ...stamp() } as any);
 const BC = await M(truc, wsB), oV = await CL.createOrg(BC, D.orgDoc('Vườn Ươm Nhỏ')), pB = await PJ.createProject(BC, { name: 'Phim vườn ươm', orgId: String(oV), dueAt: iso(20) } as any); await PJ.setProjectStatus(await M(truc, wsB), { id: String(pB._id), status: 'active' });
 const conB = await D.join(await M(truc, wsB), oV, dao, [pB._id], full, { billing: true }); const dB = await D.seedDeliverable(await M(truc, wsB), pB._id, 'Đoạn mở đầu', 'video'); at(-6); await D.seedVersion(await M(truc, wsB), pB._id, dB, 'songmay-film-v1.mp4', 'Bản nháp.'); await RV.requestReview(await M(truc, wsB), { deliverableId: String(dB), versionNumber: 1, reviewers: [String(conB._id)], policy: 'any', namedId: null, dueAt: iso(4), message: '' } as any);

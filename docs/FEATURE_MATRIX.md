@@ -9,11 +9,11 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 | Ưu tiên | verified | implemented_unverified | in_progress | blocked_external | not_started | deferred_by_owner | tổng |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 92 | 0 | 0 | 2 | 0 | 0 | 94 |
-| P1 | 203 | 2 | 0 | 1 | 0 | 0 | 206 |
-| P2 | 42 | 4 | 0 | 16 | 0 | 0 | 62 |
+| P1 | 204 | 1 | 0 | 1 | 0 | 0 | 206 |
+| P2 | 43 | 3 | 0 | 16 | 0 | 0 | 62 |
 | V2 | 92 | 1 | 0 | 3 | 0 | 0 | 96 |
 | ★ | 56 | 0 | 0 | 3 | 0 | 0 | 59 |
-| Tổng | 337 | 6 | 0 | 19 | 0 | 0 | 362 |
+| Tổng | 339 | 4 | 0 | 19 | 0 | 0 | 362 |
 
 ## Ký hiệu bằng chứng
 
@@ -56,7 +56,6 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 
 | ID | Ưu tiên | Trạng thái | Lý do |
 | --- | --- | --- | --- |
-| MED-16 | P2 | implemented_unverified | Mặc định tắt; chưa có quét virus và không quảng cáo là có |
 | COM-10 | P2 | implemented_unverified | Cần VAPID và trình duyệt thật để thử đẩy qua FCM/Mozilla/Apple |
 | QUO-09 | P2 | blocked_external | Cần nhà cung cấp chữ ký số có hợp đồng; không giả lập |
 | INV-11 | P2 | blocked_external | Khung webhook đã có; chưa có merchant account |
@@ -75,7 +74,6 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | SEC-16 | P2 | blocked_external | Cần IdP doanh nghiệp để kiểm chứng; không dựng màn hình giả |
 | OPS-03 | P0 | blocked_external | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
-| OPS-10 | P1 | implemented_unverified | Quy trình viết xong; chưa có lần phát hành thật để thử rollback |
 | OPS-11 | P1 | blocked_external | Chỉ chạy được sau khi deploy |
 | DGR-07 | P2 | blocked_external | Phạm vi nguồn, trích dẫn và từ chối đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Sổ quyết định đọc và tìm tay được |
 | CNS-03 | P2 | blocked_external | Đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Gom và đánh dấu mâu thuẫn bằng tay chạy đủ |
@@ -205,7 +203,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | MED-13 | P1 | Orphan reconciliation | verified | job | src/modules/media/service.ts | uploadIntents | PF:concurrent reservations; P1:MED-13 | — |
 | MED-14 | P1 | Báo cáo storage/bandwidth | verified | /w/*/settings/usage | src/modules/media/service.ts | usageCounters | P1:MED-06 | Băng thông provider không được suy diễn, chỉ hiện byte nội bộ |
 | MED-15 | P1 | Ảnh đại diện/logo public có chủ đích | verified | /w/*/settings/branding | src/modules/media/service.ts | mediaAssets.isPublic | P1:MED-15 | — |
-| MED-16 | P2 | Raw attachment PDF/ZIP khi bật | implemented_unverified | uploader (raw) | src/modules/media/provider.ts | mediaAssets | PF:rejects forged | Mặc định tắt; chưa có quét virus và không quảng cáo là có |
+| MED-16 | P2 | Raw attachment PDF/ZIP khi bật | verified | uploader (raw) | src/modules/media/provider.ts | mediaAssets | MO:only PDF/ZIP by their bytes; PF:rejects forged; EP:PDF: upload | Mặc định tắt (MEDIA_RAW_ENABLED); nhận diện bằng nội dung tệp, không quét virus và không quảng cáo là có |
 
 ## VER — Phiên bản và kiểm soát thay đổi
 
@@ -435,7 +433,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | SEC-06 | P0 | Private data caching policy | verified | — | src/proxy.ts, src/lib/api.ts | — | ES:SEO: sitemap; TN:T21 | — |
 | SEC-07 | P0 | Idempotency và concurrency | verified | — | src/lib/guard.ts, src/lib/db.ts | idempotencyRecords | PF:T09b; MN:concurrent allocations; MN:confirm grants | — |
 | SEC-08 | P0 | Safe error handling | verified | — | src/lib/errors.ts | — | TN:T01; ES:SEO: sitemap | — |
-| SEC-09 | P1 | Backup và restore drill | verified | CLI | src/modules/ops/backup.ts | mọi collection | RS:T26 | Đã diễn tập trên MongoDB local; Atlas chưa |
+| SEC-09 | P1 | Backup và restore drill | verified | CLI | src/modules/ops/backup.ts | mọi collection | RS:T26 | Diễn tập 02/12/2026: sao lưu mã hoá từ Atlas dev, khôi phục vào sandbox local, 29/29 kiểm tra; Atlas chỉ bị đọc |
 | SEC-10 | P1 | Retention, soft delete và purge | implemented_unverified | job | src/modules/ops/handlers.ts | mediaAssets, workspaces | DB:removes files after the period; P1:TEN-11 | Cơ chế đã có và có test, mặc định tắt (RETENTION_CLOSED_MEDIA_DAYS=0); chủ dự án cần duyệt thời hạn trước khi bật |
 | SEC-11 | P1 | Export và xoá dữ liệu theo scope | verified | /account/data, /w/*/clients/* | src/modules/auth/service.ts, src/modules/clients/service.ts | — | OP:SEC-11; EX:personal data download | — |
 | SEC-12 | P1 | Dependencies và asset licenses | verified | CLI | scripts/check-licenses.mjs | — | LI | npm audit: 0 lỗ hổng (01/12/2026) |
@@ -457,7 +455,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | OPS-07 | P0 | Trạng thái UI hoàn chỉnh | verified | toàn hệ thống | src/components/ui | — | CR; ER:T07 | — |
 | OPS-08 | P1 | Structured logs và request correlation | verified | — | src/lib/log.ts | — | MN:T30 | — |
 | OPS-09 | P1 | Performance budget và đo thật | verified | docs/UI_CHECKLIST.md | scripts/perf.mjs | — | PE | Đo local, điều kiện ghi kèm; chưa đo trên host thật |
-| OPS-10 | P1 | Release, rollback và migration compatibility | implemented_unverified | docs/OPERATIONS.md | src/lib/migrations.ts | — | — | Quy trình viết xong; chưa có lần phát hành thật để thử rollback |
+| OPS-10 | P1 | Release, rollback và migration compatibility | verified | docs/OPERATIONS.md | src/modules/ops/jobs.ts | jobs, migrations | MO:a runner leaves job types | Diễn tập 02/12/2026: bản trước V2 (ee12352) chạy trên database đã có migration 0004 và dữ liệu V2, 44/44 E2E của chính bản đó đạt; job của bản mới được để lại chờ |
 | OPS-11 | P1 | Integration smoke tests sau deploy | blocked_external | — | — | — | — | Chỉ chạy được sau khi deploy |
 | OPS-12 | P1 | Runbook cho quota/provider outage | verified | docs/OPERATIONS.md | src/modules/ops/handlers.ts | — | PF:T27; AU:reports what the server | — |
 | OPS-13 | P1 | Cost và upgrade thresholds | verified | docs/COST_AND_LIMITS.md | src/modules/billing/entitlements.ts | usageCounters | PF:concurrent reservations | — |

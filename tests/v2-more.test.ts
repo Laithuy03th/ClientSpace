@@ -90,3 +90,20 @@ describe('CAM-07, UXP-07, GOV-07', () => {
     const e = (await (await col('domainEvents')).findOne({ workspaceId: w.ws._id }))!, z = await world('Cz'); expect((await J.trace(w.own, { operationId: e.correlationId })).events.length).toBeGreaterThan(0); expect((await J.trace(z.own, { operationId: e.correlationId })).events).toHaveLength(0); expect(JSON.stringify(await J.trace(w.own, { operationId: e.correlationId }))).not.toContain('Poster'); // names and contents are not in a trace
   });
 });
+describe('OPS-10 rollback', () => {
+  it('a runner leaves job types it does not know for the release that does', async () => {
+    const { enqueue, runJobs } = await import('@/modules/ops/jobs'), k = 'later:' + key(); await enqueue('from.a.newer.release', { x: 1 }, { dedupeKey: k });
+    let ran = 0; await runJobs({ known: async () => { ran++; } }, { max: 200, budgetMs: 5000 }); const j = (await (await col('jobs')).findOne({ dedupeKey: k }))!; expect([j.status, j.attempt, ran]).toEqual(['pending', 0, 0]);
+    await runJobs({ 'from.a.newer.release': async () => { ran++; } }, { max: 200, budgetMs: 5000 }); expect([(await (await col('jobs')).findOne({ dedupeKey: k }))!.status, ran]).toEqual(['succeeded', 1]);
+  });
+});
+describe('MED-16 raw attachments', () => {
+  it('only PDF/ZIP by their bytes, within the raw limit, never when switched off; a renamed program is refused and leaves quota alone', async () => {
+    const { upload, mkProject: mk } = await import('./helpers'), { saveDeliverable } = await import('@/modules/projects/service'), { env } = await import('@/lib/env'), w = await world('Rw'), p = await mk(w.own), did = await saveDeliverable(p.o, { id: null, projectId: String(p.project._id), title: 'Tài liệu', kind: 'raw', milestoneId: null, dueAt: null, gate: false, ownerId: null } as any);
+    const it = (name: string, mime: string, bytes: number) => ({ purpose: 'deliverable' as const, name, bytes, mime, projectId: null, deliverableId: did, orgId: null, folder: '' }), used = async () => ((await (await col('usageCounters')).findOne({ workspaceId: w.ws._id, key: 'storage' })) as any)?.used ?? 0;
+    const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(60)]); expect((await upload(p.o, it('a.zip', 'application/zip', zip.length), zip)).res!.kind).toBe('raw');
+    const before = await used(), exe = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200)]); expect(await code(upload(p.o, it('hoa-don.pdf', 'application/pdf', exe.length), exe))).not.toBe('OK'); expect(await used()).toBe(before);
+    expect(await code(upload(p.o, it('lon.pdf', 'application/pdf', env().MEDIA_MAX_RAW_BYTES + 1), Buffer.from('%PDF-')))).toBe('VALIDATION_ERROR');
+    (env() as any).MEDIA_RAW_ENABLED = false; try { expect(await code(upload(p.o, it('b.pdf', 'application/pdf', 20), Buffer.from('%PDF-1.4\n%%EOF')))).toBe('FEATURE_UNAVAILABLE'); } finally { (env() as any).MEDIA_RAW_ENABLED = true; }
+  });
+});

@@ -51,8 +51,8 @@ Xem lịch sử ở Cài đặt → Tích hợp. Replay bằng cách chạy lạ
 
 1. Sao lưu. 2. `npm run db:migrate -- --dry-run`. 3. Deploy. 4. Smoke test.
 
-Migration chỉ thêm thì code cũ vẫn chạy được, nên quay lại bằng cách deploy commit trước. Migration phá huỷ cần `--allow-destructive` và một bản sao lưu đã khôi phục thử. Đổi host: mang theo `backups/`, biến môi trường và cùng tài khoản Cloudinary; không có URL nào chứa tên host cũ trong dữ liệu.
+Migration chỉ thêm thì code cũ vẫn chạy được, nên quay lại bằng cách deploy commit trước. Đã diễn tập ngày 02/12/2026: bản trước V2 chạy trên database đã nâng cấp V2, 44/44 E2E của bản đó đạt. Job do bản mới tạo mà bản cũ không biết sẽ nằm chờ (runner chỉ nhận loại job nó xử lý được), rồi chạy khi lên lại bản mới. Sau khi quay lên lại, mở Cài đặt → Nhật ký → “Đối chiếu nhật ký sự kiện” để kiểm bản đọc. Migration phá huỷ cần `--allow-destructive` và một bản sao lưu đã khôi phục thử. Đổi host: mang theo `backups/`, biến môi trường và cùng tài khoản Cloudinary; không có URL nào chứa tên host cũ trong dữ liệu.
 
 ## Định kỳ
 
-Hằng ngày: `/admin` (đơn chờ, job hỏng). Hằng tuần: sao lưu, dung lượng, `npm audit`. Hằng tháng: diễn tập khôi phục.
+Hằng ngày: `/admin` (đơn chờ, job hỏng). Hằng tuần: sao lưu, dung lượng, `npm audit`. Hằng tháng: diễn tập khôi phục: `BACKUP_PASSPHRASE=… npm run backup -- --out backups/<tên>` (đọc database trong `.env`), rồi khôi phục vào sandbox local `MONGODB_URI=<local> MONGODB_DB_NAME=<tên db nguồn> npm run restore -- --from backups/<tên> --to clientspace_restore_x --drop`. Xoá bản sao lưu và sandbox sau khi xong.
