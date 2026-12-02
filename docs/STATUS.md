@@ -31,7 +31,8 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 | E2E với Cloudinary thật (ảnh, video, ghi âm) sau khi thêm chốt hạn mức | pass, 3/3 |
 | Bản build chạy với `.env` (Atlas + Cloudinary), đăng nhập chủ studio, khách, quản trị nền tảng; mở màn hình V2 trên điện thoại | pass, mọi trang 200, không tràn ngang |
 | `node scripts/perf.mjs` | landing LCP 1,37 s trên điện thoại giả lập (trước 2,5 s); server p95 ≤ 83 ms |
-| Google: callback với tài khoản thật | **not run** (chờ `GOOGLE_CLIENT_ID`/`SECRET`) |
+| Google: client ID và redirect URI `{APP_URL}/api/auth/google/callback` | pass (02/12: Google chuyển tới trang chọn tài khoản, không còn `redirect_uri_mismatch`) |
+| Google: đăng nhập trọn vẹn với tài khoản thật | **not run** (cần chủ dự án bấm chọn tài khoản trên trình duyệt) |
 | SMTP với nhà cung cấp thật, AI và gỡ lời thật, web push thật | **not run** |
 | Sao lưu mã hoá từ Atlas dev → khôi phục vào sandbox local | pass, 29/29 (lượt đầu bắt được 2 gói “đang hoạt động” không có đơn đã xác nhận do script mẫu; đã sửa script và dữ liệu) |
 | Quay về bản trước V2 trên database V2 (OPS-10) | pass, 44/44 E2E của bản cũ |
