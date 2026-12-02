@@ -25,6 +25,12 @@
 | 21 | Gỡ lời theo chuẩn OpenAI audio transcriptions | Chủ dự án chọn dịch vụ hoặc tự chạy, không khoá vào một hãng | — |
 | 22 | Từ điển tiếng Anh nằm ở server, chỉ gửi cho người đọc tiếng Anh | Người dùng tiếng Việt không tải thêm | — |
 | 23 | Bài viết và điều khoản chỉ tiếng Việt, ghi rõ trên trang | Dịch văn bản pháp lý cần người có chuyên môn | Khi chủ dự án có bản dịch |
+| 24 | Màu chủ đạo xanh lá thay cho indigo/teal gợi ý ở V2 | Chủ dự án yêu cầu trực tiếp; kiểm tương phản bằng axe ở cả hai chế độ | Khi chủ dự án đổi ý |
+| 25 | Hiệu ứng nhiều nhưng tắt được: nút “Tắt hiệu ứng” và prefers-reduced-motion | Chủ dự án muốn nhiều hiệu ứng; V2 26.3 yêu cầu có ngân sách và đường lui | — |
+| 26 | Lớp quyết định V2 là collection mới cạnh dữ liệu cũ, không viết lại luồng duyệt | Giữ phần đang chạy; migration 0004 chỉ thêm | — |
+| 27 | Nhật ký sự kiện ghi cùng giao dịch, bản đọc dựng lại được, không event sourcing toàn bộ | GOV-01/04 vừa đủ, không thêm hạ tầng | Khi cần đồng bộ ra ngoài |
+| 28 | Hạn mức media tính trên cả tài khoản Cloudinary, đọc mỗi giờ | Tài khoản có thể dùng chung với sản phẩm khác (V232) | — |
+| 29 | Nút Google hiện nhưng khoá ở dev khi chưa có khoá, ẩn ở production | Chủ dự án muốn thấy nút; không để nút chết ở môi trường thật | — |
 
 ## Hướng thiết kế
 

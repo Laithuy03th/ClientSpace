@@ -13,9 +13,11 @@ const put = (file: string, name: string, body: string) => {
 const y = (x: boolean) => (x ? 'có' : '—');
 put('docs/PERMISSIONS.md', 'roles', ['| Quyền | Nghĩa | Owner | Admin | Manager | Member | Cấp riêng được |', '|---|---|---|---|---|---|---|', ...(Object.entries(PERMS) as [Perm, string][]).map(([k, v]) => `| \`${k}\` | ${v} | ${y(ROLE_PERMS.owner.includes(k))} | ${y(ROLE_PERMS.admin.includes(k))} | ${y(ROLE_PERMS.manager.includes(k))} | ${y(ROLE_PERMS.member.includes(k))} | ${OWNER_ONLY.includes(k) ? 'không, chỉ owner' : y(GRANTABLE.includes(k))} |`)].join('\n'));
 
-const src = readFileSync('src/lib/schema.ts', 'utf8');
-const types: Record<string, string> = Object.fromEntries([...(/export interface Schema \{([\s\S]*?)\n\}/.exec(src)![1]).matchAll(/(\w+): (\w+);/g)].map((m) => [m[1], m[2]]));
-const fields = (t: string) => { const m = new RegExp('export interface ' + t + '(?: extends [\\w, ]+)? \\{([\\s\\S]*?)\\n?\\}\\n').exec(src); return m ? [...new Set([...m[1].replace(/\{[^{}]*\}/g, '').matchAll(/(?:^|[;{]\s*|\n\s*)(\w+)\??:/g)].map((x) => x[1]))] : []; };
+// The V2 collections live in schema.v2.ts; both files are read as one.
+const src = readFileSync('src/lib/schema.ts', 'utf8') + '\n' + readFileSync('src/lib/schema.v2.ts', 'utf8');
+const block = (name: string) => /\{([\s\S]*?)\n\}/.exec(src.slice(src.indexOf('export interface ' + name + ' ')))![1];
+const types: Record<string, string> = Object.fromEntries([...(block('Schema') + '\n' + block('SchemaV2')).matchAll(/(\w+): (\w+);/g)].map((m) => [m[1], m[2]]));
+const fields = (t: string) => { const m = new RegExp('export interface ' + t + '(?: extends [\\w, ]+)? \\{([\\s\\S]*?)\\n?\\}\\n').exec(src); const one = m ? null : src.split('\n').find((l) => l.startsWith('export interface ' + t + ' ') && l.trimEnd().endsWith('}')), body = m ? m[1] : one ? one.slice(one.indexOf('{') + 1, one.lastIndexOf('}')) : null; return body != null ? [...new Set([...body.replace(/\{[^{}]*\}/g, '').matchAll(/(?:^|[;{]\s*|\n\s*)(\w+)\??:/g)].map((x) => x[1]))] : []; };
 const keyText = (k: any) => Object.entries(k).map(([a, b]) => a + (b === -1 ? ' ↓' : '')).join(', ');
 put('docs/DATA_MODEL.md', 'collections', Object.keys(types).map((c) => {
   const ix = (INDEXES as any)[c] ?? [], t = fields(types[c]);

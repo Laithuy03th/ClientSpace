@@ -9,10 +9,11 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 | Ưu tiên | verified | implemented_unverified | in_progress | blocked_external | not_started | deferred_by_owner | tổng |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | P0 | 92 | 0 | 0 | 2 | 0 | 0 | 94 |
-| P1 | 133 | 3 | 0 | 1 | 0 | 0 | 137 |
-| P2 | 19 | 3 | 0 | 13 | 0 | 0 | 35 |
+| P1 | 203 | 2 | 0 | 1 | 0 | 0 | 206 |
+| P2 | 42 | 4 | 0 | 16 | 0 | 0 | 62 |
+| V2 | 92 | 1 | 0 | 3 | 0 | 0 | 96 |
 | ★ | 56 | 0 | 0 | 3 | 0 | 0 | 59 |
-| Tổng | 244 | 6 | 0 | 16 | 0 | 0 | 266 |
+| Tổng | 337 | 6 | 0 | 19 | 0 | 0 | 362 |
 
 ## Ký hiệu bằng chứng
 
@@ -36,6 +37,12 @@ Tệp này được sinh từ `docs/matrix/status.mjs` bằng `npm run check:mat
 - `EP` = tests/e2e/premium.spec.ts
 - `EG` = tests/e2e/growth.spec.ts
 - `EC` = tests/e2e/cloudinary.spec.ts
+- `SC` = tests/v2-scope.test.ts
+- `DC` = tests/v2-decisions.test.ts
+- `CM` = tests/v2-campaign.test.ts
+- `AS` = tests/v2-assist.test.ts
+- `MO` = tests/v2-more.test.ts
+- `ED` = tests/e2e/decisions.spec.ts
 - `CR` = scripts/crawl.mjs
 - `SP` = scripts/spike-cloudinary.ts
 - `PE` = scripts/perf.mjs
@@ -64,13 +71,16 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | AIX-04 | P2 | blocked_external | Như AIX-01 |
 | AIX-05 | P2 | blocked_external | Như AIX-01 |
 | AIX-06 | P2 | blocked_external | Adapter kiểu OpenAI /audio/transcriptions, đã kiểm hợp đồng với máy chủ giả; cần chủ dự án chọn nhà cung cấp hoặc tự chạy whisper.cpp |
-| ADM-10 | P1 | implemented_unverified | Hiện đủ/thiếu cấu hình; số quota provider thật cần tài khoản |
 | SEC-10 | P1 | implemented_unverified | Cơ chế đã có và có test, mặc định tắt (RETENTION_CLOSED_MEDIA_DAYS=0); chủ dự án cần duyệt thời hạn trước khi bật |
 | SEC-16 | P2 | blocked_external | Cần IdP doanh nghiệp để kiểm chứng; không dựng màn hình giả |
 | OPS-03 | P0 | blocked_external | Các lệnh trong pipeline đã chạy local; pipeline trên GitLab chưa chạy vì chưa push |
 | OPS-04 | P0 | blocked_external | Chủ dự án yêu cầu chưa deploy. Build với heap 460 MB qua khi bỏ kiểm kiểu; RAM build đo được 2,8 GB, host free có thể không đủ, xem DEPLOY_FREE |
 | OPS-10 | P1 | implemented_unverified | Quy trình viết xong; chưa có lần phát hành thật để thử rollback |
 | OPS-11 | P1 | blocked_external | Chỉ chạy được sau khi deploy |
+| DGR-07 | P2 | blocked_external | Phạm vi nguồn, trích dẫn và từ chối đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Sổ quyết định đọc và tìm tay được |
+| CNS-03 | P2 | blocked_external | Đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Gom và đánh dấu mâu thuẫn bằng tay chạy đủ |
+| MEM-08 | P2 | blocked_external | Mặc định tắt, phạm vi đã kiểm với máy chủ giả; gọi Anthropic thật cần API key |
+| EXP-05 | P2 | implemented_unverified | Catalog có phiên bản và không đổi thoả thuận cũ; điều khoản pilot và giá do chủ dự án quyết, chưa có khách pilot |
 
 ## WEB — Website giới thiệu, chuyển đổi và tăng trưởng
 
@@ -409,7 +419,7 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | ADM-07 | P1 | Feature flags và cấu hình rollout | verified | /admin/system | src/modules/admin/service.ts | featureFlags | P1:ADM-05 | — |
 | ADM-08 | P1 | Abuse report và xử lý nội dung | verified | /admin/support | src/modules/admin/service.ts | abuseReports | P1:ADM-05 | — |
 | ADM-09 | P1 | Payment reconciliation console | verified | /admin/billing | src/modules/billing/service.ts | saasPayments | MN:wrong amount; MN:refund cannot | — |
-| ADM-10 | P1 | Provider capability và quota console | implemented_unverified | /admin/providers | src/modules/admin/service.ts | — | CR | Hiện đủ/thiếu cấu hình; số quota provider thật cần tài khoản |
+| ADM-10 | P1 | Provider capability và quota console | verified | /admin/providers | src/modules/admin/service.ts, src/modules/media/account.ts | systemState | AS:V232; CR | Đọc mức dùng thật của tài khoản Cloudinary mỗi giờ trong job (01/12/2026: 3,24%); trang quản trị chỉ đọc số đã lưu |
 | ADM-11 | P1 | Email suppression và delivery failures | verified | /admin/providers | src/modules/notifications/email.ts | emailSuppressions | P1:ADM-05; AU:reports what the server | — |
 | ADM-12 | P2 | Thông báo hệ thống và maintenance mode | verified | /admin/system | src/modules/admin/service.ts | announcements, systemState | P1:ADM-05 | — |
 
@@ -452,3 +462,159 @@ Cách chạy và kết quả gần nhất: xem [STATUS.md](STATUS.md).
 | OPS-12 | P1 | Runbook cho quota/provider outage | verified | docs/OPERATIONS.md | src/modules/ops/handlers.ts | — | PF:T27; AU:reports what the server | — |
 | OPS-13 | P1 | Cost và upgrade thresholds | verified | docs/COST_AND_LIMITS.md | src/modules/billing/entitlements.ts | usageCounters | PF:concurrent reservations | — |
 | OPS-14 | P2 | Data portability và migration host | verified | CLI | src/modules/ops/backup.ts | — | RS:T26 | — |
+
+## DGR — Sổ yêu cầu và quyết định có liên kết
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DGR-01 | P1 Core W1 | Yêu cầu có định danh và tiêu chí kiểm tra (mở rộng REQ) | verified | /w/*/projects/*/scope | src/modules/decisions/scope.ts | requirements, requirementRevisions | SC:vague text is flagged | — |
+| DGR-02 | P1 Core W1 | Scope baseline được hai bên xác nhận (mở rộng REQ, APR-09) | verified | /w/*/projects/*/scope, /p/*/projects/*/scope | src/modules/decisions/scope.ts | scopeBaselines | SC:vague text is flagged; SC:the studio cannot accept; ED:W1 on a phone | — |
+| DGR-03 | P1 Core W1 | Liên kết yêu cầu–quyết định–phiên bản–bàn giao (mở rộng PRJ, AUD) | verified | /w/*/projects/*/decisions, /p/*/projects/*/decisions | src/modules/decisions/graph.ts | dependencyEdges | SC:V201 no edge; SC:DGR-08/V236 | — |
+| DGR-04 | P1 Core W1 | Decision record và lý do lựa chọn (mở rộng APR) | verified | /w/*/projects/*/decisions | src/modules/decisions/records.ts | decisionRecords | SC:a decision is superseded | — |
+| DGR-05 | P1 Core W4 | Ảnh hưởng của quyết định mới đến phần việc sau (mở rộng PRJ) | verified | /w/*/projects/*/decisions | src/modules/decisions/graph.ts | dependencyEdges | SC:V202 blocks | — |
+| DGR-06 | P1 Core W4 | Snapshot nguồn và mức độ xác nhận (mở rộng COM, REQ) | verified | /w/*/projects/*/decisions | src/modules/decisions/records.ts | decisionRecords.sources | SC:V229 imported; SC:a decision is superseded; DC:comments stay whole | — |
+| DGR-07 | P2 Assist W5 | Trợ lý trả lời vì sao một lựa chọn được chốt (mở rộng AIX-05) | blocked_external | /w/*/projects/*/decisions, /p/*/projects/*/decisions | src/modules/ai/decisions.ts | aiUsage | AS:cites only records; AS:V203 | Phạm vi nguồn, trích dẫn và từ chối đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Sổ quyết định đọc và tìm tay được |
+| DGR-08 | P1 Core W2 | Đồ thị và timeline theo quyền (mở rộng SEC) | verified | /w/*/projects/*/decisions, /p/*/projects/*/decisions | src/modules/decisions/graph.ts | dependencyEdges | SC:DGR-08/V236 | — |
+
+## SCP — Phạm vi công việc và phương án thương lượng
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SCP-01 | P1 Core W1 | So yêu cầu thay đổi với baseline (mở rộng APR-09) | verified | /w/*/projects/*/offers/* | src/modules/decisions/scope.ts | scopeBaselines, changeOffers | SC:structured delta | — |
+| SCP-02 | P1 Core W1 | Bảng tác động có căn cứ (mở rộng QUO) | verified | /w/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers | SC:structured delta; SC:V217 | — |
+| SCP-03 | P1 Core W1 | Ba phương án giá–thời hạn–đầu ra (mở rộng QUO) | verified | /w/*/projects/*/offers/*, /p/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers.options | SC:structured delta; ED:W1 on a phone | — |
+| SCP-04 | P1 Core W1 | Khách chốt một phương án hợp lệ (mở rộng APR, QUO) | verified | /p/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers.acceptance | SC:V204; SC:V206/V207; ED:W1 on a phone | — |
+| SCP-05 | P1 Core W1 | Change request sinh từ phương án đã chốt (mở rộng APR-09, QUO, INV) | verified | /p/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeRequests, tasks, studioInvoices | SC:acceptance makes one baseline; SC:V205 | — |
+| SCP-06 | P1 Core W3 | Thiện chí miễn phí có ngân sách (mở rộng QUO, TIM) | verified | /w/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers.options | SC:V217 the client shape | — |
+| SCP-07 | P2 Assist W5 | Tìm thay đổi tương tự để tham khảo (mở rộng REP) | verified | /w/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers | SC:similar past offers | So bằng loại thay đổi đã chốt, không dùng AI |
+| SCP-08 | P1 Core W1 | Thay baseline sau xác nhận và revalidation (mở rộng QUO, VER) | verified | /p/*/projects/*/offers/* | src/modules/decisions/offers.ts | changeOffers, scopeBaselines | SC:V206/V207 | — |
+
+## CNS — Phòng chốt quyết định và xử lý phản hồi mâu thuẫn
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CNS-01 | P1 Core W2 | Tách góp ý, câu hỏi và quyết định (mở rộng IMG, COM) | verified | phòng duyệt | src/modules/decisions/consensus.ts | threads.intent | DC:comments stay whole | — |
+| CNS-02 | P1 Core W2 | Nhóm phản hồi cùng vấn đề (mở rộng IMG, VID) | verified | /w/*/projects/*/decisions | src/modules/decisions/consensus.ts | feedbackIssues | DC:comments stay whole | — |
+| CNS-03 | P2 Assist W5 | Đề xuất cặp phản hồi có thể mâu thuẫn (mở rộng AIX) | blocked_external | /w/*/projects/*/decisions | src/modules/ai/decisions.ts | aiDrafts | AS:pairs on another version | Đã kiểm với máy chủ giả; gọi Anthropic thật cần API key. Gom và đánh dấu mâu thuẫn bằng tay chạy đủ |
+| CNS-04 | P1 Core W2 | Người có quyền chốt và deadline phản hồi (mở rộng TEN, APR) | verified | /w/*/projects/*/decisions, /p/*/decisions | src/modules/decisions/authority.ts | decisionGrants | SC:the studio cannot accept; DC:a topic owner | — |
+| CNS-05 | P1 Core W2 | Decision packet và lựa chọn rõ ràng (mở rộng APR) | verified | /p/*/projects/*/issues/* | src/modules/decisions/consensus.ts | feedbackIssues | DC:ballots advise; ED:W2: the named person | — |
+| CNS-06 | P1 Core W2 | Giải quyết bất đồng có lưu lý do (mở rộng APR, COM) | verified | /p/*/projects/*/issues/* | src/modules/decisions/consensus.ts | decisionRecords | DC:ballots advise; ED:W2: the named person | — |
+| CNS-07 | P1 Core W2 | Cam kết nhóm feedback đã sẵn sàng sản xuất (mở rộng APR, PRJ) | verified | /w/*/projects/*/verify/* | src/modules/decisions/consensus.ts | feedbackCommits | DC:ballots advise | — |
+| CNS-08 | P2 Core W5 | Review session có checklist và biên bản (mở rộng COM) | verified | /w/*/projects/*/decisions | src/modules/decisions/consensus.ts | reviewSessions | DC:a topic owner | — |
+
+## DIF — Bằng chứng sửa đổi và kiểm tra hồi quy
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DIF-01 | P1 Core W2 | Response matrix cho mỗi phiên bản (mở rộng VER) | verified | /w/*/projects/*/verify/*, /p/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems | DC:V210/V213; ED:the maker claims | — |
+| DIF-02 | P1 Core W2 | Vùng ảnh hoặc đoạn video cần kiểm tra (mở rộng IMG, VID) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.regions, keepOut | DC:V210/V213; ED:the maker claims | — |
+| DIF-03 | P2 Assist W5 | So khác biệt ảnh có giới hạn tài nguyên (mở rộng VER) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.suggested | DC:V211 | Chạy trong trình duyệt ở bề ngang 480 px; chỉ là gợi ý |
+| DIF-04 | P2 Assist W5 | OCR/checklist có nguồn (mở rộng AIX) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.suggested | DC:V211 | Nhập chữ bằng tay; chưa gắn nhà cung cấp OCR (tuỳ chọn trong đặc tả) |
+| DIF-05 | P1 Core W4 | Phát hiện sửa ngoài vùng đã thống nhất (mở rộng VER) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.suggested | DC:V211 | — |
+| DIF-06 | P1 Core W2 | Regression checklist bảo vệ yêu cầu đã duyệt (mở rộng VER, APR) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems | DC:an agreed requirement | — |
+| DIF-07 | P2 Assist W5 | Video spot-check theo mốc được chọn (mở rộng VID) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.coverage | MO:a sampled check must say | Người xem tự chọn mốc, không lấy khung hình tự động |
+| DIF-08 | P1 Core W2 | Kết quả kiểm tra ba trạng thái (mở rộng VER) | verified | /w/*/projects/*/verify/* | src/modules/decisions/evidence.ts | evidenceItems.result | DC:V211; ED:the maker claims | — |
+
+## SIM — Mô phỏng thời gian và hiệu quả trước khi nhận thay đổi
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SIM-01 | P1 Core W3 | Kịch bản trên snapshot không sửa dự án thật (mở rộng TIM, PRJ) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | scenarioSnapshots | DC:range arithmetic; DC:a run writes only | — |
+| SIM-02 | P1 Core W3 | Tính effort/cost/margin theo khoảng (mở rộng TIM) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | scenarioSnapshots | DC:range arithmetic; DC:V218; DC:V219 | — |
+| SIM-03 | P1 Core W3 | So sánh nhiều phương án (mở rộng QUO) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | scenarioSnapshots | DC:range arithmetic | — |
+| SIM-04 | P1 Core W3 | Hai góc nhìn khách và studio (mở rộng SEC) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | scenarioSnapshots.permissionClass | DC:a run writes only; SC:V217; ED:W1 on a phone | — |
+| SIM-05 | P1 Core W3 | Apply scenario cần kiểm tra lại (mở rộng QUO) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | scenarioSnapshots, changeOffers | DC:a run writes only; SC:V206/V207 | — |
+| SIM-06 | P2 Assist W5 | Gợi ý estimate từ lịch sử nội bộ (mở rộng TIM, REP) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | timeEntries, tasks | MO:estimate, approved time | Dưới 5 việc thì không hiện khoảng |
+| SIM-07 | P2 Core W5 | Học sai lệch estimate–actual có giải thích (mở rộng TIM, REP) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts | timeEntries, tasks | MO:estimate, approved time | Gom theo nhãn việc, không theo người |
+| SIM-08 | P2 Core W5 | Dry-run toàn bộ đợt giao việc (mở rộng PRJ, TIM) | verified | /w/*/projects/*/scenario | src/modules/decisions/scenario.ts, src/components/decisions/dry-run.tsx | tasks | MO:previews without writing; MO:applies only chosen rows | — |
+
+## MEM — Bộ nhớ quyết định và tiêu chuẩn thương hiệu có nguồn
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MEM-01 | P1 Core W4 | Preference có chủ thể, phạm vi và nguồn (mở rộng CLI, BRD) | verified | /w/*/clients/*/rules, /p/*/rules | src/modules/decisions/rules.ts | brandRules | CM:V214 | — |
+| MEM-02 | P1 Core W4 | Promote quyết định thành rule (mở rộng BRD) | verified | /w/*/clients/*/rules | src/modules/decisions/rules.ts | brandRules | CM:V214; CM:V215 | — |
+| MEM-03 | P1 Core W4 | Ưu tiên rule và xử lý xung đột (mở rộng BRD) | verified | /w/*/clients/*/rules | src/modules/decisions/rules.ts | brandRules | CM:V215 | — |
+| MEM-04 | P2 Assist W5 | Truy xuất quyết định tương tự có citations (mở rộng AIX) | verified | /w/*/clients/*/rules | src/modules/decisions/rules.ts | decisionRecords | CM:MEM-04/07 | Tìm theo từ, luôn dẫn về quyết định gốc; không dùng AI |
+| MEM-05 | P1 Core W4 | Rule check giải thích được (mở rộng BRD, VER) | verified | /w/*/projects/*/verify/* | src/modules/decisions/rules.ts | brandRules | CM:V214 | — |
+| MEM-06 | P1 Core W4 | Impact preview khi đổi guideline (mở rộng BRD) | verified | /w/*/clients/*/rules | src/modules/decisions/rules.ts | ruleImpacts, tasks | CM:V216 | — |
+| MEM-07 | P2 Core W5 | Client edit/confirm/forget memory (mở rộng SEC-11) | verified | /p/*/rules | src/modules/decisions/rules.ts | brandRules | CM:MEM-04/07 | — |
+| MEM-08 | P2 Assist W5 | AI memory không rò hoặc hành động vượt quyền (mở rộng AIX-07) | blocked_external | /w/*/clients/*/rules | src/modules/ai/decisions.ts | clientOrgs.aiMemory | AS:memory hints are off; AS:V226 | Mặc định tắt, phạm vi đã kiểm với máy chủ giả; gọi Anthropic thật cần API key |
+
+## REL — Hồ sơ bàn giao và quyền sử dụng tài nguyên
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| REL-01 | P1 Core W3 | Release bundle có manifest bất biến (mở rộng MED, VER) | verified | /w/*/projects/*/release/* | src/modules/decisions/release.ts | releaseBundles | DC:V221/V223; DC:V220 | — |
+| REL-02 | P1 Core W3 | Hồ sơ nguồn gốc và quyền sử dụng (mở rộng MED) | verified | /w/*/projects/*/release | src/modules/decisions/release.ts | rightsDeclarations | DC:V220; DC:names: no collision | — |
+| REL-03 | P1 Core W3 | Readiness gate theo policy snapshot (mở rộng APR, INV) | verified | /w/*/projects/*/release/* | src/modules/decisions/release.ts | releaseBundles.policy | DC:V220; ED:hand-over stays shut | — |
+| REL-04 | P1 Core W3 | Biên nhận bàn giao có mức chứng cứ (mở rộng MED) | verified | /p/*/projects/*/release/* | src/modules/decisions/release.ts | releaseReceipts | DC:V221/V223; ED:hand-over stays shut | — |
+| REL-05 | P1 Core W3 | Đánh dấu release superseded và thông báo (mở rộng VER) | verified | /w/*/projects/*/release/* | src/modules/decisions/release.ts | releaseBundles | DC:V222 | — |
+| REL-06 | P1 Core W4 | Lịch hết hạn quyền sử dụng (mở rộng COM) | verified | /w/*/projects/*/release | src/modules/decisions/release.ts | rightsDeclarations | DC:names: no collision | — |
+| REL-07 | P2 Core W5 | Evidence export có thể đối chiếu (mở rộng APR-08) | verified | /api/release/*/manifest | src/modules/decisions/release.ts | releaseBundles.manifest | DC:V221/V223; ED:hand-over stays shut | HMAC bằng khoá máy chủ, trang nói rõ mô hình tin cậy |
+| REL-08 | P2 Core W5 | Chuẩn hoá tên file và cấu trúc bàn giao (mở rộng MED) | verified | /w/*/projects/*/release | src/modules/decisions/release.ts | releaseBundles.lines | DC:names: no collision | — |
+
+## CAM — Chiến dịch nhiều đầu ra và thay đổi xuyên phiên bản
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CAM-01 | P1 Core W4 | Ma trận đầu ra theo kênh/kích thước/ngôn ngữ (mở rộng PRJ) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaigns, campaignCells | CM:bounded matrix | — |
+| CAM-02 | P1 Core W4 | Thành phần dùng chung và nguồn phụ thuộc (mở rộng PRJ) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaignComponents | CM:changing a shared part | — |
+| CAM-03 | P1 Core W4 | Impact map khi sửa thành phần chung (mở rộng APR) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaignComponents | CM:changing a shared part | — |
+| CAM-04 | P1 Core W4 | Duyệt theo batch có kết quả từng cell (mở rộng APR) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | reviewCycles | CM:V224 | — |
+| CAM-05 | P2 Core W5 | Khóa nội dung và phương án thử nghiệm (mở rộng VER) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaigns.branches | CM:branches are chosen | — |
+| CAM-06 | P1 Core W4 | Readiness theo dependency (mở rộng REP) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaignCells | CM:bounded matrix; CM:changing a shared part | — |
+| CAM-07 | P2 Core W5 | Tạo rendition có review riêng (mở rộng MED) | verified | /w/*/projects/*/campaign | src/modules/decisions/campaign.ts | campaignCells.rendition | MO:a resized variant | Chỉ nhận biến thể có sẵn trong ứng dụng |
+| CAM-08 | P2 Assist W5 | Tái sử dụng nội dung theo quyền (mở rộng MED) | verified | /w/*/projects/*/release | src/modules/decisions/campaign.ts | rightsDeclarations | CM:branches are chosen | Kiểm theo khai báo; bản dịch của máy luôn là nháp |
+
+## UXP — Trải nghiệm chốt việc nhanh trên điện thoại
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UXP-01 | P1 Core W1 | Decision inbox cho khách (mở rộng CLI) | verified | /p/*/decisions | src/modules/decisions/inbox.ts | nhiều | CM:the inbox shows; ED:W1 on a phone | — |
+| UXP-02 | P1 Core W1 | Review packet gọn và preview an toàn (mở rộng CLI, MED) | verified | /p/*/projects/*/issues/* | src/modules/decisions/consensus.ts | feedbackIssues | MO:a guest link opens; ED:W2: the named person | — |
+| UXP-03 | P1 Core W1 | Xác minh nhẹ có phạm vi (mở rộng AUTH) | verified | /g/*, /p/*/decisions | src/modules/decisions/authority.ts | guestLinks, decisionGrants | MO:a guest link opens; SC:the studio cannot accept | — |
+| UXP-04 | P2 Assist W5 | Voice feedback có bản ghi kiểm tra được (mở rộng IMG, AIX-06) | verified | phòng duyệt | src/modules/ai/transcribe.ts | commentTranslations, aiUsage | AS:needs consent, sits beside; EP:voice comment | Ghi âm và nhập bản ghi bằng tay chạy đủ; gỡ lời tự động chưa chạy với nhà cung cấp thật |
+| UXP-05 | P1 Core W4 | Dịch phản hồi có giữ bản gốc (mở rộng COM) | verified | phòng duyệt | src/modules/decisions/translate.ts | commentTranslations | CM:translations sit | Nhập bản dịch bằng tay; chưa gắn dịch máy |
+| UXP-06 | P1 Core W2 | Nhắc người chốt có kiểm soát (mở rộng COM) | verified | /w/*/projects/*/decisions | src/modules/decisions/consensus.ts | feedbackIssues.reminders | DC:a topic owner; PF:quiet hours wrap | — |
+| UXP-07 | P1 Core W2 | Hiển thị tiến độ bằng câu trả lời hữu ích (mở rộng REP) | verified | /w/*, /p/*/projects/*/ | src/modules/decisions/inbox.ts | nhiều | MO:the cockpit names; CM:the inbox shows | — |
+| UXP-08 | P2 Core W5 | Offline draft và đồng bộ có conflict (mở rộng COM) | verified | /p/*/projects/*/issues/* | src/components/decisions/widgets.tsx | sessionStorage | ED:half-written reason | Chỉ nháp chữ trong tab; chốt và thanh toán luôn cần mạng |
+
+## GOV — Sự kiện, quyền quyết định và khả năng phục hồi
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GOV-01 | P1 Core W1 | Journal sự kiện nghiệp vụ có version (mở rộng AUT) | verified | /w/*/projects/*/decisions | src/modules/decisions/journal.ts | domainEvents | SC:V225/V230 | — |
+| GOV-02 | P1 Core W1 | Command authorization theo resource và ngữ cảnh (mở rộng SEC, TEN) | verified | — | src/modules/decisions/authority.ts | decisionGrants | SC:the studio cannot accept; SC:V201; MO:a guest link opens | — |
+| GOV-03 | P1 Core W1 | Optimistic concurrency và transaction boundary (mở rộng SEC-07) | verified | — | src/modules/decisions/offers.ts | domainEvents | SC:V204; SC:V205 | — |
+| GOV-04 | P1 Core W1 | Outbox và read model phục hồi được (mở rộng AUT) | verified | — | src/modules/decisions/journal.ts | domainEvents, projections, jobs | SC:V225/V230 | — |
+| GOV-05 | P2 Core W5 | Replay sandbox và state comparison (mở rộng OPS) | verified | /w/*/settings/audit | src/modules/decisions/journal.ts | projections | SC:V225/V230 | — |
+| GOV-06 | P1 Core W3 | Policy version và bộ luật an toàn (mở rộng AUT) | verified | /w/*/projects/*/release | src/modules/decisions/release.ts | releaseBundles.policy | DC:V220 | — |
+| GOV-07 | P1 Core W3 | Trace hỗ trợ theo operation id (mở rộng ADM, OPS-08) | verified | /w/*/settings/audit | src/modules/decisions/journal.ts | domainEvents, auditEvents | MO:the cockpit names | — |
+| GOV-08 | P2 Core W5 | Migration từ dữ liệu cũ có nguồn gốc (mở rộng OPS-05) | verified | npm run db:migrate | src/modules/decisions/scope.ts | scopeBaselines.unconfirmed | SC:V229 | Atlas dev đã chạy 0004 ngày 01/12/2026 |
+
+## EXP — Kiểm chứng giá trị và mô hình thu phí có căn cứ
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EXP-01 | P1 Core W3 | Định nghĩa activation theo kết quả thật (mở rộng REP) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | comments, reviewDecisions | CM:V234 | Công thức có test; số thật cần khách bên ngoài dùng thử |
+| EXP-02 | P1 Core W3 | Ghi effort làm lại và phần phát sinh được chốt (mở rộng REP, TIM) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | changeOffers, timeEntries, studioInvoices | MO:estimate, approved time | Như EXP-01 |
+| EXP-03 | P1 Core W3 | Đo thời gian chốt có phân nhóm (mở rộng REP) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | feedbackIssues, changeOffers | MO:estimate, approved time; CM:V234 | Như EXP-01 |
+| EXP-04 | P1 Core W3 | Đo adoption của khách và mức khó sử dụng (mở rộng REP) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | clientContacts, comments | CM:V234; CR | Như EXP-01 |
+| EXP-05 | P2 Core W5 | Thử pricing bằng catalog version (mở rộng BIL) | implemented_unverified | /admin/plans | src/modules/billing/plans.ts | planCatalogVersions | MO:EXP-05; P1:BIL-01 | Catalog có phiên bản và không đổi thoả thuận cũ; điều khoản pilot và giá do chủ dự án quyết, chưa có khách pilot |
+| EXP-06 | P2 Core W5 | Báo cáo giá trị đã xác nhận (mở rộng REP) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | changeOffers.value | MO:avoided effort exists only | Như EXP-01 |
+| EXP-07 | P2 Core W5 | Theo dõi chi phí mỗi kết quả (mở rộng BIL, AIX-07) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | aiUsage, mediaAssets, emailDeliveries | MO:avoided effort exists only; AS:V232 | Chỉ đếm được phần trong ứng dụng; không chia hoá đơn nhà cung cấp |
+| EXP-08 | P2 Core W5 | Thử nghiệm có cohort và quyền riêng tư (mở rộng REP, SEC-11) | verified | /w/*/reports?tab=decisions | src/modules/decisions/metrics.ts | workspaces.cohort | MO:avoided effort exists only | — |
+
+## DXM — Thiết kế sản phẩm, chuyển động và khả năng trình diễn
+
+| ID | Ưu tiên | Yêu cầu | Trạng thái | Màn hình | Service / code | Dữ liệu | Bằng chứng | Dependency / giới hạn |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| DXM-01 | P1 Core W1 | Design system cho không gian studio (mở rộng BRD) | verified | toàn hệ thống | src/app/globals.css | — | CR | Màu chủ đạo xanh lá theo yêu cầu chủ dự án thay cho indigo/teal |
+| DXM-02 | P1 Core W2 | Studio cockpit theo quyết định cần xử lý (mở rộng REP) | verified | /w/* | src/modules/decisions/inbox.ts, src/components/decisions/cockpit.tsx | nhiều | MO:the cockpit names; CR | — |
+| DXM-03 | P1 Core W2 | Phòng review có giải thích thay đổi (mở rộng IMG, VID) | verified | phòng duyệt, /w/*/projects/*/verify/* | src/components/review/room.tsx | — | ER:keyboard only; ED:the maker claims; CR | — |
+| DXM-04 | P1 Core W1 | Bảng phương án với so sánh trực tiếp (mở rộng QUO) | verified | /p/*/projects/*/offers/* | src/components/decisions/widgets.tsx | — | ED:W1 on a phone | — |
+| DXM-05 | P1 Core W3 | Release room có manifest và readiness (mở rộng MED) | verified | /w/*/projects/*/release/*, /p/*/projects/*/release/* | src/components/decisions/gates.tsx | — | ED:hand-over stays shut | — |
+| DXM-06 | P1 Core W2 | Motion phục vụ nhận biết thay đổi (mở rộng BRD) | verified | toàn hệ thống | src/components/fx/fx.tsx | — | CR; PE | Có nút tắt hiệu ứng và theo prefers-reduced-motion |
+| DXM-07 | P2 Core W5 | Product demo có kịch bản và reset (mở rộng WEB-04) | verified | /demo | src/modules/demo/chain.ts | workspaces.isDemo | EB:demo: isolated workspace | — |
+| DXM-08 | P1 Core W4 | Visual QA trên dữ liệu khó (mở rộng OPS-07) | verified | docs/VISUAL_QA.md | scripts/crawl.mjs | — | CR; ED:W1 on a phone | Chưa thử với trình đọc màn hình thật |

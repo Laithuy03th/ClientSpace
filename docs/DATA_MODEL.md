@@ -80,7 +80,7 @@ Index: `userId`.
 
 Cấp nền tảng hoặc cá nhân.
 
-Trường: `slug`, `name`, `industry`, `timezone`, `currency`, `ownerId`, `status`, `statusReason`, `closeAt`, `branding`, `policies`, `onboarding`, `bank`, `seq`, `showcase`, `isDemo`, `demoExpiresAt`, `ownerTransfer`, `uploadsBlocked`.
+Trường: `slug`, `name`, `industry`, `timezone`, `currency`, `ownerId`, `status`, `statusReason`, `closeAt`, `branding`, `policies`, `onboarding`, `bank`, `seq`, `cohort`, `showcase`, `isDemo`, `demoExpiresAt`, `ownerTransfer`, `uploadsBlocked`.
 
 Index: `slug` duy nhất · `ownerId` · `status, createdAt ↓` · `demoExpiresAt`.
 
@@ -136,7 +136,7 @@ Index: `linkId` · `expiresAt` TTL.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `legalName`, `taxCode`, `address`, `website`, `billingEmail`, `status`, `ownerId`, `creditBalance`, `maxActiveRequests`.
+Trường: `name`, `legalName`, `taxCode`, `address`, `website`, `billingEmail`, `status`, `ownerId`, `creditBalance`, `maxActiveRequests`.
 
 Index: `workspaceId, status, name`.
 
@@ -224,7 +224,7 @@ Index: `templateId, version` duy nhất.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `number`, `name`, `description`, `orgId`, `status`, `startAt`, `dueAt`, `completedAt`, `dueSnapshot`, `visibility`, `managerId`, `revisionCap`, `gate`, `currency`, `budgetMinutes`, `budgetMinor`, `budgetThresholds`, `template`, `requestId`, `quoteId`, `custom`, `clientSummary`, `createdBy`, `revision`, `prevStatus`, `checklist`, `folders`, `extraRevisions`.
+Trường: `number`, `name`, `description`, `orgId`, `status`, `startAt`, `dueAt`, `completedAt`, `dueSnapshot`, `visibility`, `managerId`, `revisionCap`, `gate`, `currency`, `budgetMinutes`, `budgetMinor`, `budgetThresholds`, `template`, `requestId`, `quoteId`, `custom`, `clientSummary`, `createdBy`, `revision`, `prevStatus`, `checklist`, `folders`, `extraRevisions`, `baselineRevision`, `releaseOnly`.
 
 Index: `workspaceId, number` duy nhất · `workspaceId, status, createdAt ↓, _id ↓` · `workspaceId, orgId` · `workspaceId, requestId` duy nhất có điều kiện · `workspaceId, quoteId` duy nhất có điều kiện.
 
@@ -248,9 +248,9 @@ Index: `workspaceId, projectId, order`.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `projectId`, `title`, `description`, `status`, `assigneeId`, `priority`, `startAt`, `dueAt`, `labels`, `checklist`, `attachments`, `order`, `milestoneId`, `estimateMinutes`, `blockedBy`, `custom`, `source`, `createdBy`, `revision`, `completedAt`.
+Trường: `projectId`, `title`, `description`, `status`, `assigneeId`, `priority`, `startAt`, `dueAt`, `labels`, `checklist`, `attachments`, `order`, `milestoneId`, `estimateMinutes`, `blockedBy`, `custom`, `source`, `createdBy`, `revision`, `completedAt`, `opKey`.
 
-Index: `workspaceId, projectId, status, order` · `workspaceId, assigneeId, status, dueAt` · `workspaceId, source.threadId` duy nhất có điều kiện.
+Index: `workspaceId, projectId, status, order` · `workspaceId, assigneeId, status, dueAt` · `workspaceId, source.threadId` duy nhất có điều kiện · `workspaceId, opKey` duy nhất có điều kiện.
 
 ### projectTemplates
 
@@ -344,7 +344,7 @@ Index: `cycleId, contactId` duy nhất · `workspaceId, projectId`.
 
 Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
 
-Trường: `scope`, `projectId`, `deliverableId`, `versionId`, `versionNumber`, `number`, `visibility`, `anchor`, `status`, `important`, `title`, `author`, `taskId`, `commentCount`, `lastAt`, `watchers`, `resolvedBy`, `resolvedAt`, `opKey`, `deletedAt`.
+Trường: `scope`, `projectId`, `deliverableId`, `versionId`, `versionNumber`, `number`, `visibility`, `anchor`, `status`, `important`, `intent`, `issueId`, `title`, `author`, `taskId`, `commentCount`, `lastAt`, `watchers`, `resolvedBy`, `resolvedAt`, `opKey`, `deletedAt`.
 
 Index: `workspaceId, versionId, number` · `workspaceId, projectId, scope, lastAt ↓` · `workspaceId, opKey` duy nhất có điều kiện.
 
@@ -771,5 +771,189 @@ Cấp nền tảng hoặc cá nhân.
 
 
 Index: chỉ `_id`.
+
+### requirements
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `number`, `text`, `criteria`, `topic`, `source`, `ownerId`, `visibility`, `status`, `unclear`, `revision`, `createdBy`, `agreedRevision`.
+
+Index: `workspaceId, projectId, number` duy nhất · `workspaceId, projectId, status`.
+
+### requirementRevisions
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `requirementId`, `revision`, `text`, `criteria`, `visibility`, `by`, `reason`.
+
+Index: `requirementId, revision` duy nhất · `workspaceId, projectId`.
+
+### scopeBaselines
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `revision`, `status`, `items`, `requirements`, `revisionCap`, `deadline`, `currency`, `feeMinor`, `notes`, `origin`, `offerId`, `unconfirmed`, `acceptance`, `declined`, `sentAt`, `createdBy`, `rev`.
+
+Index: `workspaceId, projectId, revision` duy nhất · `projectId` duy nhất có điều kiện · `offerId` duy nhất có điều kiện.
+
+### changeOffers
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `number`, `title`, `ask`, `source`, `baseBaselineId`, `baseRevision`, `proposed`, `delta`, `classification`, `assumptions`, `options`, `currency`, `expiresAt`, `status`, `staleReason`, `sentAt`, `createdBy`, `rev`, `acceptance`, `declined`, `value`.
+
+Index: `workspaceId, number` duy nhất · `workspaceId, projectId, status` · `status, expiresAt`.
+
+### decisionRecords
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `number`, `topic`, `question`, `options`, `selected`, `rationale`, `authority`, `by`, `sources`, `scope`, `visibility`, `status`, `supersedes`, `supersededBy`, `opKey`.
+
+Index: `workspaceId, projectId, number` duy nhất · `workspaceId, opKey` duy nhất · `workspaceId, projectId, status, createdAt ↓`.
+
+### dependencyEdges
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `from`, `rel`, `to`, `visibility`, `by`, `note`.
+
+Index: `workspaceId, from.type, from.id, rel, to.type, to.id` duy nhất · `workspaceId, projectId, to.id` · `workspaceId, projectId, from.id`.
+
+### decisionGrants
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `topic`, `contactId`, `kind`, `grantedBy`, `grantedByContactId`, `expiresAt`, `revokedAt`.
+
+Index: `workspaceId, projectId, topic, contactId`.
+
+### feedbackIssues
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `deliverableId`, `versionId`, `versionNumber`, `number`, `title`, `topic`, `members`, `conflict`, `conflictNote`, `status`, `question`, `options`, `recommendation`, `dueAt`, `packetAt`, `ballots`, `decisionId`, `remindedAt`, `createdBy`, `rev`.
+
+Index: `workspaceId, projectId, number` duy nhất · `workspaceId, deliverableId, status` · `workspaceId, status, dueAt`.
+
+### feedbackCommits
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `deliverableId`, `versionNumber`, `number`, `issueIds`, `threadIds`, `summary`, `by`, `amends`, `opKey`.
+
+Index: `workspaceId, opKey` duy nhất · `workspaceId, deliverableId, versionNumber`.
+
+### evidenceItems
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `deliverableId`, `versionId`, `versionNumber`, `key`, `kind`, `sourceId`, `sourceRevision`, `label`, `visibility`, `claim`, `claimNote`, `claimedBy`, `claimedAt`, `regions`, `keepOut`, `result`, `method`, `coverage`, `suggested`, `confirmedBy`, `confirmedAt`, `confirmNote`, `needsReconfirm`, `reconfirmReason`, `rev`.
+
+Index: `versionId, key` duy nhất · `workspaceId, projectId, deliverableId`.
+
+### reviewSessions
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `title`, `at`, `agenda`, `attendees`, `minutes`, `status`, `createdBy`, `closedBy`, `closedAt`.
+
+Index: `workspaceId, projectId, createdAt ↓`.
+
+### scenarioSnapshots
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `offerId`, `title`, `method`, `permissionClass`, `baseRevision`, `input`, `output`, `missing`, `createdBy`, `appliedAt`, `appliedTo`.
+
+Index: `workspaceId, projectId, createdAt ↓`.
+
+### releaseBundles
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `number`, `title`, `notes`, `status`, `lines`, `policy`, `gatesAtPublish`, `manifest`, `baselineRevision`, `invoiceIds`, `publishedAt`, `publishedBy`, `supersedes`, `supersededBy`, `createdBy`, `rev`, `opKey`.
+
+Index: `workspaceId, projectId, number` duy nhất · `workspaceId, opKey` duy nhất có điều kiện · `workspaceId, projectId, status`.
+
+### releaseReceipts
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `bundleId`, `lineKey`, `kind`, `actor`, `at`, `method`, `limits`.
+
+Index: `workspaceId, bundleId, at ↓`.
+
+### rightsDeclarations
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `deliverableId`, `label`, `claimant`, `source`, `license`, `channels`, `regions`, `startsAt`, `expiresAt`, `status`, `note`, `by`, `remindedAt`, `revokedAt`.
+
+Index: `workspaceId, projectId` · `expiresAt`.
+
+### brandRules
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `projectId`, `contactId`, `scope`, `rootId`, `version`, `current`, `text`, `check`, `topic`, `source`, `decisionId`, `status`, `proposedBy`, `confirmedBy`, `confirmedAt`, `effectiveAt`, `expiresAt`, `exceptionOf`, `reason`.
+
+Index: `workspaceId, rootId, version` duy nhất · `workspaceId, orgId, current`.
+
+### ruleImpacts
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `ruleId`, `ruleVersion`, `status`, `rows`, `createdBy`.
+
+Index: `workspaceId, orgId, createdAt ↓`.
+
+### campaigns
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `name`, `goal`, `channels`, `formats`, `locales`, `freezeReleased`, `createdBy`, `rev`, `branches`.
+
+Index: `workspaceId, projectId`.
+
+### campaignCells
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `campaignId`, `channel`, `format`, `locale`, `branch`, `deliverableId`, `ownerId`, `required`, `provided`, `frozen`, `rendition`, `note`.
+
+Index: `campaignId, channel, format, locale, branch` duy nhất · `workspaceId, deliverableId`.
+
+### campaignComponents
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `campaignId`, `name`, `kind`, `version`, `value`, `history`, `usedBy`, `pendingImpact`, `cells`, `by`, `at`.
+
+Index: `workspaceId, campaignId`.
+
+### commentTranslations
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `threadId`, `projectId`, `lang`, `text`, `by`, `method`, `confirmed`.
+
+Index: `commentId, lang` duy nhất · `workspaceId, threadId`.
+
+### domainEvents
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `eventId`, `schemaVersion`, `type`, `workspaceId`, `projectId`, `aggregateType`, `aggregateId`, `aggregateRevision`, `actorId`, `actorKind`, `occurredAt`, `correlationId`, `causationId`, `payload`, `imported`.
+
+Index: `eventId` duy nhất · `aggregateId, aggregateRevision, type` duy nhất · `workspaceId, projectId, occurredAt, _id` · `correlationId`.
+
+### projections
+
+Thuộc workspace (`workspaceId` bắt buộc trong mọi truy vấn).
+
+Trường: `workspaceId`, `projectId`, `kind`, `state`, `applied`, `events`, `updatedAt`.
+
+Index: `workspaceId`.
 
 <!-- /gen:collections -->
