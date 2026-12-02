@@ -32,12 +32,12 @@ export function Card({ children, className, ...p }: React.ComponentProps<'sectio
 export function CardHead({ title, action, sub }: { title: ReactNode; action?: ReactNode; sub?: ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3 sm:px-5"><div className="min-w-0"><h2 className="text-lg font-semibold">{title}</h2>{sub && <p className="text-sm text-muted">{sub}</p>}</div>{action && <div className="flex flex-wrap items-center gap-2">{action}</div>}</div>;
 }
-export function PageHead({ title, sub, actions, back, meta }: { title: ReactNode; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; meta?: ReactNode }) {
+export function PageHead({ title, sub, actions, back, meta, inner }: { inner?: boolean; title: ReactNode; sub?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; meta?: ReactNode }) { const H = inner ? 'h2' : 'h1';
   return (
     <header className="mb-6">
       {back && <Link href={back.href} className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ChevronRight size={14} className="rotate-180" />{back.label}</Link>}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0"><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl sm:text-3xl break-words">{title}</h1>{meta}</div>{sub && <p className="mt-1 max-w-[68ch] text-muted">{sub}</p>}</div>
+        <div className="min-w-0"><div className="flex flex-wrap items-center gap-3"><H className="text-2xl sm:text-3xl break-words">{title}</H>{meta}</div>{sub && <p className="mt-1 max-w-[68ch] text-muted">{sub}</p>}</div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>

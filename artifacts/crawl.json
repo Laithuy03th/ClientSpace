@@ -1,25 +1,16 @@
 {
- "at": "2026-12-01T14:41:12.796Z",
- "views": 381,
- "bad": [],
- "axe": [
-  [
-   "color-contrast [serious] .mt-2",
-   {
-    "path": "/invite/khong-co",
-    "w": 1440,
-    "html": "<p class=\"mt-2 text-muted\">Link có thể đã được thay bằng link mới. Hãy nhờ người mời gửi lại.</p>",
-    "msg": "Element has insufficient color contrast of 4.37 (foreground color: #64786b, background color: #f1f8f2, font size: 10.5pt (14px), font weight"
-   }
-  ],
-  [
-   "color-contrast [serious] .bg-leaf",
-   {
-    "path": "/invite/khong-co",
-    "w": 1440,
-    "html": "<a class=\"press inline-flex it...\" href=\"/login\">",
-    "msg": "Element has insufficient color contrast of 4.25 (foreground color: #fdfefd, background color: #288a5b, font size: 10.5pt (14px), font weight"
-   }
-  ]
- ]
+ "at": "2026-12-01T16:40:30.497Z",
+ "views": 432,
+ "bad": [
+  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
+  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
+  "an@studio.test 1440 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2",
+  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
+  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
+  "an@studio.test 768 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2",
+  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/offers/6b0ef70b2b42634bea438ec0 → h1=2",
+  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/verify/6b0ef70b2b42634bea438e8f → h1=2",
+  "an@studio.test 390 /w/ban-duyet/projects/6b0ef70b2b42634bea438e87/release/6b0ef70b2b42634bea438ec6 → h1=2"
+ ],
+ "axe": []
 }

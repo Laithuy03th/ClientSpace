@@ -3,7 +3,7 @@ import { useT } from '../i18n-client';
 import { createContext, useActionState, useContext, useEffect, useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFormStatus } from 'react-dom';
-import { Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import type { ActionResult } from '@/lib/action';
 import { btn, cx, type Size, type Variant } from './display';
 import { toast } from './toast';
@@ -70,7 +70,13 @@ export function Field({ label, name, hint, children, className, optional }: { la
   );
 }
 type Base = { label: ReactNode; name: string; hint?: ReactNode; optional?: boolean; wrap?: string };
-export function Input({ label, name, hint, optional, wrap, className, ...p }: Base & React.ComponentProps<'input'>) { return <Field label={label} name={name} hint={hint} optional={optional} className={wrap}>{(f) => <input className={cx('field', className)} {...p} {...f} />}</Field>; }
+export function Input({ label, name, hint, optional, wrap, className, ...p }: Base & React.ComponentProps<'input'>) { return <Field label={label} name={name} hint={hint} optional={optional} className={wrap}>{(f) => (p.type === 'password' ? <Secret className={className} {...p} {...f} /> : <input className={cx('field', className)} {...p} {...f} />)}</Field>; }
+/** A password field with an eye to show or hide what was typed. It goes back to hidden after submit, and never autofills as plain text. */
+export function Secret({ className, ...p }: React.ComponentProps<'input'>) {
+  const t = useT(), [show, set] = useState(false), { pending } = useFormStatus();
+  useEffect(() => { if (pending) set(false); }, [pending]);
+  return <div className="relative"><input {...p} type={show ? 'text' : 'password'} autoCapitalize="off" autoCorrect="off" spellCheck={false} className={cx('field pr-12', className)} /><button type="button" onClick={() => set(!show)} aria-pressed={show} aria-controls={p.id} title={show ? t('Ẩn ký tự') : t('Hiện ký tự')} aria-label={show ? t('Ẩn ký tự') : t('Hiện ký tự')} className="press absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-lg text-muted hover:text-ink focus-visible:text-ink">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>;
+}
 export function Textarea({ label, name, hint, optional, wrap, className, rows = 4, ...p }: Base & React.ComponentProps<'textarea'>) { return <Field label={label} name={name} hint={hint} optional={optional} className={wrap}>{(f) => <textarea rows={rows} className={cx('field resize-y', className)} {...p} {...f} />}</Field>; }
 export function Select({ label, name, hint, optional, wrap, className, options, ...p }: Base & React.ComponentProps<'select'> & { options: { value: string; label: string }[] }) {
   return <Field label={label} name={name} hint={hint} optional={optional} className={wrap}>{(f) => <select className={cx('field pr-8', className)} {...p} {...f}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</Field>;

@@ -668,4 +668,7 @@ export const EN_V2: Record<string, string> = {
   'Chạy thử giao việc': 'Try an assignment plan',
   'Thử người và hạn, xem tuần nào quá tải hoặc trái thứ tự. Chưa áp dụng thì chưa ai bị giao.': 'Try people and dates, see which week is overloaded or out of order. Nobody is assigned until you apply.',
   'chưa ước tính': 'no estimate',
+  'Ẩn ký tự': 'Hide characters',
+  'Hiện ký tự': 'Show characters',
+  'Chưa bật: điền GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trong .env rồi khởi động lại.': 'Not enabled: fill in GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env, then restart.',
 };
