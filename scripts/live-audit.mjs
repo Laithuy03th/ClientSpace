@@ -75,8 +75,8 @@ await b.close(); await c.close();
 const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 const by = Object.groupBy(rows, (r) => r.who);
 console.log('\nmedian TTFB / LCP per account:'); for (const [w, rs] of Object.entries(by)) console.log('  ' + w.padEnd(8) + ' ttfb ' + med(rs.map((r) => r.ttfb)) + ' ms, lcp ' + med(rs.map((r) => r.lcp)) + ' ms, worst ttfb ' + Math.max(...rs.map((r) => r.ttfb)) + ' ms (' + rs.reduce((a, r) => (r.ttfb > a.ttfb ? r : a)).path + ')');
-// The assistant page answers 404 by design while AI is off.
-const expected = (r) => r.path === W + '/ask' && r.status === 404;
+// The assistant page shows "not found" by design while AI is off: status 404, or 200 when the page shell was already streamed.
+const expected = (r) => r.path === W + '/ask' && (r.status === 404 || (r.status === 200 && r.errorPage));
 const bad = rows.filter((r) => !expected(r) && (r.status >= 400 || r.errs.length || r.errorPage || r.overflow > 1));
 console.log(bad.length + ' page(s) with problems out of ' + rows.length + (rows.some(expected) ? ' (/ask 404 is expected while AI is off)' : '') + '; isolation checks failed: ' + iso.filter((x) => !x.ok).length + ' of ' + iso.length);
 mkdirSync('artifacts', { recursive: true }); writeFileSync(process.env.OUT ?? 'artifacts/live-audit.json', JSON.stringify({ rows, iso }, null, 1));

@@ -26,8 +26,7 @@ export const GET = route<{ id: string }>(async (req, { params }) => {
     const tag = '"' + hmac('etag', [a._id, a.providerVersion ?? '', want, acc.watermark].join(':')).slice(0, 22) + '"';
     const head = { 'Cache-Control': 'private, no-cache', ETag: tag, 'X-Content-Type-Options': 'nosniff' };
     if (req.headers.get('if-none-match') === tag) return new Response(null, { status: 304, headers: head });
-    let res = await p.stream(a, want);
-    if (acc.watermark) res = await watermark(res, ctx.ws.branding.portalName + ' · bản xem trước');
+    const res = acc.watermark ? await watermark(() => p.stream(a, want), ctx.ws.branding.portalName + ' · bản xem trước', [a._id, a.providerVersion ?? '', want].join(':')) : await p.stream(a, want);
     for (const [k, v] of Object.entries(head)) res.headers.set(k, v);
     return res;
   }

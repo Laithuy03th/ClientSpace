@@ -5,10 +5,11 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { createHash } from 'node:crypto';
 import { v2 as cloudinary } from 'cloudinary';
-import sharp from 'sharp';
+import sharp, { type OverlayOptions } from 'sharp';
 import { env } from '@/lib/env';
 import { AppError, fail } from '@/lib/errors';
 import { hmac, safeEqual } from '@/lib/crypto';
+import { log } from '@/lib/log';
 import type { MediaAsset, MediaKind } from '@/lib/schema';
 
 export type Rendition = 'thumb' | 'preview' | 'stream' | 'original';
@@ -137,8 +138,8 @@ export const bundled: MediaProvider = {
   async stream(a, r, range) {
     const f = safePath(BUNDLE(), a.publicId);
     if (a.kind === 'video' && r === 'thumb') { const poster = f.replace(/\.\w+$/, '.poster.jpg'); return fileResponse(poster, 'image/jpeg'); }
-    // Read-only hosts cannot cache derivatives, so resize in memory.
-    if (a.kind === 'image' && (r === 'thumb' || r === 'preview')) { const buf = await sharp(f).resize({ width: WIDTH[r], withoutEnlargement: true }).webp({ quality: 84 }).toBuffer(); return new Response(new Uint8Array(buf), { headers: { 'Content-Type': 'image/webp', 'Content-Length': String(buf.length) } }); }
+    // Read-only hosts cannot write derivatives to disk, so resize in memory, once per instance (the files never change).
+    if (a.kind === 'image' && (r === 'thumb' || r === 'preview')) { const k = 'bundled:' + a.publicId + ':' + r; return rendered(recall(k) ?? remember(k, { body: new Uint8Array(await sharp(f).resize({ width: WIDTH[r], withoutEnlargement: true }).webp({ quality: 84 }).toBuffer()), type: 'image/webp' })); }
     return fileResponse(f, a.mime, range);
   },
   expiringUrl: () => null,
@@ -203,13 +204,52 @@ export const cloud: MediaProvider = {
 export const activeProvider = (): MediaProvider => (env().MEDIA_PROVIDER === 'local' ? local : cloud);
 export const providerOf = (p: MediaAsset['provider']): MediaProvider => (p === 'local' ? local : p === 'bundled' ? bundled : cloud);
 
-/** Applied server-side to what a client sees while payment is outstanding. */
-export async function watermark(res: Response, text: string): Promise<Response> {
-  const buf = Buffer.from(await res.arrayBuffer()), img = sharp(buf), m = await img.metadata();
-  const w = m.width ?? 1200, h = m.height ?? 800, s = Math.max(18, Math.round(w / 34)), t = text.replace(/[<>&"']/g, ''), pw = Math.round(s * (t.length * 0.62 + 4));
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><pattern id="p" width="' + pw + '" height="' + s * 6 + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><text x="0" y="' + s * 2 + '" font-family="Arial,sans-serif" font-size="' + s + '" font-weight="700" fill="#fff" fill-opacity=".34" stroke="#000" stroke-opacity=".22" stroke-width="1">' + t + '</text></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>';
-  const out = await img.composite([{ input: Buffer.from(svg) }]).webp({ quality: 80 }).toBuffer();
-  return new Response(new Uint8Array(out), { headers: { 'Content-Type': 'image/webp', 'Content-Length': String(out.length) } });
+// ── Rendered images kept per instance ──
+// A resized seed file or a watermarked preview depends only on its key, so each server instance renders it once.
+type Rendered = { body: Uint8Array; type: string };
+const MEMO = new Map<string, Rendered>(), MEMO_MAX = 64 * 1024 * 1024;
+let memoBytes = 0;
+function recall(key: string) { const v = MEMO.get(key); if (v) { MEMO.delete(key); MEMO.set(key, v); } return v; }
+function remember(key: string, v: Rendered) {
+  const old = MEMO.get(key); if (old) { MEMO.delete(key); memoBytes -= old.body.length; }
+  MEMO.set(key, v); memoBytes += v.body.length;
+  for (const [k, x] of MEMO) { if (memoBytes <= MEMO_MAX) break; MEMO.delete(k); memoBytes -= x.body.length; }
+  return v;
+}
+const rendered = (v: Rendered) => new Response(new Uint8Array(v.body), { headers: { 'Content-Type': v.type, 'Content-Length': String(v.body.length) } });
+
+/**
+ * One repeat of the mark, already rotated, with room around it: white letters with a dark outline, readable on white and on black.
+ * The text is drawn by next/og with the font it ships
+ * (Geist, full Vietnamese): serverless hosts have no system fonts, and text drawn through librsvg came out as empty boxes there.
+ */
+async function markTile(text: string, size: number) {
+  const { ImageResponse } = await import('next/og'), { createElement } = await import('react');
+  const w = Math.round(size * (text.length * 0.62 + 2)), h = Math.round(size * 1.8);
+  const png = Buffer.from(await new ImageResponse(createElement('div', { style: { display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', fontSize: size, color: 'rgba(255,255,255,0.6)', WebkitTextStroke: Math.max(1, Math.round(size / 2.6) / 10) + 'px rgba(0,0,0,0.5)' } }, text), { width: w, height: h }).arrayBuffer());
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
+  return sharp(await sharp(png).rotate(-24, { background: clear }).png().toBuffer()).extend({ top: size * 2, bottom: size * 2, left: size, right: size, background: clear }).png().toBuffer();
+}
+/** If text cannot be drawn: diagonal bands, still plainly a preview. Needs no font. Not kept, so the next request tries text again. */
+const bands = (w: number, h: number, s: number) => Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><pattern id="p" width="' + s * 4 + '" height="' + s * 4 + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="' + s * 4 + '" height="' + Math.max(3, Math.round(s / 5)) + '" fill="#fff" fill-opacity=".45" stroke="#000" stroke-opacity=".25"/></pattern></defs><rect width="100%" height="100%" fill="url(#p)"/></svg>');
+/** Applied server-side to what a client sees while payment is outstanding. `key` names the source rendition (asset, version, size). */
+export async function watermark(source: () => Promise<Response>, text: string, key: string): Promise<Response> {
+  const k = 'wm:' + key + ':' + text, hit = recall(k);
+  if (hit) return rendered(hit);
+  const img = sharp(Buffer.from(await (await source()).arrayBuffer())), m = await img.metadata();
+  const w = m.width ?? 1200, h = m.height ?? 800, size = Math.max(16, Math.round(w / 34));
+  let layer: OverlayOptions, keep = true;
+  try {
+    let tile = await markTile(text, size);
+    const t = await sharp(tile).metadata();
+    if ((t.width ?? 0) > w || (t.height ?? 0) > h) tile = await sharp(tile).resize({ width: w, height: h, fit: 'inside' }).png().toBuffer();
+    layer = { input: tile, tile: true };
+  } catch (e) {
+    log.error('watermark_text_failed', { error: e as Error });
+    layer = { input: bands(w, h, size) }; keep = false;
+  }
+  const v: Rendered = { body: new Uint8Array(await img.composite([layer]).webp({ quality: 80 }).toBuffer()), type: 'image/webp' };
+  return rendered(keep ? remember(k, v) : v);
 }
 /** Dev upload sink: same chunk protocol as Cloudinary (Content-Range + X-Unique-Upload-Id). */
 export async function receiveLocal(o: { publicId: string; kind: string; max: number; exp: number; signature: string; file: Blob; range: string | null; uploadId: string | null }) {
