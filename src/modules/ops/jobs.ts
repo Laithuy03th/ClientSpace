@@ -4,6 +4,7 @@ import { isDup } from '@/lib/errors';
 import { randomToken } from '@/lib/crypto';
 import { log } from '@/lib/log';
 import type { Job } from '@/lib/schema';
+import { kickJobs } from './kick';
 
 const LEASE = 60_000;
 export type JobHandler = (job: Job) => Promise<void>;
@@ -15,6 +16,8 @@ export async function enqueue(type: string, payload: Record<string, unknown>, o:
   try {
     await (await col('jobs')).updateOne({ dedupeKey: o.dedupeKey ?? type + ':' + randomToken(12) }, { $setOnInsert: { type, payload, workspaceId: o.workspaceId ?? null, status: 'pending', runAt: o.runAt ?? now, attempt: 0, maxAttempts: o.maxAttempts ?? 6, lockedUntil: null, leaseOwner: null, createdAt: now, updatedAt: now } }, { upsert: true, session: o.session });
   } catch (e) { if (!isDup(e)) throw e; }
+  // Due now: run it right after this request instead of waiting for a cron (serverless hosts have no worker).
+  if (!o.runAt || o.runAt.getTime() <= now.getTime() + 1000) kickJobs();
 }
 export const backoff = (attempt: number) => Math.min(6 * 3_600_000, 15_000 * 2 ** (attempt - 1)) * (0.75 + Math.random() * 0.5);
 

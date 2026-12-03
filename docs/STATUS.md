@@ -1,6 +1,6 @@
 # STATUS
 
-Cập nhật: 02/12/2026. Chưa deploy, chưa push. MongoDB Atlas (dev) đã kết nối; Cloudinary (dev, `clientspace/dev`) đã bật.
+Cập nhật: 03/12/2026. Chủ dự án đã deploy trên Vercel: https://client-space-nine.vercel.app (Hobby, hàm ở `hkg1`). Database là Atlas `clientspace_dev` (AWS Hong Kong) với dữ liệu mẫu; Cloudinary thật (`clientspace/dev`). Audit theo vai trò và tốc độ: [ROLE_AUDIT.md](ROLE_AUDIT.md).
 
 ## Tổng quan 362 yêu cầu (266 gốc + 96 V2)
 
@@ -18,6 +18,11 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 
 | Lệnh | Kết quả |
 |---|---|
+| 03/12, sau khi tối ưu cho Vercel: `npx tsc --noEmit`, `npx eslint .`, `check:i18n --strict`, `check:secrets`, `check:licenses`, `check:matrix` | pass |
+| 03/12: `npx vitest run` | pass, 200/200 trong 18 tệp (thêm `tests/jobs-inline.test.ts`: job chạy sau khi trả lời, job hẹn giờ để sau, đồng hồ không chạy lại trong 5 phút) |
+| 03/12: `next build` và `E2E_OIDC=1 npx playwright test` với `JOBS_INLINE=true` (giống Vercel) | pass, 51/51 (3 bài Cloudinary bỏ qua, chạy riêng khi cần). Sau lượt chạy, hàng đợi local đã tự chạy hết: 120 tự động hoá, 47 thư (outbox dev), 16 sự kiện, sweep và đối soát; chỉ còn job hẹn giờ tương lai và 1 job dead-letter seed cố ý tạo |
+| 03/12: quét toàn bộ lịch sử git (1.438 đối tượng) tìm giá trị bí mật trong `.env` và mật khẩu mẫu | pass, 0 lần trùng, không có tệp `.env` hay `.accounts.local.md` trong lịch sử |
+| 03/12: Google trên bản Vercel | pass: Google nhận redirect URI production và chuyển tới trang chọn tài khoản |
 | `npx tsc --noEmit`, `npx eslint .` | pass |
 | `npx vitest run` | pass, 198/198 trong 17 tệp (02/12, sau khi đổi đơn giá AI và thêm dự phòng khi model từ chối) |
 | `npm run build` | pass |
@@ -58,15 +63,17 @@ Chi tiết từng dòng: [FEATURE_MATRIX.md](FEATURE_MATRIX.md). Audit V2: [V2_G
 
 ## Cần chủ dự án
 
-1. Điền `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (đã có dòng trống sẵn), `SMTP_*` + `EMAIL_FROM`. Không gửi vào chat, không commit. Sau đó `npm run mail:test -- <địa chỉ của bạn>` và thử nút Google.
-2. Tuỳ chọn: `ANTHROPIC_API_KEY`, `VAPID_*`, `TRANSCRIBE_*`.
-3. Quyết định: giá, điều khoản, thời hạn lưu dữ liệu (SEC-10, `RETENTION_CLOSED_MEDIA_DAYS`), và khi nào được deploy.
-4. Repo GitHub `origin` đang public: đổi private trước khi push.
+1. Vercel → Settings → Environment Variables: thêm `CRON_SECRET` (chuỗi ngẫu nhiên ≥ 16 ký tự) rồi Redeploy, để cron hằng ngày chạy hàng đợi.
+2. Email cho bản Vercel: `EMAIL_PROVIDER=smtp` và `SMTP_*`, `EMAIL_FROM` (Gmail mật khẩu ứng dụng hoặc Resend). Chưa có thì không đăng ký bằng mật khẩu, không quên mật khẩu, không gửi thư mời hay nhắc duyệt.
+3. Bản Vercel dùng database mẫu, mọi tài khoản mẫu chung một mật khẩu: đổi mật khẩu hoặc xoá các tài khoản `@mocxanh.test` (nhất là `nentang@`) trước khi có người dùng thật.
+4. Tuỳ chọn: `ANTHROPIC_API_KEY` và `AI_MONTHLY_CAP_CENTS`, `VAPID_*`, `TRANSCRIBE_*`.
+5. Quyết định: giá, điều khoản, thời hạn lưu dữ liệu (SEC-10, `RETENTION_CLOSED_MEDIA_DAYS`), gói Vercel khi bán thật (Hobby không dùng cho mục đích thương mại).
+6. Repo GitHub đang public: mã nguồn ai cũng đọc được (không có bí mật trong lịch sử).
 
 ## Việc tiếp theo
 
 0. Thử với 3–5 studio thật theo phần 27.3 (EXP); thêm `ANTHROPIC_API_KEY` để chạy DGR-07, CNS-03, MEM-08 thật.
-1. Khi có tài khoản: callback Google; SMTP thật; pipeline GitLab (OPS-03); deploy và smoke test (OPS-04, OPS-11).
+1. SMTP thật cho bản Vercel; pipeline CI (OPS-03, repo đang ở GitHub nên cần chuyển `.gitlab-ci.yml` sang GitHub Actions nếu chủ dự án muốn).
 2. Sao lưu/khôi phục trên Atlas. Lưu ý `.env` trỏ Atlas: `e2e-up.sh` luôn dùng DB local, `seed --reset` từ chối DB không phải local.
 3. Thử trên iPhone, Android và trình đọc màn hình.
 4. Nhiều instance: kênh trực tiếp cần pub/sub, hiện chạy trong một tiến trình và có hỏi lại định kỳ dự phòng.

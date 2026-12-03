@@ -14,7 +14,7 @@ import { fmtDate, relative } from '@/lib/time';
 const ICON = { review: Eye, quote: FileText, change: SquarePen, invoice: Receipt, info: MessageSquareText, onboarding: ListChecks, feedback: MessageSquareText } as const;
 export default async function PortalHome({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params, ctx = await pageClient(slug), t = await getT(), l = ctx.user.locale, tz = tzOf(ctx), b = '/p/' + slug;
-  const [todos, { rows }, act] = [await clientTodos(ctx), await listProjects(ctx), await feed(ctx, { limit: 6 })], st = await projectStats(ctx, rows.map((r) => r._id));
+  const [todos, { rows }, act] = await Promise.all([clientTodos(ctx), listProjects(ctx), feed(ctx, { limit: 6 })]), st = await projectStats(ctx, rows.map((r) => r._id));
   const verb: Record<Todo['kind'], string> = { review: t('Xem và duyệt'), quote: t('Xem báo giá'), change: t('Xem đề nghị'), invoice: t('Xem khoản cần trả'), info: t('Bổ sung thông tin'), onboarding: t('Mở checklist'), feedback: t('Mở') };
   const what: Record<Todo['kind'], string> = { review: t('Chờ bạn duyệt'), quote: t('Báo giá chờ bạn'), change: t('Đề nghị phát sinh'), invoice: t('Cần thanh toán'), info: t('Studio cần thêm thông tin'), onboarding: t('Chuẩn bị khởi động'), feedback: '' };
   const picks = (await decisionInbox(ctx)).filter((x) => x.can), [first, ...rest] = todos;

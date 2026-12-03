@@ -1,5 +1,6 @@
 import 'server-only';
 import { MongoClient, ObjectId, type ClientSession, type Collection, type Db } from 'mongodb';
+import { attachDatabasePool } from '@vercel/functions';
 import { env } from './env';
 import type { Schema } from './schema';
 
@@ -9,8 +10,11 @@ export function mongo(): Promise<MongoClient> {
     const e = env();
     const client = new MongoClient(e.MONGODB_URI, {
       maxPoolSize: e.MONGODB_MAX_POOL, minPoolSize: 0, serverSelectionTimeoutMS: 6000, connectTimeoutMS: 6000,
-      socketTimeoutMS: 45000, retryWrites: true, ignoreUndefined: true,
+      socketTimeoutMS: 45000, retryWrites: true, ignoreUndefined: true, appName: 'clientspace',
+      // Serverless (Vercel Fluid): idle sockets close quickly, and the instance waits for that before it is suspended.
+      ...(process.env.VERCEL ? { maxIdleTimeMS: 10_000 } : {}),
     });
+    if (process.env.VERCEL) attachDatabasePool(client);
     g.__mongo = client.connect().catch((err) => { g.__mongo = undefined; throw err; });
   }
   return g.__mongo;

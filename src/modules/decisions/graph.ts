@@ -60,7 +60,7 @@ export async function link(ctx: Ctx, e: { projectId: ObjectId; from: { type: Nod
 export async function addEdge(ctx: MemberCtx, i: z.output<typeof edgeInput>) {
   const p = await loadProject(ctx, i.projectId, 'contribute');
   if (!isType(i.fromType) || !isType(i.toType) || i.fromId === i.toId) fail('VALIDATION_ERROR', 'Liên kết không hợp lệ.');
-  const [a, b] = [await resolve(ctx, p._id, i.fromType as NodeType, oid(i.fromId)), await resolve(ctx, p._id, i.toType as NodeType, oid(i.toId))];
+  const [a, b] = await Promise.all([resolve(ctx, p._id, i.fromType as NodeType, oid(i.fromId)), resolve(ctx, p._id, i.toType as NodeType, oid(i.toId))]);
   if (!a || !b) fail('NOT_FOUND');
   if (i.rel === 'blocks') { const c = await closesCycle(ctx.ws._id, oid(i.fromId), oid(i.toId)); if (c === 'yes') fail('CONFLICT', 'Quan hệ chặn này tạo thành vòng lặp.'); if (c === 'unknown') fail('CONFLICT', 'Chuỗi phụ thuộc quá dài để kiểm tra, nên chưa tạo quan hệ chặn.'); }
   try { await link(ctx, { projectId: p._id, from: { type: i.fromType as NodeType, id: oid(i.fromId) }, rel: i.rel, to: { type: i.toType as NodeType, id: oid(i.toId) }, visibility: a!.internal || b!.internal ? 'internal' : i.visibility, note: i.note }); } catch (e) { if (!isDup(e)) throw e; }

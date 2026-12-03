@@ -16,7 +16,7 @@ import { ymd } from '@/lib/time';
 export default async function ProjectSettings({ params }: { params: Promise<{ slug: string; id: string }> }) { const tr = await getT();
   const { slug, id } = await params, ctx = await pageMember(slug), p = await safe(() => loadProject(ctx, id));
   if (p.right !== 'manage') redirect('/w/' + slug + '/projects/' + id);
-  const [orgs, members, fields, tpls] = [await listOrgs(ctx), await activeMembers(ctx), await (await col('customFields')).find({ workspaceId: ctx.ws._id, entity: 'project' }).toArray(), await (await col('projectTemplates')).find({ workspaceId: ctx.ws._id, current: true }).toArray()];
+  const [orgs, members, fields, tpls] = await Promise.all([listOrgs(ctx), activeMembers(ctx), (await col('customFields')).find({ workspaceId: ctx.ws._id, entity: 'project' }).toArray(), (await col('projectTemplates')).find({ workspaceId: ctx.ws._id, current: true }).toArray()]);
   const opts = orgs.map((o) => ({ value: o.id, label: o.name }));
   if (p.orgId && !opts.some((o) => o.value === String(p.orgId))) { const o = await (await col('clientOrgs')).findOne({ _id: p.orgId }); if (o) opts.push({ value: String(o._id), label: o.name }); }
   return (

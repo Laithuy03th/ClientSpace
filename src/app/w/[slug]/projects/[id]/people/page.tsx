@@ -14,7 +14,7 @@ import { ROLE_LABEL } from '@/lib/permissions';
 const PR = { manager: 'Phụ trách', contributor: 'Làm việc', viewer: 'Chỉ xem' } as const;
 export default async function People({ params }: { params: Promise<{ slug: string; id: string }> }) { const tr = await getT();
   const { slug, id } = await params, ctx = await pageMember(slug), p = await safe(() => loadProject(ctx, id)), manage = p.right === 'manage' && ctx.ws.status === 'active', w = { workspaceId: ctx.ws._id };
-  const [members, pm, contacts, access, inv] = [await activeMembers(ctx), await (await col('projectMembers')).find({ ...w, projectId: p._id }).toArray(), p.orgId ? await (await col('clientContacts')).find({ ...w, orgId: p.orgId, status: { $ne: 'revoked' } }).toArray() : [], await (await col('clientAccess')).find({ ...w, projectId: p._id }).toArray(), await (await col('invitations')).find({ ...w, kind: 'client', status: 'pending', projectIds: p._id, expiresAt: { $gt: new Date() } }).toArray()];
+  const [members, pm, contacts, access, inv] = await Promise.all([activeMembers(ctx), (await col('projectMembers')).find({ ...w, projectId: p._id }).toArray(), p.orgId ? (await col('clientContacts')).find({ ...w, orgId: p.orgId, status: { $ne: 'revoked' } }).toArray() : [], (await col('clientAccess')).find({ ...w, projectId: p._id }).toArray(), (await col('invitations')).find({ ...w, kind: 'client', status: 'pending', projectIds: p._id, expiresAt: { $gt: new Date() } }).toArray()]);
   const inTeam = pm.map((x) => ({ x, m: members.find((m) => m.id === String(x.userId)) })).filter((x) => x.m);
   return (
     <div className="grid gap-6 lg:grid-cols-2">

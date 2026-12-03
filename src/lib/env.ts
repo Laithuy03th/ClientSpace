@@ -20,6 +20,10 @@ const schema = z.object({
   JWT_SECRET: opt.refine((v) => !v || v.length >= 32, 'JWT_SECRET needs at least 32 characters'), JWT_SECRET_PREVIOUS: opt,
   ENCRYPTION_KEYS: opt,
   JOBS_RUNNER_SECRET: opt,
+  // Vercel Cron sends 'Authorization: Bearer $CRON_SECRET' when this is set (see vercel.json).
+  CRON_SECRET: opt,
+  // Run queued jobs right after the request that queued them. Default: on when running on Vercel (no worker there).
+  JOBS_INLINE: z.enum(['true', 'false']).optional(),
   GOOGLE_CLIENT_ID: opt, GOOGLE_CLIENT_SECRET: opt,
   OIDC_ISSUER: opt, OIDC_CLIENT_ID: opt, OIDC_CLIENT_SECRET: opt, OIDC_LABEL: opt,
   AUTH_PASSWORD_ENABLED: bool,

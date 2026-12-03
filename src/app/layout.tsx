@@ -9,6 +9,7 @@ import { DICT, serverT } from '@/lib/i18n.server';
 import { I18nProvider } from '@/components/i18n-client';
 import { OfflineBar, Toaster } from '@/components/ui/toast';
 import { FxInit } from '@/components/fx/fx';
+import { NavProgress } from '@/components/nav-progress';
 import { Reauth } from '@/components/reauth';
 import { DEFAULT_TZ } from '@/lib/time';
 
@@ -18,7 +19,7 @@ export function generateMetadata(): Metadata {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: [{ media: '(prefers-color-scheme: light)', color: '#f1f8f2' }, { media: '(prefers-color-scheme: dark)', color: '#0a1711' }] };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, theme, auth, h] = [await getLocale(), await getTheme(), await getAuth(), await headers()];
+  const [locale, theme, auth, h] = await Promise.all([getLocale(), getTheme(), getAuth(), headers()]);
   const nonce = h.get('x-nonce') ?? undefined, cap = capabilities();
   const providers = auth ? (await (await col('authAccounts')).find({ userId: auth.user._id }).toArray()).map((a) => a.provider).filter((p) => (p === 'google' && cap.google) || (p === 'oidc' && cap.oidc)) : [];
   return (
@@ -28,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-on-ink">{serverT(locale)('Đến nội dung chính')}</a>
         <I18nProvider locale={locale} dict={locale === 'en' ? DICT : undefined} tz={auth?.user.timezone ?? DEFAULT_TZ}>
           <Reauth demo={!!auth?.user.isDemo} password={!!auth?.user.passwordHash} mfa={!!auth?.user.mfa?.enabledAt} providers={providers} oidcLabel={cap.oidcLabel}>
-            <FxInit /><OfflineBar />{children}<Toaster />
+            <FxInit /><NavProgress /><OfflineBar />{children}<Toaster />
           </Reauth>
         </I18nProvider>
       </body>

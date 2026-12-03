@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { AppError } from './errors';
 import { clientCtx, guestCtx, memberCtx, type ClientCtx, type GuestCtx, type MemberCtx } from './context';
 import { getAuth, getRawAuth, type Auth } from './session';
+import { kickJobs } from '@/modules/ops/kick';
 
 /** Page-level translation of AppError into a redirect / 404 / denied screen. */
 async function guard<T>(fn: () => Promise<T>): Promise<T> {
@@ -17,8 +18,9 @@ async function guard<T>(fn: () => Promise<T>): Promise<T> {
     throw e;
   }
 }
-export const pageMember = (slug: string): Promise<MemberCtx> => guard(() => memberCtx(slug));
-export const pageClient = (slug: string): Promise<ClientCtx> => guard(() => clientCtx(slug));
+// Signed-in views also move the time-based queue along (reminders, expiries) on hosts without a worker.
+export const pageMember = (slug: string): Promise<MemberCtx> => { kickJobs({ periodic: true }); return guard(() => memberCtx(slug)); };
+export const pageClient = (slug: string): Promise<ClientCtx> => { kickJobs({ periodic: true }); return guard(() => clientCtx(slug)); };
 export const pageGuest = (): Promise<GuestCtx> => guard(() => guestCtx());
 export const safe = guard;
 export async function pageAuth(): Promise<Auth> {

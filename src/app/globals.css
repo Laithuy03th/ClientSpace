@@ -54,6 +54,11 @@
 @keyframes stamp { 0% { opacity: 0; transform: scale(1.6) rotate(-14deg); } 60% { opacity: 1; transform: scale(0.96) rotate(-6deg); } 100% { transform: scale(1) rotate(-6deg); } }
 @keyframes pin { from { opacity: 0; transform: translate(-50%, -100%) translateY(-8px) scale(0.8); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* The bar along the top while the next page loads (components/nav-progress.tsx). Feedback, not decoration: it stays on with effects off. */
+.nav-progress { position: fixed; inset: 0 0 auto 0; z-index: 200; height: 3px; pointer-events: none; opacity: 0; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--brand), var(--leaf, var(--brand))); box-shadow: 0 0 10px color-mix(in srgb, var(--brand) 55%, transparent); animation: nav-go 10s cubic-bezier(0.08, 0.8, 0.2, 1) 120ms forwards; }
+.nav-progress.is-done { animation: nav-done 280ms ease-out forwards; }
+@keyframes nav-go { from { opacity: 1; transform: scaleX(0.06); } to { opacity: 1; transform: scaleX(0.94); } }
+@keyframes nav-done { from { opacity: 1; transform: scaleX(1); } to { opacity: 0; transform: scaleX(1); } }
 
 @layer base {
   * { border-color: var(--line); }

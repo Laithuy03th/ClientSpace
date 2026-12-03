@@ -12,7 +12,7 @@ import { fmtDate, fmtMinutes } from '@/lib/time';
 export default async function PortalInvoices({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params, ctx = await pageClient(slug), t = await getT(), b = '/p/' + slug, l = ctx.user.locale, tz = ctx.user.timezone;
   if (!ctx.billingOrgIds.length) notFound();
-  const [inv, quotes, rets] = [await listInvoices(ctx), await listQuotes(ctx), await listRetainers(ctx)], open = inv.filter((v) => v.status === 'issued' && balance(v) > 0), due: Record<string, number> = {};
+  const [inv, quotes, rets] = await Promise.all([listInvoices(ctx), listQuotes(ctx), listRetainers(ctx)]), open = inv.filter((v) => v.status === 'issued' && balance(v) > 0), due: Record<string, number> = {};
   for (const v of open) due[v.currency] = (due[v.currency] ?? 0) + balance(v);
   return (
     <><h1 className="text-3xl">{t('Thanh toán')}</h1><p className="mt-1 mb-6 text-muted">{open.length ? t('Còn phải trả') + ': ' + Object.entries(due).map(([c, n]) => formatMoney(n, c, l)).join(' · ') : t('Bạn không còn khoản nào phải trả.')}</p>

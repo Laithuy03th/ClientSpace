@@ -19,7 +19,7 @@ export const metadata = { title: 'Tổng quan' };
 const STEPS = [['client', 'Thêm khách hàng đầu tiên', '/clients?new=1'], ['project', 'Tạo dự án', '/projects/new'], ['invite', 'Mời khách vào cổng', '/clients'], ['deliverable', 'Thêm sản phẩm', '/projects'], ['upload', 'Tải lên phiên bản đầu', '/projects'], ['publish', 'Gửi bản cho khách', '/projects'], ['feedback', 'Nhận góp ý thật từ khách', '/projects'], ['approval', 'Có bản được duyệt', '/projects']] as const;
 export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) { const tr = await getT();
   const { slug } = await params, ctx = await pageMember(slug), b = '/w/' + slug, tz = tzOf(ctx);
-  const [d, act, tips] = [await studioDashboard(ctx), await feed(ctx, { limit: 10 }), await insights(ctx)];
+  const [d, act, tips] = await Promise.all([studioDashboard(ctx), feed(ctx, { limit: 10 }), insights(ctx)]);
   const done = ctx.ws.onboarding.done, nDone = STEPS.filter(([k]) => done[k]).length, showSteps = !ctx.ws.onboarding.dismissed && nDone < STEPS.length && ctx.role !== 'member';
   type Q = { key: string; icon: React.ReactNode; title: string; sub: string; href: string; hot?: boolean; tag?: React.ReactNode };
   const queue: Q[] = [

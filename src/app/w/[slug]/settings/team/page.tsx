@@ -15,7 +15,7 @@ import { listProjects } from '@/modules/projects/service';
 export const metadata = { title: 'Nhóm' };
 export default async function Team({ params }: { params: Promise<{ slug: string }> }) { const tr = await getT();
   const { slug } = await params, ctx = await pageMember(slug), w = { workspaceId: ctx.ws._id }, can = has(ctx, 'member.role') && ctx.ws.status === 'active', inv = has(ctx, 'member.invite') && ctx.ws.status === 'active';
-  const [ms, pend, groups, roles, u, ps] = [await listMembers(ctx), await (await col('invitations')).find({ ...w, kind: 'member', status: 'pending', expiresAt: { $gt: new Date() } }).toArray(), await (await col('groups')).find(w).toArray(), await (await col('customRoles')).find(w).toArray(), await usage(ctx.ws._id), (await listProjects(ctx)).rows];
+  const [ms, pend, groups, roles, u, ps] = await Promise.all([listMembers(ctx), (await col('invitations')).find({ ...w, kind: 'member', status: 'pending', expiresAt: { $gt: new Date() } }).toArray(), (await col('groups')).find(w).toArray(), (await col('customRoles')).find(w).toArray(), usage(ctx.ws._id), (await listProjects(ctx)).rows]);
   const seats = u.seats.used + u.seats.reserved, lim = ctx.ent.limits.seats, active = ms.filter((m) => m.status === 'active'), rolesFor = (['admin', 'manager', 'member'] as const).filter((r) => ctx.role === 'owner' || ROLE_RANK[r] < ROLE_RANK[ctx.role]), ropt = rolesFor.map((r) => ({ value: r, label: ROLE_LABEL[r] })), t = ctx.ws.ownerTransfer, visible = groups.filter((g) => g.visibility === 'all' || can || g.memberIds.some((x) => eq(x, ctx.user._id)));
   return (
     <div className="space-y-6">

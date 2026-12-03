@@ -18,7 +18,7 @@ export const metadata = { title: 'Yêu cầu' };
 export default async function Requests({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: SP }) { const tr = await getT();
   const { slug } = await params, sp = await searchParams, ctx = await pageMember(slug), b = '/w/' + slug + '/requests', queue = one(sp.tab) === 'queue';
   const q = { status: one(sp.status), org: one(sp.org), service: one(sp.service), assignee: one(sp.assignee), priority: one(sp.priority), q: one(sp.q), cursor: one(sp.cursor), sort: queue ? 'queue' : '' };
-  const [{ rows, next }, orgs, members, services] = [await listRequests(ctx, q), await listOrgs(ctx), await activeMembers(ctx), await (await col('services')).find({ workspaceId: ctx.ws._id }).toArray()];
+  const [{ rows, next }, orgs, members, services] = await Promise.all([listRequests(ctx, q), listOrgs(ctx), activeMembers(ctx), (await col('services')).find({ workspaceId: ctx.ws._id }).toArray()]);
   const on = (id: unknown) => orgs.find((o) => o.id === String(id))?.name ?? '', filtered = Object.entries(q).some(([k, v]) => v && !['cursor', 'sort'].includes(k)), qs = new URLSearchParams(Object.entries(q).filter(([k, v]) => v && k !== 'cursor' && k !== 'sort') as [string, string][]).toString();
   return (
     <>

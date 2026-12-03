@@ -64,4 +64,12 @@ Ghi ngày và kết quả thật vào STATUS.md.
 
 ## Vercel
 
-Không phải tuyến mặc định. Gói Hobby không dành cho mục đích thương mại, hàm có giới hạn thời gian và kích thước phản hồi, ảnh hưởng tới proxy media. Chỉ dùng để xem giao diện marketing.
+Bản đang chạy của chủ dự án ở Vercel. Gói Hobby không dành cho mục đích thương mại: đủ để thử và demo, cần gói trả phí hoặc host khác trước khi bán thật (chủ dự án quyết, không tự nâng gói).
+
+1. **Vùng chạy hàm phải cạnh database.** `vercel.json` đặt `"regions": ["hkg1"]` vì cluster Atlas đang ở AWS Hong Kong (ap-east-1). Mặc định Vercel chạy ở Mỹ (iad1): mỗi truy vấn đi qua Thái Bình Dương khoảng 200 ms và một trang có hàng chục truy vấn, nên trang mất 3 đến 12 giây. Đổi vùng Atlas thì đổi `regions` theo (Singapore: `sin1`). Kiểm: header `X-Vercel-Id` của một trang có dạng `hkg1::hkg1::…`.
+2. **Biến môi trường** (Settings → Environment Variables, môi trường Production): như `.env.example`. `APP_URL` là địa chỉ thật, ví dụ `https://client-space-nine.vercel.app`, không có `/` ở cuối. Đổi biến xong phải Redeploy.
+3. **Job.** Vercel không giữ tiến trình chạy nền. Trên Vercel ứng dụng tự chạy hàng đợi sau khi trả lời (`after()`): ngay khi có việc mới, và vài phút một lần khi có người dùng mở trang. `vercel.json` thêm một cron mỗi ngày gọi `GET /api/jobs/run`; cron chỉ chạy khi có biến `CRON_SECRET` (chuỗi ngẫu nhiên, ít nhất 16 ký tự). `JOBS_INLINE=false` tắt cách tự chạy nếu đã có worker riêng. Theo dõi ở `/admin/jobs`.
+4. **Google.** Trong Google Cloud Console thêm redirect URI `https://<địa chỉ Vercel>/api/auth/google/callback` và JavaScript origin `https://<địa chỉ Vercel>`, giữ cả URI localhost nếu còn thử ở máy.
+5. **Email.** Chưa cấu hình thì không đăng ký bằng mật khẩu, không quên mật khẩu, không gửi thư mời hay nhắc việc (link mời phải gửi tay). Cấu hình như mục 4 (SMTP) rồi Redeploy.
+6. **Media.** Ảnh và video đi qua `/api/media/…` để kiểm quyền mỗi lần xem; hàm trả về dạng luồng nên không vướng giới hạn 4,5 MB của thân phản hồi. Logo, avatar và ảnh showcase công khai được CDN của Vercel giữ (1 giờ và 2 phút), ảnh riêng tư thì không.
+7. **Đo lại sau mỗi lần deploy:** `BASE=https://… PASS=<mật khẩu chung> node --env-file=.env scripts/live-audit.mjs` mở từng màn hình theo từng vai trò (chỉ đọc) và in TTFB, LCP, lỗi. `MONGODB_URI` trong `.env` phải là database của bản deploy.
